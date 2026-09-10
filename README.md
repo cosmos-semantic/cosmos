@@ -16,12 +16,30 @@ The model may disappear. Cosmos persists.
 
 ## ⚡ Quickstart
 
-```bash
-# 1. Install Cosmos
-pip install cosmos-platform
+### Option A: One-Line Installer (Recommended)
 
-# 2. Attach to any Git repository
+**macOS / Linux:**
+```bash
+curl -fsSL https://raw.githubusercontent.com/cosmos-semantic/cosmos/main/install.sh | sh
+```
+
+**Windows (PowerShell):**
+```powershell
+irm https://raw.githubusercontent.com/cosmos-semantic/cosmos/main/install.ps1 | iex
+```
+
+### Option B: PyPI / pip
+
+```bash
+pip install cosmos-platform
+```
+
+### Attach to Any Project
+```bash
+# 1. Navigate to your repository
 cd /path/to/my-project
+
+# 2. Give your agent a World
 cosmos init .
 
 # 3. Launch Cosmos Studio

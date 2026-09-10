@@ -16,6 +16,8 @@ from typing import Any
 from urllib.parse import urlsplit
 
 REGISTER_PATH = Path(__file__).resolve().parents[1] / "spec/delta/reveal-register.json"
+if not REGISTER_PATH.exists():
+    REGISTER_PATH = Path(__file__).resolve().parent / "spec" / "reveal-register.json"
 _REGISTER = json.loads(REGISTER_PATH.read_text(encoding="utf-8"))
 _MISSING = object()
 _CREDENTIAL_MARKERS = re.compile(

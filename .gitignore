@@ -16,6 +16,11 @@ logs/
 obs*.log
 observatory*.log
 
+# Python packaging artifacts
+dist/
+build/
+*.egg-info/
+
 # Pre-rollback snapshots (kept locally; never committed)
 revisions/
 

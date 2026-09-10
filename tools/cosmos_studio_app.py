@@ -29,7 +29,11 @@ from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 STUDIO_DIR = REPO_ROOT / "tools" / "studio"
+if not STUDIO_DIR.is_dir():
+    STUDIO_DIR = Path(__file__).resolve().parent / "studio"
 CATALOG_PATH = REPO_ROOT / "catalogs" / "model-modalities.json"
+if not CATALOG_PATH.exists():
+    CATALOG_PATH = Path(__file__).resolve().parent / "catalogs" / "model-modalities.json"
 
 FROZEN_PATHS = [
     "docs/VISION.md",

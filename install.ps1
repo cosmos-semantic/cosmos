@@ -1,5 +1,5 @@
 # Cosmos Platform One-Line Installer (Windows PowerShell)
-# https://github.com/cosmos-platform/cosmos
+# https://github.com/cosmos-semantic/cosmos
 
 $ErrorActionPreference = "Stop"
 

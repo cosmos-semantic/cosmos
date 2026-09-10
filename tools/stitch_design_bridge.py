@@ -24,6 +24,8 @@ if sys.platform == "win32":
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = REPO_ROOT / "catalogs" / "ui-ux-catalog.json"
+if not CATALOG_PATH.exists():
+    CATALOG_PATH = Path(__file__).resolve().parent / "catalogs" / "ui-ux-catalog.json"
 
 STITCH_PRECISION_TOKENS = {
     "spacing_base": 4,

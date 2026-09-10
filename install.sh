@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # Cosmos Platform One-Line Installer (Linux & macOS)
-# https://github.com/cosmos-platform/cosmos
+# https://github.com/cosmos-semantic/cosmos
 
 set -e
 

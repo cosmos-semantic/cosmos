@@ -13,6 +13,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 CATALOG_PATH = Path(__file__).resolve().parent.parent / "catalogs" / "model-modalities.json"
+if not CATALOG_PATH.exists():
+    CATALOG_PATH = Path(__file__).resolve().parent / "catalogs" / "model-modalities.json"
 
 
 def load_modality_catalog() -> Dict[str, Any]:

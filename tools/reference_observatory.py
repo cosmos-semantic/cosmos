@@ -635,6 +635,8 @@ def make_handler(
 ) -> type[BaseHTTPRequestHandler]:
     repo_root = (root or repository_root()).resolve()
     static_root = repo_root / "tools" / "observatory"
+    if not static_root.is_dir():
+        static_root = Path(__file__).resolve().parent / "observatory"
 
     class ObservatoryHandler(BaseHTTPRequestHandler):
         server_version = "CosmosObservatory/1.5"

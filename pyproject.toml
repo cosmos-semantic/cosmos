@@ -32,3 +32,17 @@ cosmos = "tools.cosmos:main"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["runtime*", "tools*"]
+exclude = ["integrations*", "enterprise*", "revisions*", "fixtures*", "docs*"]
+
+[tool.setuptools.package-data]
+tools = [
+    "control_center/*",
+    "observatory/*",
+    "studio/*",
+    "catalogs/*",
+    "spec/*",
+]
+runtime = [
+    "**/*.json",
+]
+
