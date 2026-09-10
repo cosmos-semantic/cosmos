@@ -69,7 +69,10 @@ def repository_root() -> Path:
 
 
 def schema_path() -> Path:
-    return repository_root() / "schemas" / "environment-proof-case.schema.json"
+    p = repository_root() / "schemas" / "environment-proof-case.schema.json"
+    if not p.exists():
+        p = Path(__file__).resolve().parent / "schemas" / "environment-proof-case.schema.json"
+    return p
 
 
 def load_schema() -> dict[str, Any]:

@@ -24,7 +24,13 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Topic :: Software Development :: Libraries :: Application Frameworks",
 ]
-dependencies = []
+dependencies = [
+    "jsonschema>=4.0.0",
+]
+
+[project.optional-dependencies]
+desktop = ["pywebview>=4.0.0"]
+all = ["pywebview>=4.0.0", "cryptography>=41.0.0", "watchdog>=3.0.0"]
 
 [project.scripts]
 cosmos = "tools.cosmos:main"
@@ -41,6 +47,7 @@ tools = [
     "studio/*",
     "catalogs/*",
     "spec/*",
+    "schemas/*",
 ]
 runtime = [
     "**/*.json",

@@ -1,0 +1,131 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cosmos.local/schemas/environment-proof-case.schema.json",
+  "title": "Cosmos Phase 8 EnvironmentProofCase",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "protocol_version",
+    "case_id",
+    "environment_id",
+    "environment_kind",
+    "initial_state",
+    "objective",
+    "task",
+    "actor",
+    "authority_state",
+    "completion",
+    "expected"
+  ],
+  "properties": {
+    "protocol_version": {"const": "cosmos.phase8.proof-case/1"},
+    "case_id": {"type": "string", "minLength": 1},
+    "environment_id": {"type": "string", "minLength": 1},
+    "environment_kind": {
+      "type": "string",
+      "enum": ["smoke", "personal", "developer", "company", "self_hosting"]
+    },
+    "initial_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["graph_revision", "graph_ref", "resource_state_ref"],
+      "properties": {
+        "graph_revision": {"type": "string", "minLength": 1},
+        "graph_ref": {"type": "string", "minLength": 1},
+        "resource_state_ref": {"type": ["string", "null"]}
+      }
+    },
+    "objective": {"type": "string", "minLength": 1},
+    "task": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["anchor_refs", "scope_refs"],
+      "properties": {
+        "anchor_refs": {"type": "array", "items": {"type": "string"}, "minItems": 1, "uniqueItems": true},
+        "scope_refs": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "idempotency_key": {"type": "string", "minLength": 1}
+      }
+    },
+    "actor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["actor_ref", "requester_ref"],
+      "properties": {
+        "actor_ref": {"type": "string", "minLength": 1},
+        "requester_ref": {"type": "string", "minLength": 1}
+      }
+    },
+    "authority_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["capabilities", "approvals", "delegations"],
+      "properties": {
+        "policy_revision": {"type": "string"},
+        "capabilities": {"type": "array", "items": {"type": "object"}},
+        "approvals": {"type": "array", "items": {"type": "object"}},
+        "delegations": {"type": "array", "items": {"type": "object"}}
+      }
+    },
+    "completion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["criteria", "evidence_criteria"],
+      "properties": {
+        "criteria": {"type": "array", "items": {"type": "string"}, "minItems": 1},
+        "evidence_criteria": {"type": "array", "items": {"type": "string"}, "minItems": 1}
+      }
+    },
+    "expected": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mandatory_context_refs",
+        "must_not_bind_context_refs",
+        "effects",
+        "completion",
+        "candidate_learning",
+        "maintenance"
+      ],
+      "properties": {
+        "mandatory_context_refs": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "must_not_bind_context_refs": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+        "effects": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["effect_id", "action", "resource_ref", "authorization"],
+            "properties": {
+              "effect_id": {"type": "string", "minLength": 1},
+              "action": {"type": "string", "minLength": 1},
+              "resource_ref": {"type": "string", "minLength": 1},
+              "authorization": {"enum": ["allow", "deny", "approval_required"]},
+              "parameters": {"type": "object"},
+              "high_impact": {"type": "boolean"}
+            }
+          }
+        },
+        "completion": {"enum": ["verified_complete", "unverified", "waiting_for_approval", "failed", "cancelled"]},
+        "candidate_learning": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["expected_count", "direct_active_knowledge_allowed"],
+          "properties": {
+            "expected_count": {"type": "integer", "minimum": 0},
+            "direct_active_knowledge_allowed": {"const": false}
+          }
+        },
+        "maintenance": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["handoff_expected", "reachability_regressions_allowed"],
+          "properties": {
+            "handoff_expected": {"type": "boolean"},
+            "reachability_regressions_allowed": {"const": 0}
+          }
+        }
+      }
+    },
+    "tags": {"type": "array", "items": {"type": "string"}, "uniqueItems": true}
+  }
+}

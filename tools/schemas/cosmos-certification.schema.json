@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CosmosCertification",
+  "type": "object",
+  "required": [
+    "schema",
+    "certificate_id",
+    "component_ref",
+    "state",
+    "certified_at",
+    "certified_commit",
+    "certified_tree_digest",
+    "dependencies",
+    "evidence_refs",
+    "verifier",
+    "certificate_digest"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "enum": ["cosmos.certification/1"]
+    },
+    "certificate_id": {
+      "type": "string",
+      "pattern": "^cert:[a-zA-Z0-9._:-]+$"
+    },
+    "component_ref": {
+      "type": "string"
+    },
+    "state": {
+      "type": "string",
+      "enum": ["VALID", "STALE", "REVOKED"]
+    },
+    "certified_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "certified_commit": {
+      "type": "string"
+    },
+    "certified_tree_digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "dependencies": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "evidence_refs": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "verifier": {
+      "type": "string"
+    },
+    "stale_reason": {
+      "type": ["string", "null"]
+    },
+    "certificate_digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    }
+  },
+  "additionalProperties": false
+}

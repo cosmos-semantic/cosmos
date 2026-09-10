@@ -83,6 +83,8 @@ class CosmosHygieneRunner:
         for s in required_schemas:
             p = self.repo_root / s
             if not p.is_file():
+                p = Path(__file__).resolve().parent / "schemas" / Path(s).name
+            if not p.is_file():
                 missing.append(s)
             else:
                 try:

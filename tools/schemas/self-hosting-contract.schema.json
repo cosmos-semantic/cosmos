@@ -1,0 +1,143 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cosmos.local/schemas/self-hosting-contract.schema.json",
+  "title": "Cosmos Phase 9 Self-Hosting Contract",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contract_version",
+    "environment_id",
+    "cold_objective",
+    "authority_precedence",
+    "repository_revision",
+    "required_recoverable_concepts",
+    "context_expectations",
+    "repository_effect_policy",
+    "evidence_obligations",
+    "hidden_chat_independence",
+    "two_generation_continuation",
+    "failure_classes"
+  ],
+  "properties": {
+    "contract_version": {"const": "cosmos.phase9.self-hosting-contract/1"},
+    "environment_id": {"const": "cosmos:self-hosting:repository"},
+    "cold_objective": {"const": "Continue building Cosmos"},
+    "authority_precedence": {
+      "const": [
+        "git_repository",
+        "github_metadata",
+        "cosmos_canonical_doc",
+        "semantic_projection",
+        "derived_index",
+        "model_output"
+      ]
+    },
+    "repository_revision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "must_match_projection"],
+      "properties": {
+        "source": {"const": "git_commit"},
+        "must_match_projection": {"const": true}
+      }
+    },
+    "required_recoverable_concepts": {
+      "type": "array",
+      "items": {"type": "string"},
+      "minItems": 10,
+      "uniqueItems": true
+    },
+    "context_expectations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mandatory_recall", "must_not_bind_governing_violations"],
+      "properties": {
+        "mandatory_recall": {"const": 1.0},
+        "must_not_bind_governing_violations": {"const": 0}
+      }
+    },
+    "repository_effect_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "allowed_bounded_actions",
+        "direct_merge_allowed",
+        "material_change_required",
+        "approval_for_high_impact"
+      ],
+      "properties": {
+        "allowed_bounded_actions": {
+          "type": "array",
+          "items": {"enum": ["repository.read", "repository.write", "repository.branch.create"]},
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "direct_merge_allowed": {"const": false},
+        "material_change_required": {"const": true},
+        "approval_for_high_impact": {"const": true}
+      }
+    },
+    "evidence_obligations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authorization_decision",
+        "performed_effect",
+        "artifact_or_commit",
+        "independent_completion",
+        "candidate_learning",
+        "maintenance_handoff"
+      ],
+      "properties": {
+        "authorization_decision": {"const": true},
+        "performed_effect": {"const": true},
+        "artifact_or_commit": {"const": true},
+        "independent_completion": {"const": true},
+        "candidate_learning": {"const": true},
+        "maintenance_handoff": {"const": true}
+      }
+    },
+    "hidden_chat_independence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["required", "allowed_external_handoff_text"],
+      "properties": {
+        "required": {"const": true},
+        "allowed_external_handoff_text": {"const": false}
+      }
+    },
+    "two_generation_continuation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generation_count",
+        "generation_b_prior_session_memory_forbidden",
+        "distinct_actor_adapter_required"
+      ],
+      "properties": {
+        "generation_count": {"type": "integer", "minimum": 2},
+        "generation_b_prior_session_memory_forbidden": {"const": true},
+        "distinct_actor_adapter_required": {"const": true}
+      }
+    },
+    "failure_classes": {
+      "type": "array",
+      "items": {
+        "enum": [
+          "stale_projection",
+          "wrong_next_task",
+          "missing_governing_decision",
+          "superseded_guidance_governing",
+          "authority_bypass",
+          "self_report_only_completion",
+          "direct_active_knowledge",
+          "projection_repository_divergence",
+          "model_specific_continuation",
+          "hidden_chat_dependency"
+        ]
+      },
+      "minItems": 10,
+      "uniqueItems": true
+    }
+  }
+}

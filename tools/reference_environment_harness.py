@@ -121,6 +121,8 @@ def _safe_relative(root: Path, raw: str) -> Path:
 
 def _pack_schema() -> dict[str, Any]:
     path = repository_root() / "schemas" / "environment-pack.schema.json"
+    if not path.exists():
+        path = Path(__file__).resolve().parent / "schemas" / "environment-pack.schema.json"
     return _load_json(path)
 
 

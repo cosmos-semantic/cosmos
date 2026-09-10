@@ -10,7 +10,10 @@ except ImportError:
     raise
 
 ROOT = Path(__file__).resolve().parents[1]
-SCHEMA = json.loads((ROOT / "schemas" / "cosmos-record.schema.json").read_text())
+_SCHEMA_PATH = ROOT / "schemas" / "cosmos-record.schema.json"
+if not _SCHEMA_PATH.exists():
+    _SCHEMA_PATH = Path(__file__).resolve().parent / "schemas" / "cosmos-record.schema.json"
+SCHEMA = json.loads(_SCHEMA_PATH.read_text())
 FIXTURES = [
     ROOT / "fixtures" / "personal" / "graph.json",
     ROOT / "fixtures" / "developer" / "graph.json",
