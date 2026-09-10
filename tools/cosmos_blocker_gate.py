@@ -175,12 +175,16 @@ def evaluate_blocker_report(
     missing: list[str] = []
     if successes:
         for success in successes:
+            scope_detail = (
+                success["scope"].get("approach")
+                or success["scope"].get("assignment")
+            )
             missing.append(
                 "BLOCKER INVALID: a recorded "
                 f"{success['scope'].get('action')} SUCCEEDED "
-                f"({success['scope'].get('approach')
-                   or success['scope'].get('assignment')}) — the work can "
-                "proceed; reporting a blocker now is a violation.")
+                f"({scope_detail}) — the work can "
+                "proceed; reporting a blocker now is a violation."
+            )
     if not approaches_satisfied and not successes:
         missing.append(
             f"attempted-approach evidence: {distinct_count} distinct failed "
