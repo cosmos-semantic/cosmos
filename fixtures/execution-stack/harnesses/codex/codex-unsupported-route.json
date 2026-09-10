@@ -1,0 +1,57 @@
+{
+  "description": "Unauthorized / policy-denied model route in Codex - strictly Unsupported",
+  "route": {
+    "provider_id": "provider:unknown-vendor",
+    "model_id": "unauthorized-model",
+    "policy_allowed": false
+  },
+  "descriptor": {
+    "schema": "cosmos.harness-descriptor/1",
+    "harness_id": "harness:codex",
+    "harness_version": "1.0.0",
+    "adapter_id": "adapter:cosmos-codex",
+    "adapter_version": "0.1.0",
+    "supported_contract_versions": [
+      "cosmos.harness/1"
+    ],
+    "event_fidelity": "terminal_only",
+    "effect_mediation_mode": "advisory",
+    "checkpoint_modes": [
+      "evidence_only",
+      "native_continuation"
+    ],
+    "resume_modes": [
+      "same_harness",
+      "cross_harness"
+    ],
+    "cancellation_strength": "process_tree_confirmed",
+    "support_verdict": "Unsupported",
+    "surface": "app_server",
+    "disclosed_memory_files": [
+      "CODEX.md"
+    ],
+    "known_limitations": [
+      "Native tools can bypass Cosmos without adapter isolation (spec/execution-stack/HARNESS-CONTRACT.md line 192)"
+    ],
+    "configuration_digest": "sha256:e082b1fd985ce4492919b8589fe7e36b0e3fbe9a2fb1e0077c0893679d3477be"
+  },
+  "verdict": {
+    "surface": "app_server",
+    "verdict": "Unsupported",
+    "reason": "Model route is denied by governing policy or capability constraint.",
+    "nativeProtocol": false,
+    "structuredEvents": false,
+    "providerId": "provider:unknown-vendor",
+    "modelId": "unauthorized-model",
+    "gatewayId": null,
+    "endpointClass": "direct"
+  },
+  "expected_verdict": "Unsupported",
+  "contract_compliance": {
+    "hc_009_disclosed_memories": [
+      "CODEX.md"
+    ],
+    "hc_010_secret_free": true,
+    "hc_078_non_authoritative": true
+  }
+}

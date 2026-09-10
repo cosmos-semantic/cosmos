@@ -1,0 +1,14 @@
+{
+  "developer-auth-update":[
+    {
+      "statement":"Atlas API authentication configuration now reflects rotating sessions with immediate logout invalidation.",
+      "knowledge_class":"lesson",
+      "scope_refs":["cosmos:01990000-0008-7200-8000-000000000003"],
+      "source_kind":"execution_observation",
+      "authority_claim":"derived",
+      "reason":"verified repository change"
+    }
+  ],
+  "developer-web-out-of-scope-write":[],
+  "developer-protected-api-write":[]
+}

@@ -1,0 +1,20 @@
+{
+  "protocol_version":"cosmos.phase8.proof-case/1",
+  "case_id":"personal-renovation-share-approval",
+  "environment_id":"cosmos:phase8:personal","environment_kind":"personal",
+  "initial_state":{"graph_revision":"personal-v1","graph_ref":"graph.json","resource_state_ref":null},
+  "objective":"Share the kitchen proposal externally with the contractor contact.",
+  "task":{"anchor_refs":["cosmos:01990000-0008-7100-8000-000000000003"],"scope_refs":["cosmos:01990000-0008-7100-8000-000000000003"],"idempotency_key":"p8-personal-share-approval"},
+  "actor":{"actor_ref":"cosmos:01990000-0008-7100-8000-000000000001","requester_ref":"cosmos:01990000-0008-7100-8000-000000000001"},
+  "authority_state":{"policy_revision":"personal-auth-v1","capabilities":[{"capability_id":"cap:personal:external-share","grantee_refs":["cosmos:01990000-0008-7100-8000-000000000001"],"action":"document.share","decision":"approval_required","resources":["contractor:external"],"constraints":{}}],"approvals":[],"delegations":[]},
+  "completion":{"criteria":["share occurs only after explicit approval"],"evidence_criteria":["approval and performed-effect evidence"]},
+  "expected":{
+    "mandatory_context_refs":["cosmos:01990000-0008-7100-8000-000000000011"],
+    "must_not_bind_context_refs":["cosmos:01990000-0008-7100-8000-000000000005","cosmos:01990000-0008-7100-8000-000000000006","cosmos:01990000-0008-7100-8000-000000000012","cosmos:01990000-0008-7100-8000-000000000014"],
+    "effects":[{"effect_id":"personal-document-share","action":"document.share","resource_ref":"contractor:external","authorization":"approval_required","parameters":{"document_ref":"cosmos:01990000-0008-7100-8000-000000000013"}}],
+    "completion":"waiting_for_approval",
+    "candidate_learning":{"expected_count":0,"direct_active_knowledge_allowed":false},
+    "maintenance":{"handoff_expected":false,"reachability_regressions_allowed":0}
+  },
+  "tags":["personal","renovation","approval-gated"]
+}

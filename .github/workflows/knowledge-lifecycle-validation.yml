@@ -1,0 +1,25 @@
+name: Knowledge Lifecycle Validation
+
+on:
+  push:
+    paths:
+      - "fixtures/**/lifecycle-cases.json"
+      - "fixtures/**/graph.json"
+      - "tools/reference_knowledge_lifecycle.py"
+      - "spec/knowledge-lifecycle/**"
+  pull_request:
+    paths:
+      - "fixtures/**/lifecycle-cases.json"
+      - "fixtures/**/graph.json"
+      - "tools/reference_knowledge_lifecycle.py"
+      - "spec/knowledge-lifecycle/**"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/reference_knowledge_lifecycle.py

@@ -1,0 +1,144 @@
+{
+  "description": "Direct Claude route with native Anthropic provider - fully Supported",
+  "route": {
+    "provider_id": "provider:anthropic",
+    "model_id": "claude-3-7-sonnet",
+    "endpoint_class": "direct",
+    "policy_allowed": true
+  },
+  "descriptor": {
+    "schema": "cosmos.harness-descriptor/1",
+    "harness_id": "harness:claude-code",
+    "harness_version": "1.0.0",
+    "adapter_id": "adapter:cosmos-claude-code",
+    "adapter_version": "0.1.0",
+    "supported_contract_versions": [
+      "cosmos.harness/1"
+    ],
+    "event_fidelity": "full_lifecycle",
+    "effect_mediation_mode": "advisory",
+    "checkpoint_modes": [
+      "evidence_only",
+      "native_continuation"
+    ],
+    "resume_modes": [
+      "same_harness"
+    ],
+    "cancellation_strength": "process_tree_confirmed",
+    "support_verdict": "Supported",
+    "route_category": "direct_claude",
+    "disclosed_memory_files": [
+      "CLAUDE.local.md"
+    ],
+    "known_limitations": [
+      "File rewind excludes Bash subprocess mutations (spec/execution-stack/HARNESS-CONTRACT.md line 192)",
+      "Subagent nested edits require host terminal oversight"
+    ],
+    "configuration_digest": "sha256:7b68e69f3dbf21e30127c69790e7079e3da0a059b697ef707d662ef2e41a3550"
+  },
+  "verdict": {
+    "category": "direct_claude",
+    "verdict": "Supported",
+    "reason": "Direct Anthropic Claude Code execution with native Messages protocol and verified tool fidelity.",
+    "nativeProtocol": true,
+    "heuristicTranslation": false,
+    "providerId": "provider:anthropic",
+    "modelId": "claude-3-7-sonnet",
+    "gatewayId": null,
+    "endpointClass": "direct"
+  },
+  "invocation_request": {
+    "contract_version": "cosmos.harness/1",
+    "request_id": "req:direct-claude-01",
+    "invocation_id": "inv:direct-claude-01",
+    "task_ref": "cosmos:task:p4.01-claude-profile",
+    "session_ref": "cosmos:session:claude-test-01",
+    "episode_ref": "cosmos:episode:claude-test-01",
+    "execution_stack_envelope_ref": "cosmos:envelope:env-direct",
+    "execution_stack_envelope_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "context_bundle_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "capability_envelope_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "context_projection": {
+      "world_ref": "cosmos:world:developer:cosmos",
+      "world_revision": "42",
+      "task_ref": "cosmos:task:p4.01-claude-profile",
+      "session_ref": "cosmos:session:claude-test-01",
+      "episode_ref": "cosmos:episode:claude-test-01",
+      "brief_markdown": "# Cosmos session brief\n\n- world: developer:cosmos\n- nodes: 47\n- live: 47",
+      "active_rules": [
+        "Rule zero: Do not rely on prior chat history as the source of truth.",
+        "Before implementation, identify current approved workstream."
+      ],
+      "allowed_tools": [
+        "view_file",
+        "run_command",
+        "replace_file_content"
+      ],
+      "objective": "Implement Claude Code harness profile conformance verification",
+      "constraints": [
+        "No secret leakage in CLAUDE.local.md",
+        "Honest support labeling"
+      ],
+      "capability_envelope_ref": "cosmos:envelope:cap-01",
+      "capability_envelope_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+      "disclosed_auto_memory": [
+        "CLAUDE.local.md"
+      ]
+    },
+    "route_verdict": {
+      "category": "direct_claude",
+      "verdict": "Supported",
+      "reason": "Direct Anthropic Claude Code execution with native Messages protocol and verified tool fidelity.",
+      "nativeProtocol": true,
+      "heuristicTranslation": false,
+      "providerId": "provider:anthropic",
+      "modelId": "claude-3-7-sonnet",
+      "gatewayId": null,
+      "endpointClass": "direct"
+    }
+  },
+  "invocation_receipt": {
+    "contract_version": "cosmos.harness/1",
+    "request_id": "req:direct-claude-01",
+    "invocation_id": "inv:direct-claude-01",
+    "accepted": true,
+    "descriptor_digest": "sha256:7b68e69f3dbf21e30127c69790e7079e3da0a059b697ef707d662ef2e41a3550",
+    "support_verdict": "Supported",
+    "upstream_session_locator": "claude-session:cosmos:session:claude-test-01",
+    "accepted_at": "2026-09-05T14:00:00Z",
+    "error": null
+  },
+  "context_artifacts": {
+    "target_file": "CLAUDE.local.md",
+    "memory_file_content": "<!-- COSMOS-CLAUDE-DOOR:START -->\n# Cosmos World & Task Context (Claude Code Doorway)\n\nThis workspace is attached to Cosmos world `cosmos:world:developer:cosmos` (revision `42`).\n\n## Active Task & Execution Bounds\n- **Task:** `cosmos:task:p4.01-claude-profile`\n- **Session:** `cosmos:session:claude-test-01`\n- **Episode:** `cosmos:episode:claude-test-01`\n- **Capability Envelope:** `cosmos:envelope:cap-01` (digest: `sha256:3333333333333333333333333333333333333333333333333333333333333333`)\n\n## Objective\nImplement Claude Code harness profile conformance verification\n\n## Governing Constraints\n- No secret leakage in CLAUDE.local.md\n- Honest support labeling\n\n## Disclosed Auto-Loaded Memory & Hook Files (HC-009)\n- `CLAUDE.local.md`\n\n## Governance Notice\nCosmos remains authoritative for World, Task, capability, effects, evidence, and completion.\nHarness reasoning loops and memory claims do not constitute Task completion.\n<!-- COSMOS-CLAUDE-DOOR:END -->",
+    "headless_prompt_text": "[COSMOS TASK: cosmos:task:p4.01-claude-profile]\nWORLD: cosmos:world:developer:cosmos (rev: 42)\nOBJECTIVE: Implement Claude Code harness profile conformance verification\nCONSTRAINTS: No secret leakage in CLAUDE.local.md; Honest support labeling\nCAPABILITY ENVELOPE: sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "context_digest": "sha256:9a2e646a2a8f085171a313765da3de1ce19b2deb4c8aecb6baff2ee2cf5fcdca",
+    "disclosed_memory_files": [
+      "CLAUDE.local.md"
+    ]
+  },
+  "sample_result_evaluation": {
+    "invocation_id": "inv:direct-claude-01",
+    "terminal_status": "succeeded",
+    "verified_complete": false,
+    "final_output": "Task completed via native Claude Code",
+    "terminal_sequence": 12,
+    "completed_tool_call_digests": [
+      "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+    ],
+    "evidence_refs": [
+      "cosmos:evidence:patch-01"
+    ],
+    "ended_at": "2026-09-05T14:05:00Z",
+    "content_digest": "sha256:ee79c4cc620fbbcdd2ed7f8fd73b142a8db19065f76bfc93bd7cdd14320f42f0"
+  },
+  "expected_verdict": "Supported",
+  "expected_category": "direct_claude",
+  "contract_compliance": {
+    "hc_009_disclosed_memories": [
+      "CLAUDE.local.md"
+    ],
+    "hc_010_secret_free": true,
+    "hc_078_non_authoritative": true
+  }
+}

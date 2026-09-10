@@ -1,0 +1,65 @@
+{
+  "$schema": "./reveal-register.schema.json",
+  "version": "cosmos.local-visibility/1",
+  "profile": "local-single-owner-preview",
+  "capability_registry": "docs/CAPABILITIES.md",
+  "default": "omit",
+  "limitations": [
+    "Display minimization, not authentication or tenant authorization.",
+    "Approved business text can contain personal or confidential information; no general PII guarantee.",
+    "Read-only local single-owner preview only; do not expose this profile remotely.",
+    "Source records remain unchanged; redaction is not deletion or integrity verification."
+  ],
+  "limits": {"text": 1200, "label": 240, "ref": 512, "list": 32},
+  "envelope": {"event_id": "ref", "id": "ref", "effect_id": "ref", "action": "label", "actor": "ref", "timestamp": "label", "sequence": "integer"},
+  "scope_common": {"task_ref": "ref", "world_ref": "ref", "project_ref": "ref", "project": "label", "session_id": "ref", "harness": "label", "model": "label"},
+  "action_scopes": {
+    "submitted": {"action": "label", "path": "ref"},
+    "approved": {"action": "label", "path": "ref"},
+    "denied": {"action": "label", "path": "ref", "reason": "text"},
+    "completed": {"action": "label", "path": "ref", "exit_code": "integer"},
+    "failed": {"action": "label", "path": "ref", "exit_code": "integer"},
+    "revoked": {"action": "label"},
+    "recovered": {"action": "label"},
+    "chat.dispatch": {"action": "label", "status_code": "integer"},
+    "claim.recorded": {"claim": "text", "claim_type": "label", "admitted": "boolean", "required_class": "label", "best_class": "label", "evidence": "list:evidence"},
+    "claim.invalidated": {"claim_ref": "ref", "reason": "text"},
+    "decision.recorded": {"decision": "text", "claim_refs": "list:ref", "evidence_refs": "list:ref"},
+    "hypothesis.rejected": {"hypothesis": "text", "failure_reason": "text", "evidence_refs": "list:ref"},
+    "hypothesis.recalled": {"hypothesis_ref": "ref", "hypothesis_refs": "list:ref", "evidence_refs": "list:ref"},
+    "continuation.handoff": {"from_actor": "ref", "to_actor": "ref", "resumption": "label", "checkpoint_ref": "ref"},
+    "harness.handoff": {"from_actor": "ref", "to_actor": "ref", "resumption": "label", "checkpoint_ref": "ref"}
+  },
+  "graph": {
+    "id": "ref", "schema": "label", "record_type": "label", "node_type": "label", "display_name": "label", "name": "label", "title": "label", "artifact_type": "label", "entity_type": "label", "actor_type": "label", "knowledge_class": "label", "lifecycle_state": "label", "revision": "label", "relation_type": "label", "source": "ref", "target": "ref", "source_ref": "ref", "target_ref": "ref", "task_ref": "ref", "world_ref": "ref", "authority": "authority", "temporal": "temporal", "provenance": "list:provenance", "locations": "list:locator"
+  },
+  "objects": {
+    "evidence": {"ref": "ref", "grade": "label", "kind": "label"},
+    "locator": {"system": "label", "display": "label"},
+    "authority": {"class": "label", "source": "locator"},
+    "temporal": {"created_at": "label", "observed_at": "label", "updated_at": "label", "valid_from": "label", "valid_until": "label"},
+    "provenance": {"relation": "label", "source": "locator", "source_ref": "ref", "actor_ref": "ref", "observed_at": "label", "grade": "label"}
+  },
+  "surfaces": [
+    {"id": "console.shell", "endpoint": "GET /", "panels": ["overview", "tasks", "knowledge", "evidence", "observatory"], "producer": "tools/cosmos_control_center.py", "source": "presentation assets", "serializer": "static", "shape": "HTML + local assets", "capability_ref": "Control Center (web, read-only)", "reveal": "consumer-value", "confidentiality": "public-shell", "role": "local-owner", "coverage": "local-preview"},
+    {"id": "console.delta", "endpoint": "GET /api/delta", "panels": ["overview"], "producer": "tools/cosmos_delta.py", "source": "studio effect log + World graph", "serializer": "sanitized-input-projection", "shape": "cosmos.delta-report/1", "capability_ref": "Cosmos Delta projection", "reveal": "consumer-value", "confidentiality": "business-summary", "role": "local-owner", "coverage": "local-preview"},
+    {"id": "console.effects", "endpoint": "GET /api/effect-log", "panels": ["tasks", "evidence"], "producer": "tools/cosmos_studio_app.py", "source": "studio effect log", "serializer": "sanitize_event", "shape": "events[]: envelope + action_scopes + scope_common + derived narrative", "capability_ref": "Durable tamper-evident effect log", "reveal": "consumer-value", "confidentiality": "business-record", "role": "local-owner", "coverage": "local-preview"},
+    {"id": "console.query", "endpoint": "GET /api/events", "panels": ["tasks", "evidence"], "producer": "tools/cosmos_delta.py", "source": "serialized display events only", "serializer": "sanitize_event", "shape": "events[] + derived groups/counts; search serialized fields only", "capability_ref": "Live streaming + queryable audit console", "reveal": "consumer-value", "confidentiality": "business-record", "role": "local-owner", "coverage": "local-preview"},
+    {"id": "console.stream", "endpoint": "GET /api/stream", "panels": ["tasks"], "producer": "tools/cosmos_studio_app.py", "source": "studio effect log", "serializer": "sanitize_event", "shape": "SSE event: envelope + action_scopes + scope_common + derived narrative", "capability_ref": "Live streaming + queryable audit console", "reveal": "consumer-value", "confidentiality": "business-record", "role": "local-owner", "coverage": "local-preview"},
+    {"id": "console.sessions", "endpoint": "GET /api/sessions", "panels": ["tasks"], "producer": "tools/cosmos_delta.py", "source": "serialized display events only", "serializer": "sanitized-input-projection", "shape": "sessions[] derived from visible event identity/timestamps", "capability_ref": "Live streaming + queryable audit console", "reveal": "consumer-value", "confidentiality": "business-summary", "role": "local-owner", "coverage": "local-preview"},
+    {"id": "console.hypothesis-briefing", "endpoint": "GET /api/hypothesis/briefing", "panels": ["evidence", "tasks"], "producer": "tools/cosmos_hypothesis.py", "source": "durable effect log (action-scoped hypothesis.rejected records)", "serializer": "sanitized-input-projection", "shape": "briefing[]: narrative lines + rejected-approach summaries with failure reasons and evidence refs", "capability_ref": "Hypothesis briefing API", "reveal": "consumer-value", "confidentiality": "business-summary", "role": "local-owner", "coverage": "local-preview"},
+    {"id": "console.runtime-observations", "endpoint": "GET /api/runtime/observations", "panels": ["overview", "tasks"], "producer": "tools/cosmos_observation_projection.py", "source": "runtime SQLite store (read-only, task-isolated)", "serializer": "sanitized-input-projection", "shape": "cosmos.observation-projection/1: source_status, tasks[], episodes[], bindings[], events[] with counts; not_connected when absent", "capability_ref": "Runtime observation projection", "reveal": "internal", "confidentiality": "business-record", "role": "local-owner", "coverage": "local-preview"},
+    {"id": "console.hygiene", "endpoint": "GET /api/hygiene/status", "panels": ["overview", "evidence"], "producer": "tools/cosmos_hygiene.py", "source": "Certification ledger & hygiene runner", "serializer": "sanitized-input-projection", "shape": "CosmosHygieneReport: hygiene_id, checks[], certificates_valid, certificates_stale, certificates_revoked", "capability_ref": "Control Center (web, read-only)", "reveal": "consumer-value", "confidentiality": "business-summary", "role": "local-owner", "coverage": "local-preview"},
+    {"id": "console.knowledge", "endpoint": "GET /api/graph/knowledge", "panels": ["knowledge"], "producer": "World graph", "source": ".cosmos/graph.json", "serializer": "sanitize_graph_record", "shape": "records[]: graph allowlist", "capability_ref": "Knowledge lifecycle", "reveal": "consumer-value", "confidentiality": "business-record", "role": "local-owner", "coverage": "local-preview"},
+    {"id": "console.graph", "endpoint": "GET /api/graph/audit", "panels": ["knowledge", "observatory"], "producer": "World graph", "source": ".cosmos/graph.json", "serializer": "sanitize_graph_record", "shape": "records[]: graph allowlist + derived counts", "capability_ref": "Observatory (1.5)", "reveal": "internal", "confidentiality": "business-record", "role": "local-owner", "coverage": "local-preview"},
+    {"id": "console.records", "endpoint": "GET /api/graph/records", "panels": ["knowledge", "observatory", "evidence"], "producer": "World graph", "source": ".cosmos/graph.json", "serializer": "sanitize_graph_record", "shape": "paginated records[]: graph allowlist; search serialized fields only", "capability_ref": "Observatory (1.5)", "reveal": "internal", "confidentiality": "business-record", "role": "local-owner", "coverage": "local-preview"},
+    {"id": "console.health", "endpoint": "GET /api/status", "panels": ["overview"], "producer": "tools/cosmos_control_center.py", "source": "local collector status", "serializer": "fixed-health-fields", "shape": "source presence, freshness, record counts, demo label, coverage; no raw exceptions", "capability_ref": "Control Center (web, read-only)", "reveal": "consumer-value", "confidentiality": "business-summary", "role": "local-owner", "coverage": "local-preview"},
+    {"id": "cli.delta", "endpoint": "CLI cosmos delta / cosmos report", "panels": ["cli-export"], "producer": "tools/cosmos.py", "source": "local World", "serializer": "pending", "shape": "cosmos.delta-report/1", "capability_ref": "Delta CLI", "reveal": "consumer-value", "confidentiality": "local-owner-record", "role": "local-owner", "coverage": "pending"},
+    {"id": "studio.export", "endpoint": "Studio audit/detail/export routes", "panels": ["studio"], "producer": "tools/cosmos_studio_app.py", "source": "Studio state", "serializer": "pending", "shape": "outside local Control Center slice; endpoint inventory pending", "capability_ref": "Team/enterprise administration", "reveal": "internal", "confidentiality": "local-owner-record", "role": "local-owner", "coverage": "pending"}
+  ],
+  "omissions": [
+    {"fields": ["*.prompt", "*.messages", "*.tokens", "*.credentials", "*.authorization", "*.headers", "scope.command", "scope.content", "scope.output", "scope.error", "*.extensions"], "reveal": "proprietary-redact", "reason": "Unreviewed payload or execution mechanism; omit recursively by allowlist, never echo field values."},
+    {"fields": ["event_digest", "previous_chain_digest", "chain_digest"], "reveal": "proprietary-redact", "reason": "Current F2.2 directive; customer-owned evidence access policy remains separately reviewable."},
+    {"fields": ["*.uri", "*.url"], "reveal": "internal", "reason": "Raw locators may contain credentials or local identity; preserve reviewed reference/display metadata only."}
+  ]
+}

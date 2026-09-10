@@ -1,0 +1,36 @@
+name: Runtime Validation
+
+on:
+  push:
+    paths:
+      - "runtime/**"
+      - ".github/workflows/runtime-validation.yml"
+  pull_request:
+    paths:
+      - "runtime/**"
+      - ".github/workflows/runtime-validation.yml"
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install validation dependency
+        run: python -m pip install jsonschema
+      - name: Runtime unit tests
+        run: python -m unittest discover -s runtime/tests -v
+      - name: Clean-checkout health command
+        run: python -m runtime.cosmos_runtime health --db /tmp/cosmos-runtime-health.sqlite3
+      - name: Ontology compatibility
+        run: python tools/validate_ontology.py
+      - name: Context-binding compatibility
+        run: python tools/reference_context_binder.py
+      - name: Knowledge-lifecycle compatibility
+        run: python tools/reference_knowledge_lifecycle.py
+      - name: Maintenance compatibility
+        run: python tools/reference_maintenance.py
+      - name: Authorization compatibility
+        run: python tools/reference_authorization.py

@@ -1,0 +1,83 @@
+{
+  "task": "P4.03",
+  "title": "Build a third independent harness profile",
+  "workstream": "Workstream 4 — External Harness Compatibility",
+  "timestamp": "2026-09-05T19:15:00Z",
+  "status": "PASSED",
+  "verification_gate": {
+    "criterion": "The same conformance fixture passes without a new Cosmos semantic contract",
+    "universal_conformance_verified": true,
+    "conformance_fixture": "fixtures/execution-stack/conformance/valid-opencode-exact-effect.json",
+    "execution_stack_envelope": "fixtures/execution-stack/envelopes/valid-opencode-provider.json",
+    "harness_contract": "cosmos.harness/1",
+    "semantic_contract_mutations": 0,
+    "verdicts": {
+      "acp_server": "Supported",
+      "cli_headless": "Supported",
+      "cli_interactive": "Experimental",
+      "unauthorized_route": "Unsupported"
+    },
+    "managed_memory_doorway": "OPENCODE.md",
+    "secret_isolation_hc010_mgn08": true,
+    "non_authoritative_boundary_hc078": true
+  },
+  "test_results": {
+    "vitest_opencode": {
+      "tests_run": 14,
+      "passed": 14,
+      "failed": 0
+    },
+    "vitest_all_integrations": {
+      "files_passed": 29,
+      "tests_passed": 177,
+      "skipped": 4,
+      "failed": 0
+    },
+    "python_cosmos16_opencode_suite": {
+      "tests_run": 7,
+      "passed": 7,
+      "failed": 0
+    },
+    "python_cosmos16_regression_suite": {
+      "tests_run": 181,
+      "passed": 181,
+      "failed": 0
+    },
+    "model_route_receipt_validator": {
+      "valid_accepted": 4,
+      "invalid_rejected": 9
+    },
+    "execution_stack_conformance": {
+      "passed": 5,
+      "positive": 2,
+      "negative": 3
+    }
+  },
+  "upstream_clean_checkout": {
+    "path": "C:/Temp/cosmos-dsh-clean-d347e703",
+    "commit": "d347e70",
+    "status": "clean, untouched"
+  },
+  "artifact_digests": {
+    "integrations/harnesses/opencode/package.json": "sha256:ba5c11522ac12d77cca9ca34ddf64e38a3db8f7fb8de5e7ea435491bed3496c3",
+    "integrations/harnesses/opencode/tsconfig.json": "sha256:e951ca8164dc3fa7b8429ef7cae9d4919af60a1971f8f33dfcae248591929a69",
+    "integrations/harnesses/opencode/src/env.d.ts": "sha256:1251c9a21420d071d294718004ceeecb2748015a901a136e025e8a13b1e1de65",
+    "integrations/harnesses/opencode/src/types.ts": "sha256:52a1e94d67cc0e261db39949350d0eebfff61a16bb08edf7be4ef64e7a301d6c",
+    "integrations/harnesses/opencode/src/verdict.ts": "sha256:972822b575339e80bbf3745f0c1ab3b6aa97863d7c24c2bdb157aa290e2b824a",
+    "integrations/harnesses/opencode/src/context-delivery.ts": "sha256:ed1c40370e8b6b30d89266470a41a1d009f4c6201dfe50b77c55c8aeecbec905",
+    "integrations/harnesses/opencode/src/profile.ts": "sha256:8efca352049522386b7f58e908eae892e2090ae98bdd644cd2b020cbd4d59bf8",
+    "integrations/harnesses/opencode/src/index.ts": "sha256:43dc801863b0ed00c82c4cbe41dddc28de795b74baa99766193f23730037062f",
+    "integrations/harnesses/opencode/tests/verdict.spec.ts": "sha256:55f75dfbebeae258d52202fcba661fd45bddab83d0f0a84e782686f0cf1b3a59",
+    "integrations/harnesses/opencode/tests/context-delivery.spec.ts": "sha256:fdcf9447d3e954881002570292bc927d08932424af85dab264c1bd08935d90d7",
+    "integrations/harnesses/opencode/tests/profile.spec.ts": "sha256:615ccb06d559a87a24f9933460cee245771286ddedcbad8bad6c9163a1babf93",
+    "integrations/harnesses/opencode/tests/conformance.spec.ts": "sha256:2c9e5d6a785f4e24969b7c7a5edfdb2837a7311d011802210488c5e495d1216a",
+    "integrations/harnesses/opencode/scripts/generate_profile_fixtures.ts": "sha256:7c189c3b7b40d3037444b2937bf303edfdc3fc75bf8e32a336ebbcf56bbfc3b3",
+    "fixtures/execution-stack/harnesses/opencode/opencode-acp-supported.json": "sha256:ae57fdc5af8c70f8ddab86dbd6710145417a98a9f20501f9a4fec5d7930b5faf",
+    "fixtures/execution-stack/harnesses/opencode/opencode-headless-supported.json": "sha256:e0d38c61faaae8be7a22748cdcb9e156ed308197123db030b5d507add4f90b49",
+    "fixtures/execution-stack/harnesses/opencode/opencode-interactive-experimental.json": "sha256:a192826090d04943bd5f7c540110976b68a1ad5a7709f85e0b24f564b372ea16",
+    "fixtures/execution-stack/harnesses/opencode/opencode-unsupported-route.json": "sha256:3b7ee4c31fe6ae6dbc01921fafc0775db8b871520988d3c1ef9ef5cdc9567c54",
+    "fixtures/execution-stack/envelopes/valid-opencode-provider.json": "sha256:a18e53a558daa3fa1befac1c1dc573e723dc8819071188899f4f92ecf3c88456",
+    "fixtures/execution-stack/conformance/valid-opencode-exact-effect.json": "sha256:2328960c4b26e294b2ff67a0b370e0071529ece3041d1c68b56a3a9a5f666c6e",
+    "tests/cosmos16/test_opencode_harness_profile.py": "sha256:f753c3aa8108b7104be9d64a811c07d6f447ccbd9d8156407960680b915c2726"
+  }
+}

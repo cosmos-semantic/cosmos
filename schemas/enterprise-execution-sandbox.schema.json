@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cosmos.internal/schemas/enterprise-execution-sandbox.schema.json",
+  "title": "Cosmos Enterprise Execution Sandbox and Boundary Schema",
+  "type": "object",
+  "required": [
+    "schema",
+    "contract_version"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "cosmos.enterprise-execution-sandbox/1"
+    },
+    "contract_version": {
+      "type": "string",
+      "const": "cosmos.sandbox-boundaries/1"
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "ref": {
+      "type": "string",
+      "pattern": "^[a-z0-9._-]+:[a-z0-9._/-]+$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tenant:[a-z0-9._-]+$"
+    },
+    "ExecutionBackendType": {
+      "type": "string",
+      "enum": [
+        "local-process",
+        "container",
+        "gvisor"
+      ]
+    },
+    "SandboxStatus": {
+      "type": "string",
+      "enum": [
+        "active",
+        "terminated",
+        "disabled"
+      ]
+    },
+    "ExecutionStatus": {
+      "type": "string",
+      "enum": [
+        "completed",
+        "failed",
+        "denied"
+      ]
+    },
+    "NetworkEgressPolicy": {
+      "type": "object",
+      "required": [
+        "allowed_domains",
+        "allow_local_network",
+        "max_redirects"
+      ],
+      "properties": {
+        "allowed_domains": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "allow_local_network": {
+          "type": "boolean"
+        },
+        "max_redirects": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "ResourceQuotas": {
+      "type": "object",
+      "required": [
+        "max_cpu_time_ms",
+        "max_memory_mb",
+        "max_output_bytes",
+        "max_subprocesses"
+      ],
+      "properties": {
+        "max_cpu_time_ms": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_memory_mb": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_output_bytes": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "max_subprocesses": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "SandboxConfig": {
+      "type": "object",
+      "required": [
+        "sandbox_id",
+        "tenant_id",
+        "backend",
+        "workspace_root",
+        "allowed_write_subpaths",
+        "network_egress_policy",
+        "resource_quotas",
+        "status"
+      ],
+      "properties": {
+        "sandbox_id": {
+          "$ref": "#/$defs/ref"
+        },
+        "tenant_id": {
+          "$ref": "#/$defs/tenantId"
+        },
+        "backend": {
+          "$ref": "#/$defs/ExecutionBackendType"
+        },
+        "workspace_root": {
+          "type": "string"
+        },
+        "allowed_write_subpaths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "network_egress_policy": {
+          "$ref": "#/$defs/NetworkEgressPolicy"
+        },
+        "resource_quotas": {
+          "$ref": "#/$defs/ResourceQuotas"
+        },
+        "status": {
+          "$ref": "#/$defs/SandboxStatus"
+        }
+      }
+    },
+    "ExecutionRequest": {
+      "type": "object",
+      "required": [
+        "request_id",
+        "tenant_id",
+        "command",
+        "arguments",
+        "working_directory"
+      ],
+      "properties": {
+        "request_id": {
+          "$ref": "#/$defs/ref"
+        },
+        "tenant_id": {
+          "$ref": "#/$defs/tenantId"
+        },
+        "command": {
+          "type": "string"
+        },
+        "arguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "working_directory": {
+          "type": "string"
+        },
+        "target_path": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "egress_target_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "ExecutionOutcome": {
+      "type": "object",
+      "required": [
+        "status",
+        "exit_code",
+        "stdout",
+        "stderr",
+        "resource_usage"
+      ],
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/ExecutionStatus"
+        },
+        "exit_code": {
+          "type": "integer"
+        },
+        "stdout": {
+          "type": "string"
+        },
+        "stderr": {
+          "type": "string"
+        },
+        "violation_code": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resource_usage": {
+          "type": "object",
+          "required": [
+            "cpu_time_ms",
+            "memory_mb",
+            "output_bytes"
+          ],
+          "properties": {
+            "cpu_time_ms": {
+              "type": "integer"
+            },
+            "memory_mb": {
+              "type": "integer"
+            },
+            "output_bytes": {
+              "type": "integer"
+            }
+          }
+        }
+      }
+    }
+  }
+}

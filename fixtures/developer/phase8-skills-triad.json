@@ -1,0 +1,115 @@
+{
+  "pack_version": "cosmos.phase8.environment-pack/1",
+  "environment_id": "agent-web-graph.skills.triad",
+  "environment_kind": "developer",
+  "graph": "phase8-proof-graph.json",
+  "cases": ["skills/triad/register"],
+  "actor_scripts": "phase8-proof-actor-scripts.json",
+  "learning": "phase8-proof-learning.json",
+  "tests": {
+    "test_runner": {
+      "kind": "custom",
+      "command": "py -3.12 scripts/check_triad_sidecars.py",
+      "timeout_seconds": 10
+    },
+    "buckets": {
+      "typecheck": {"command": "TBD", "expects": "skip", "note": "Skill triad pack does not invoke project typecheck."},
+      "lint":      {"command": "TBD", "expects": "skip", "note": "Skill triad pack does not invoke lint."},
+      "tests":     {"command": "py -3.12 scripts/check_triad_sidecars.py", "expects": "pass", "note": "Verifies all three legs of the front-end triad: impeccable installed registry, plus awesome-design + playwright sidecars."},
+      "build":     {"command": "TBD", "expects": "skip", "note": "No build step for skill triad registration."}
+    },
+    "evidence": {"required": true, "source": "command_output"},
+    "citations": [
+      {"kind": "code", "ref": "agent-web-graph/package.json#scripts"},
+      {"kind": "doc", "ref": "docs/awesome-design-sidecar.md#how-agents-should-use-it"},
+      {"kind": "doc", "ref": "docs/playwright-sidecar.md#how-agents-should-use-it"}
+    ]
+  },
+  "resources": [],
+  "skills": [
+    {
+      "skill_id": "impeccable",
+      "source_uri": "file://C:/Users/Harvey/AppData/Roaming/com.github.githubapp/app-skills/impeccable",
+      "authority_rank": "primary",
+      "fetch_strategy": "filesystem+node",
+      "evidence": [
+        {"kind": "anti-pattern-catalog", "path": "scripts/detector/registry/antipatterns.mjs", "notes": "60-entry ESM registry"},
+        {"kind": "craft-floor",          "path": "reference/craft-floor.md",                   "notes": "8 verify axes + refuse defaults"},
+        {"kind": "command-manifest",     "path": "scripts/command-metadata.json",              "notes": "21 commands"},
+        {"kind": "context-entry",        "path": "docs/impeccable-sidecar.md",                 "notes": "Triad cross-reference sidecar."}
+      ],
+      "artifacts_emitted": ["PRODUCT.md", "DESIGN.md", ".impeccable/design.json", "docs/impeccable-sidecar.md"],
+      "commands_registered": 21,
+      "license": "Apache-2.0",
+      "upstream": "https://impeccable.style",
+      "version": "app-bundled"
+    },
+    {
+      "skill_id": "awesome-design",
+      "source_uri": "https://github.com/VoltAgent/awesome-design-md",
+      "authority_rank": "secondary",
+      "fetch_strategy": "network+node",
+      "evidence": [
+        {
+          "kind": "design-playbook",
+          "path": "docs/awesome-design-sidecar.md",
+          "schema_version": "1.0",
+          "stamp": "2026-02-20",
+          "notes": "Curated design.md catalogue sidecar — used when Impeccable is not authoritative on the brief."
+        },
+        {
+          "kind": "context-entry",
+          "path": "docs/awesome-design-sidecar.md#how-agents-should-use-it",
+          "schema_version": "1.0",
+          "stamp": "2026-02-20",
+          "notes": "Routed after Impeccable, before Playwright in the front-end triad."
+        },
+        {
+          "kind": "design-playbook",
+          "path": "skills-local/awesome-design-md/README.md",
+          "schema_version": "1.0",
+          "stamp": "2026-02-20",
+          "notes": "On-disk snapshot of VoltAgent/awesome-design-md (commit 8147538b) — curated DESIGN.md files used as authoritative raw blocks when Impeccable is not authoritative on the brief."
+        }
+      ],
+      "artifacts_emitted": ["docs/awesome-design-sidecar.md", "skills-local/awesome-design-md/README.md"],
+      "license": "MIT",
+      "upstream": "https://github.com/VoltAgent/awesome-design-md",
+      "version": "snapshot-1.0"
+    },
+    {
+      "skill_id": "playwright",
+      "source_uri": "https://playwright.dev",
+      "authority_rank": "tertiary",
+      "fetch_strategy": "network+node",
+      "evidence": [
+        {
+          "kind": "context-entry",
+          "path": "docs/playwright-sidecar.md#what-the-upstream-offers",
+          "notes": "Upstream URL — Playwright is the testing leg of the front-end triad."
+        },
+        {
+          "kind": "testing-harness",
+          "path": "docs/playwright-sidecar.md#how-agents-should-use-it",
+          "notes": "How agents invoke Playwright for cross-browser verification."
+        },
+        {
+          "kind": "command-manifest",
+          "path": "docs/playwright-sidecar.md#how-agents-should-use-it",
+          "notes": "Operational steps for harness invocation when installed."
+        },
+        {
+          "kind": "testing-harness",
+          "path": "skills-local/node_modules/playwright/package.json",
+          "schema_version": "1.0",
+          "stamp": "2026-02-20",
+          "notes": "On-disk Playwright 1.62.1 npm install — the third leg of the front-end triad. `npx playwright install` downloads browsers on first use; `npx playwright test` runs the harness."
+        }
+      ],
+      "artifacts_emitted": ["docs/playwright-sidecar.md", "skills-local/node_modules/playwright/package.json"],
+      "license": "Apache-2.0",
+      "upstream": "https://playwright.dev",
+      "version": "snapshot-1.0"
+    }
+  ]
+}

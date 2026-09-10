@@ -1,0 +1,9 @@
+# Cosmos repository line-ending policy
+# Normalize the source tree by default.
+* text=auto
+
+# The certified release archives are byte-exact cryptographic baselines.
+# Mark them -text so Git never applies EOL conversion (which would corrupt
+# the recorded SHA-256 checksums on Windows autocrlf checkouts).
+# This rule MUST follow * text=auto so it takes precedence.
+releases/** -text

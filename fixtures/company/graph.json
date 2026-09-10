@@ -1,0 +1,388 @@
+[
+  {
+    "id": "cosmos:01990000-0003-7000-8000-000000000001",
+    "schema": "cosmos.actor/1",
+    "record_type": "node",
+    "node_type": "actor",
+    "display_name": "Finance Reviewer",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "imported_from",
+        "source": {
+          "system": "fixture",
+          "uri": "urn:fixture:company"
+        }
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "actor_type": "human",
+    "roles": [
+      "finance.reviewer"
+    ]
+  },
+  {
+    "id": "cosmos:01990000-0003-7000-8000-000000000002",
+    "schema": "cosmos.node/1",
+    "record_type": "node",
+    "node_type": "entity",
+    "display_name": "Finance Team",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0003-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "entity_type": "core.team"
+  },
+  {
+    "id": "cosmos:01990000-0003-7000-8000-000000000003",
+    "schema": "cosmos.node/1",
+    "record_type": "node",
+    "node_type": "entity",
+    "display_name": "Quarterly Forecast Process",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0003-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "entity_type": "core.process"
+  },
+  {
+    "id": "cosmos:01990000-0003-7000-8000-000000000004",
+    "schema": "cosmos.knowledge/1",
+    "record_type": "node",
+    "node_type": "knowledge",
+    "display_name": "Finance Assumptions",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0003-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "knowledge_class": "policy",
+    "statement": "Forecast uses the approved finance assumptions.",
+    "lifecycle_state": "active",
+    "scope_refs": [
+      "cosmos:01990000-0003-7000-8000-000000000003"
+    ]
+  },
+  {
+    "id": "cosmos:01990000-0003-7000-8000-000000000005",
+    "schema": "cosmos.artifact/1",
+    "record_type": "node",
+    "node_type": "artifact",
+    "display_name": "Sales Pipeline Snapshot",
+    "authority": {
+      "class": "external",
+      "source": {
+        "system": "fixture",
+        "uri": "urn:fixture:company:crm-pipeline"
+      }
+    },
+    "provenance": [
+      {
+        "relation": "observed_from",
+        "source": {
+          "system": "fixture",
+          "uri": "urn:fixture:company:crm-pipeline"
+        },
+        "observed_at": "2026-08-31T22:50:00Z"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z",
+      "observed_at": "2026-08-31T22:50:00Z"
+    },
+    "artifact_type": "finance.pipeline_snapshot",
+    "locations": [
+      {
+        "system": "fixture",
+        "uri": "urn:fixture:company:crm-pipeline"
+      }
+    ],
+    "media_type": "application/json"
+  },
+  {
+    "id": "cosmos:01990000-0003-7000-8000-000000000006",
+    "schema": "cosmos.artifact/1",
+    "record_type": "node",
+    "node_type": "artifact",
+    "display_name": "Forecast Draft",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0003-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "artifact_type": "finance.forecast",
+    "locations": [
+      {
+        "system": "fixture",
+        "uri": "urn:fixture:company:forecast-draft"
+      }
+    ],
+    "media_type": "application/json"
+  },
+  {
+    "id": "cosmos:01990000-0003-7000-8000-000000000007",
+    "schema": "cosmos.event/1",
+    "record_type": "node",
+    "node_type": "event",
+    "display_name": "Forecast Draft Prepared",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0003-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "event_type": "finance.forecast_prepared",
+    "occurred_at": "2026-08-31T22:50:00Z",
+    "subject_refs": [
+      "cosmos:01990000-0003-7000-8000-000000000008",
+      "cosmos:01990000-0003-7000-8000-000000000006"
+    ],
+    "actor_refs": [
+      "cosmos:01990000-0003-7000-8000-000000000001"
+    ]
+  },
+  {
+    "id": "cosmos:01990000-0003-7000-8000-000000000008",
+    "schema": "cosmos.task/1",
+    "record_type": "node",
+    "node_type": "task",
+    "display_name": "Prepare Quarterly Forecast",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0003-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "objective": "Prepare a review draft using current pipeline and approved assumptions.",
+    "task_state": "completed",
+    "completion_evidence_refs": [
+      "cosmos:01990000-0003-7000-8000-000000000006",
+      "cosmos:01990000-0003-7000-8000-000000000007"
+    ],
+    "requested_by_ref": "cosmos:01990000-0003-7000-8000-000000000001"
+  },
+  {
+    "id": "cosmos:01990000-0003-7000-8000-000000000009",
+    "schema": "cosmos.capability/1",
+    "record_type": "node",
+    "node_type": "capability",
+    "display_name": "Forecast Analysis Capability",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0003-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "action": "finance.analyze",
+    "decision": "allow",
+    "grantee_refs": [
+      "cosmos:01990000-0003-7000-8000-000000000001"
+    ],
+    "resources": [
+      "cosmos:01990000-0003-7000-8000-000000000003",
+      "cosmos:01990000-0003-7000-8000-000000000005",
+      "cosmos:01990000-0003-7000-8000-000000000004"
+    ]
+  },
+  {
+    "id": "cosmos:01990000-0003-7000-8000-000000000010",
+    "schema": "cosmos.context_bundle/1",
+    "record_type": "node",
+    "node_type": "context_bundle",
+    "display_name": "Forecast Context",
+    "authority": {
+      "class": "derived",
+      "source": "cosmos:01990000-0003-7000-8000-000000000008"
+    },
+    "provenance": [
+      {
+        "relation": "derived_from",
+        "source": "cosmos:01990000-0003-7000-8000-000000000008"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "task_ref": "cosmos:01990000-0003-7000-8000-000000000008",
+    "bound_at": "2026-08-31T22:50:00Z",
+    "items": [
+      {
+        "source_ref": "cosmos:01990000-0003-7000-8000-000000000004",
+        "role": "governing"
+      },
+      {
+        "source_ref": "cosmos:01990000-0003-7000-8000-000000000005",
+        "role": "artifact"
+      },
+      {
+        "source_ref": "cosmos:01990000-0003-7000-8000-000000000003",
+        "role": "reference"
+      }
+    ],
+    "actor_ref": "cosmos:01990000-0003-7000-8000-000000000001",
+    "capability_refs": [
+      "cosmos:01990000-0003-7000-8000-000000000009"
+    ]
+  },
+  {
+    "id": "cosmos:01990000-0003-7000-8000-000000000011",
+    "schema": "cosmos.session/1",
+    "record_type": "node",
+    "node_type": "session",
+    "display_name": "Forecast Session",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0003-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "session_type": "finance.execution",
+    "session_state": "completed",
+    "started_at": "2026-08-31T22:50:00Z",
+    "ended_at": "2026-08-31T23:10:00Z",
+    "actor_refs": [
+      "cosmos:01990000-0003-7000-8000-000000000001"
+    ],
+    "task_refs": [
+      "cosmos:01990000-0003-7000-8000-000000000008"
+    ]
+  },
+  {
+    "id": "cosmos:01990000-0003-7000-8000-000000000012",
+    "schema": "cosmos.edge/1",
+    "record_type": "edge",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0003-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "relation_type": "core.owns",
+    "source": "cosmos:01990000-0003-7000-8000-000000000002",
+    "target": "cosmos:01990000-0003-7000-8000-000000000003"
+  },
+  {
+    "id": "cosmos:01990000-0003-7000-8000-000000000013",
+    "schema": "cosmos.edge/1",
+    "record_type": "edge",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0003-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "relation_type": "core.consumes",
+    "source": "cosmos:01990000-0003-7000-8000-000000000003",
+    "target": "cosmos:01990000-0003-7000-8000-000000000005"
+  },
+  {
+    "id": "cosmos:01990000-0003-7000-8000-000000000014",
+    "schema": "cosmos.edge/1",
+    "record_type": "edge",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0003-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "relation_type": "core.produces",
+    "source": "cosmos:01990000-0003-7000-8000-000000000003",
+    "target": "cosmos:01990000-0003-7000-8000-000000000006"
+  },
+  {
+    "id": "cosmos:01990000-0003-7000-8000-000000000015",
+    "schema": "cosmos.edge/1",
+    "record_type": "edge",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0003-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "relation_type": "core.governed_by",
+    "source": "cosmos:01990000-0003-7000-8000-000000000006",
+    "target": "cosmos:01990000-0003-7000-8000-000000000004"
+  }
+]

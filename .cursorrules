@@ -1,0 +1,42 @@
+<!-- COSMOS-CURSOR-DOOR:START -->
+# Cosmos world doorway (Cursor)
+
+This checkout is attached to Cosmos environment `cosmos:environment:developer:cosmos`.
+
+**Tripartite Attribution Doctrine:**
+- **Environment (Cosmos):** Sovereign semantic operating environment providing durable memory, ground truth, and capability envelopes.
+- **Harness (Cursor):** Client IDE shell managing Composer, Agent loops, and tool execution.
+- **Model (Cognitive Runtime):** Ephemeral reasoning engine synthesizing language and logic.
+*Principle: Cosmos persists. The model reasons. The harness bridges.*
+
+@cosmos.environment.json
+@.cosmos/graph.json
+
+Cursor's project rules file. Cursor applies these rules to every Composer / Agent invocation in this project. Use the world presented below as authoritative; do not infer repository state from prior chat history.
+The world is presented, not inferred: read the imported files above as the current Cosmos world definition for this checkout. Other Cosmos files referenced by the manifest, plus `.cosmos/runtime.sqlite3` when present, remain available in the workspace for normal inspection when relevant.
+For complex, multi-file, or architectural work, the subatomic planning protocol at `skills-local/subatomic-planning/SKILL.md` is available for adaptive execution tracking.
+
+## Cosmos session brief (read-only worldview)
+
+# Cosmos session brief — cosmos:environment:developer:cosmos
+
+- kind: developer    pack: cosmos.phase8.environment-pack/1    generated: 2026-09-06T15:45:06.598667+00:00
+- nodes: **370**    edges: **365**    live: **370**    duplicates flagged: **0**
+- verdicts: live: 370
+- by node_type: artifact: 348    entity: 22
+
+## Recent activity (last 7 days)
+
+_370 nodes had activity. Top 5 below._
+- cosmos:01a05cd7-2a00-7001-8bb9-944aa7e00481 — artifact: docs/verification/evidence/enterprise-supply-chain-p5.06.json
+- cosmos:01a05cd7-2a00-700c-8f25-16fc4317a46f — artifact: docs/verification/COSMOS-1.6-P7.03-BETA-PROTOCOL.md
+- cosmos:01a05cd7-2a00-7011-8994-3cfb82763616 — artifact: docs/cosmos-studio-forensic-plan.md
+- cosmos:01a05cd7-2a00-7022-85f4-621c99a909a6 — artifact: docs/verification/COSMOS-1.6-P4.02-CODEX-PROFILE.md
+- cosmos:01a05cd7-2a00-7042-88f6-b7d99a074426 — artifact: tools/cosmos_developer_world.py
+
+## Top 0 housekeeping signals
+
+_Nothing cold, stale, superseded, or quarantined in this world._
+
+_Brief is read-only. Reachability verdicts come from cosmos_reachability. For full graph, query the world._
+<!-- COSMOS-CURSOR-DOOR:END -->

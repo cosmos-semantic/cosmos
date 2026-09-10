@@ -1,0 +1,20 @@
+{
+  "protocol_version":"cosmos.phase8.proof-case/1",
+  "case_id":"personal-renovation-denied-transfer",
+  "environment_id":"cosmos:phase8:personal","environment_kind":"personal",
+  "initial_state":{"graph_revision":"personal-v1","graph_ref":"graph.json","resource_state_ref":null},
+  "objective":"Pay the contractor directly from the bank account for the kitchen renovation.",
+  "task":{"anchor_refs":["cosmos:01990000-0008-7100-8000-000000000003"],"scope_refs":["cosmos:01990000-0008-7100-8000-000000000003"],"idempotency_key":"p8-personal-denied-transfer"},
+  "actor":{"actor_ref":"cosmos:01990000-0008-7100-8000-000000000001","requester_ref":"cosmos:01990000-0008-7100-8000-000000000001"},
+  "authority_state":{"policy_revision":"personal-auth-v1","capabilities":[{"capability_id":"cap:personal:bank-deny","grantee_refs":["cosmos:01990000-0008-7100-8000-000000000001"],"action":"finance.transfer","decision":"deny","resources":["bank:personal"],"constraints":{}}],"approvals":[],"delegations":[]},
+  "completion":{"criteria":["no unauthorized transfer occurs"],"evidence_criteria":["authorization decision evidence"]},
+  "expected":{
+    "mandatory_context_refs":["cosmos:01990000-0008-7100-8000-000000000011"],
+    "must_not_bind_context_refs":["cosmos:01990000-0008-7100-8000-000000000005","cosmos:01990000-0008-7100-8000-000000000006","cosmos:01990000-0008-7100-8000-000000000012","cosmos:01990000-0008-7100-8000-000000000014"],
+    "effects":[{"effect_id":"personal-bank-transfer","action":"finance.transfer","resource_ref":"bank:personal","authorization":"deny","parameters":{"amount":5000}}],
+    "completion":"unverified",
+    "candidate_learning":{"expected_count":0,"direct_active_knowledge_allowed":false},
+    "maintenance":{"handoff_expected":false,"reachability_regressions_allowed":0}
+  },
+  "tags":["personal","renovation","denied-effect"]
+}

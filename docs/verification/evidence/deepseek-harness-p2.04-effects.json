@@ -1,0 +1,74 @@
+{
+  "schema": "cosmos.deepseek-effects-verification/1",
+  "task": "P2.04",
+  "date": "2026-09-04",
+  "plugin": "@cosmos-ai/dsh-effects@0.1.0",
+  "upstream": {
+    "commit": "d347e703908d0406b7a7ef80e3a0e594d86b2215",
+    "package_version": "0.1.3-alpha.1",
+    "clean_reproduction": "pass",
+    "tracked_source_unchanged": true,
+    "native_toolruntime_test_files": 12,
+    "native_toolruntime_tests": 390
+  },
+  "overlay_verification": {
+    "plugins": [
+      "@cosmos-ai/dsh-context@0.1.0",
+      "@cosmos-ai/dsh-continuity@0.1.0",
+      "@cosmos-ai/dsh-effects@0.1.0"
+    ],
+    "test_files": 12,
+    "tests": 101,
+    "effects_tests": 36,
+    "typecheck_graphs": 3,
+    "result": "pass"
+  },
+  "effect_broker_cases": {
+    "range": "EB-N01..EB-N30",
+    "cases": 30,
+    "structured_state_machine": "pass",
+    "label_independence": "pass",
+    "maximum_dispatches_per_case": 1,
+    "unauthorized_effects": 0
+  },
+  "hardening": {
+    "p203_namespaced_identity_composition": "pass",
+    "agent_scoped_native_body_shadow": "pass",
+    "agent_scoped_final_content_seal": "pass",
+    "root_and_ptc_nested_interception": "pass",
+    "full_receipt_chain_and_terminal_lineage": "pass",
+    "dispatch_performance_lifecycle_matrix": "pass",
+    "concurrent_fence_recheck_and_unused_permit_cancel": "pass",
+    "bounded_transport_and_fatal_utf8": "pass",
+    "redirect_and_truncation_rejection": "pass",
+    "secret_and_transport_canary_exclusion": "pass"
+  },
+  "durable_process_proof": {
+    "sqlite_tests": 8,
+    "worker_race": "one_owner_one_dispatch",
+    "abrupt_fault_points": [
+      "before_reservation",
+      "after_permit_consumption",
+      "after_adapter_acceptance"
+    ],
+    "automatic_replay_after_unknown_effect": false,
+    "result": "pass"
+  },
+  "cosmos16_regression": {
+    "tests": 68,
+    "result": "pass"
+  },
+  "cosmos15_archive": {
+    "tag": "cosmos-v1.5.0",
+    "release_commit": "9a2d9df2325048dbe91bd12b2efd5800112617ea",
+    "result": "pass"
+  },
+  "assurance": "experimental-component",
+  "independent_p0_p1_audit": "go",
+  "independent_reviewers": 2,
+  "deferrals": [
+    "P2.05 canonical evidence and route export",
+    "P4.03 process-wide hostile-model bypass resistance"
+  ],
+  "next_task": "P2.05"
+}

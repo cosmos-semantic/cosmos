@@ -1,0 +1,148 @@
+{
+  "description": "Codex App Server surface with structured turn/item lifecycle - fully Supported",
+  "route": {
+    "provider_id": "provider:openai",
+    "model_id": "o3-mini",
+    "surface": "app_server",
+    "endpoint_class": "direct",
+    "policy_allowed": true
+  },
+  "descriptor": {
+    "schema": "cosmos.harness-descriptor/1",
+    "harness_id": "harness:codex",
+    "harness_version": "1.0.0",
+    "adapter_id": "adapter:cosmos-codex",
+    "adapter_version": "0.1.0",
+    "supported_contract_versions": [
+      "cosmos.harness/1"
+    ],
+    "event_fidelity": "full_lifecycle",
+    "effect_mediation_mode": "advisory",
+    "checkpoint_modes": [
+      "evidence_only",
+      "native_continuation"
+    ],
+    "resume_modes": [
+      "same_harness",
+      "cross_harness"
+    ],
+    "cancellation_strength": "process_tree_confirmed",
+    "support_verdict": "Supported",
+    "surface": "app_server",
+    "disclosed_memory_files": [
+      "CODEX.md"
+    ],
+    "known_limitations": [
+      "Native tools can bypass Cosmos without adapter isolation (spec/execution-stack/HARNESS-CONTRACT.md line 192)"
+    ],
+    "configuration_digest": "sha256:d21439248042c924c0952a470868fec17c328eedad5c6dd0114007bb06fff6ce"
+  },
+  "verdict": {
+    "surface": "app_server",
+    "verdict": "Supported",
+    "reason": "Codex App Server RPC protocol supporting thread/start, thread/resume, turn/start, turn/interrupt, and structured tool notifications.",
+    "nativeProtocol": true,
+    "structuredEvents": true,
+    "providerId": "provider:openai",
+    "modelId": "o3-mini",
+    "gatewayId": null,
+    "endpointClass": "direct"
+  },
+  "invocation_request": {
+    "contract_version": "cosmos.harness/1",
+    "request_id": "req:app-server-01",
+    "invocation_id": "inv:app-server-01",
+    "task_ref": "cosmos:task:p4.02-codex-profile",
+    "session_ref": "cosmos:session:codex-test-01",
+    "episode_ref": "cosmos:episode:codex-test-01",
+    "execution_stack_envelope_ref": "cosmos:envelope:env-app-server",
+    "execution_stack_envelope_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "context_bundle_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "capability_envelope_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "context_projection": {
+      "world_ref": "cosmos:world:developer:cosmos",
+      "world_revision": "42",
+      "task_ref": "cosmos:task:p4.02-codex-profile",
+      "session_ref": "cosmos:session:codex-test-01",
+      "episode_ref": "cosmos:episode:codex-test-01",
+      "objective": "Implement and certify Codex profile conformance and cross-harness continuation",
+      "constraints": [
+        "Zero secret leakage in CODEX.md",
+        "Preserve monotonic sequence progression"
+      ],
+      "capability_envelope_ref": "cosmos:envelope:cap-codex-01",
+      "capability_envelope_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "disclosed_auto_memory": [
+        "CODEX.md"
+      ]
+    },
+    "route_candidate": {
+      "provider_id": "provider:openai",
+      "model_id": "o3-mini",
+      "surface": "app_server",
+      "endpoint_class": "direct",
+      "policy_allowed": true
+    }
+  },
+  "invocation_receipt": {
+    "contract_version": "cosmos.harness/1",
+    "request_id": "req:app-server-01",
+    "invocation_id": "inv:app-server-01",
+    "accepted": true,
+    "descriptor_digest": "sha256:d21439248042c924c0952a470868fec17c328eedad5c6dd0114007bb06fff6ce",
+    "support_verdict": "Supported",
+    "surface": "app_server",
+    "upstream_thread_locator": "codex-thread:cosmos:session:codex-test-01",
+    "accepted_at": "2026-09-05T15:00:00Z",
+    "sequence_start": 1,
+    "continuation_from_harness": null,
+    "error": null
+  },
+  "context_artifacts": {
+    "doorway_file": "CODEX.md",
+    "doorway_content": "<!-- COSMOS-CODEX-DOOR:START -->\n# Cosmos World & Task Context (OpenAI Codex Doorway)\n\nThis workspace is attached to Cosmos world `cosmos:world:developer:cosmos` (revision `42`).\n\n## Active Task & Execution Bounds\n- **Task:** `cosmos:task:p4.02-codex-profile`\n- **Session:** `cosmos:session:codex-test-01`\n- **Episode:** `cosmos:episode:codex-test-01`\n- **Capability Envelope:** `cosmos:envelope:cap-codex-01` (digest: `sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc`)\n\n## Objective\nImplement and certify Codex profile conformance and cross-harness continuation\n\n## Governing Constraints\n- Zero secret leakage in CODEX.md\n- Preserve monotonic sequence progression\n\n## Disclosed Auto-Loaded Memory & Hook Files (HC-009)\n- `CODEX.md`\n\n## Governance Notice\nCosmos remains authoritative for World, Task, capability, effects, evidence, and completion.\nCodex execution loops and thread completions do not constitute Task completion without independent Cosmos verification.\n<!-- COSMOS-CODEX-DOOR:END -->",
+    "turn_input_payload": {
+      "turn_sequence": 1,
+      "input_text": "[COSMOS TASK: cosmos:task:p4.02-codex-profile] (Turn 1)\nWORLD: cosmos:world:developer:cosmos (rev: 42)\nOBJECTIVE: Implement and certify Codex profile conformance and cross-harness continuation\nCONSTRAINTS: Zero secret leakage in CODEX.md; Preserve monotonic sequence progression\nCAPABILITY ENVELOPE: sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "structured_context": {
+        "task_ref": "cosmos:task:p4.02-codex-profile",
+        "world_ref": "cosmos:world:developer:cosmos",
+        "objective": "Implement and certify Codex profile conformance and cross-harness continuation",
+        "constraints": [
+          "Zero secret leakage in CODEX.md",
+          "Preserve monotonic sequence progression"
+        ],
+        "capability_envelope_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "continuation_from": null
+      }
+    },
+    "context_digest": "sha256:81972f6dc816bbcecba8344f3163ad77556923cd6968abfeeb52947de538e2d7",
+    "disclosed_memory_files": [
+      "CODEX.md"
+    ]
+  },
+  "sample_result_evaluation": {
+    "invocation_id": "inv:app-server-01",
+    "terminal_status": "succeeded",
+    "verified_complete": false,
+    "final_output": "Task completed via Codex App Server RPC",
+    "terminal_sequence": 10,
+    "completed_tool_call_digests": [
+      "sha256:3333333333333333333333333333333333333333333333333333333333333333"
+    ],
+    "evidence_refs": [
+      "cosmos:evidence:codex-patch-01"
+    ],
+    "ended_at": "2026-09-05T15:05:00Z",
+    "content_digest": "sha256:15996d17c85a7bb14c4534432479996f9e2361320908b537a51aeca11927eae0"
+  },
+  "expected_verdict": "Supported",
+  "expected_surface": "app_server",
+  "contract_compliance": {
+    "hc_009_disclosed_memories": [
+      "CODEX.md"
+    ],
+    "hc_010_secret_free": true,
+    "hc_078_non_authoritative": true
+  }
+}

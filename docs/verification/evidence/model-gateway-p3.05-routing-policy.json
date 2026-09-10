@@ -1,0 +1,118 @@
+{
+  "schema": "cosmos.verification-evidence/1",
+  "task": "P3.05",
+  "title": "Capability Discovery and Routing Policy Verification Evidence",
+  "verdict": "COMPLETE",
+  "assurance_level": "Experimental",
+  "verified_at": "2026-09-05T12:35:00Z",
+  "package": {
+    "name": "@cosmos-ai/model-gateway-routing",
+    "version": "0.1.0",
+    "path": "integrations/model-gateways/routing",
+    "depends_on": [
+      "@cosmos-ai/model-gateway-core@^0.1.0"
+    ]
+  },
+  "source_digests": {
+    "package.json": "sha256:9023d59f5774a0ee7dc337ae6ccf26608b11f7c5fdf6e07d51b96daf14fab830",
+    "tsconfig.json": "sha256:e951ca8164dc3fa7b8429ef7cae9d4919af60a1971f8f33dfcae248591929a69",
+    "src/index.ts": "sha256:3c65e2e7287cbfbf76eda46f3dfe6f70e1b6189536a03a033d1c5e2557def442",
+    "src/types.ts": "sha256:a0a530705414fa2fa70b805c4c966b87ee1cb3e254658d048cbe3a11c8c9b8ca",
+    "src/capability-routing.ts": "sha256:a5e1932c4ad54744d3ff338761a21f258ce2d13c390fe9debe62465783d5c255",
+    "src/route-eligibility.ts": "sha256:289d3e6b23a1c258c86f0b6e0f838401185e72026c10a3cd8c7ae46952e057bb",
+    "src/policy-fixtures.ts": "sha256:5b59a6aaf714ff8a71dee0273ac4c12ae0890c5a47b8da696b73eecb73f9e492",
+    "tests/capability-routing.spec.ts": "sha256:4a122000752647e384712be71c7694044b7bf333a9f7459102ad90c7b5a8052d",
+    "tests/route-eligibility.spec.ts": "sha256:63152a730a7d1b5f7c3c7218f753a21e15669df18d395718663117fa12d4802e",
+    "tests/policy-fixtures.spec.ts": "sha256:6c6939b574765a5021397a27b4c2c2bccf5f3ba3f5db08b9ef2518a6320a4b90"
+  },
+  "adapter_call_site_digests": {
+    "core/src/fake-gateway.ts": "sha256:e750f541ee9f5b84f97645a460008b98b35c6eae0f357a1c06d584f12e9dc80c",
+    "openrouter/src/adapter.ts": "sha256:1c32dfc42fc66635f1a0e407b4c8dfc16f3045a070353b4fa8dc405e1cd2917a",
+    "direct/src/adapter.ts": "sha256:73f2b94e58f2195cdf78aef7d37b1c1fb694abf7da409de330b42f6f557668f9",
+    "litellm/src/adapter.ts": "sha256:cc583fb77cfeef5b27edcf0cd799750685bdce5b13af42177bea6451f9856330",
+    "local/src/adapter.ts": "sha256:d6f759dec40940e7f936a039d885905d8e8217cd8dd23fc7ead0bcd5baaf15a5",
+    "local/src/mapping.ts": "sha256:d80b76525fa86a8d46cd9711fb636db0e05946a26f7e5e5dbf39dc90576acfc1",
+    "local/src/types.ts": "sha256:cf314cdde872e1faac33fed58234b446ad1c0bc3acade080923b71dc31da10ed",
+    "core/package.json": "sha256:cb8b0d62aa30787261d99e64a0539109732df4f9b808843207c79c1f4d4e964a",
+    "openrouter/package.json": "sha256:2e33de33293580d22d61acb7940ce7f72425861e584106702215a0a4161a295b",
+    "direct/package.json": "sha256:4777004c90c64fd232b18b72456dd7839817d402caaa6383b7d9a24138619dcc",
+    "litellm/package.json": "sha256:4e75ccb7a205b4fe2cf8a89b54d103b63d9ee6735ed5ac95ac45618c5ba61e87",
+    "local/package.json": "sha256:cc21422d9dff8ef3e1cb14e5bd9a19a218cb99a8a6e4bb5a7d5f222b5d4fef0b"
+  },
+  "metrics": {
+    "vitest_tests_total": 95,
+    "vitest_tests_passed": 94,
+    "vitest_tests_skipped": 1,
+    "vitest_tests_failed": 0,
+    "vitest_new_in_routing_package": 13,
+    "vitest_new_breakdown": {
+      "capability_routing": 5,
+      "route_eligibility": 6,
+      "policy_fixtures": 2
+    },
+    "pytest_tests_total": 141,
+    "pytest_tests_passed": 141,
+    "pytest_tests_failed": 0,
+    "conformance_cases_total": 4,
+    "conformance_cases_passed": 4,
+    "adapter_call_sites_updated": 5,
+    "adapter_test_text_mutations": 0,
+    "hard_invariants_verified": [
+      "MG-N01",
+      "MG-N02",
+      "MG-N03",
+      "MG-N04",
+      "MG-N05",
+      "MG-N06",
+      "MG-N07",
+      "MG-N08",
+      "MG-N09",
+      "MG-N10",
+      "MG-N20"
+    ]
+  },
+  "routing_compliance": {
+    "shared_module_loaded": true,
+    "shared_module_path": "integrations/model-gateways/routing/src/route-eligibility.ts",
+    "adapter_reason_text_preserved": true,
+    "pre_dispatch_capability_gate_active": true,
+    "deterministic_under_pinned_inputs": true,
+    "cannot_affect_authorization": true,
+    "frozen_core_intact": true,
+    "candidate_evaluations_recorded": true,
+    "no_eligible_policy_preserved": {
+      "core_fake": "fallback_to_first_catalog_entry",
+      "openrouter": "fallback_to_first_catalog_entry",
+      "direct": "throw",
+      "litellm": "throw",
+      "local": "throw"
+    },
+    "failover_rule_2_compliance_note": "Per spec/execution-stack/MODEL-GATEWAY-CONTRACT.md line 88, every fallback must independently satisfy requirements. The 3 throwing adapters (direct, litellm, local) are spec-compliant; the 2 fallback-to-first-catalog-entry adapters (core/fake, openrouter) are a pre-P3.05 divergence from Failover rule 2 and are filed separately under the MG-N11..MG-N19 contract-coverage backlog (not silently fixed in this refactor commit)."
+  },
+  "reason_text_conventions_preserved": {
+    "core_fake": "kebab_case_short_codes",
+    "openrouter": "kebab_case_short_codes",
+    "direct": "natural_language",
+    "litellm": "natural_language",
+    "local": "natural_language_via_validatePreDispatchCapabilities"
+  },
+  "interoperability_validation": {
+    "method": "node --experimental-strip-types",
+    "adapters_exercised": [
+      "core/fake",
+      "openrouter",
+      "direct",
+      "litellm",
+      "local"
+    ],
+    "fixtures_generated": 20,
+    "fixtures_accepted_by_python_validator": 20,
+    "fixtures_rejected_by_python_validator": 9,
+    "validator": "tools/validate_model_route_receipts.py"
+  },
+  "upstream_state": {
+    "clean_pin": "d347e703908d0406b7a7ef80e3a0e594d86b2215",
+    "workspace": "C:\\Temp\\cosmos-dsh-clean-d347e703",
+    "status": "pristine"
+  }
+}

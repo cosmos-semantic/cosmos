@@ -1,0 +1,171 @@
+[
+  {
+    "id":"cosmos:01990000-0008-7100-8000-000000000001",
+    "schema":"cosmos.actor/1","record_type":"node","node_type":"actor",
+    "display_name":"Personal Owner","authority":{"class":"cosmos"},
+    "provenance":[{"relation":"imported_from","source":{"system":"fixture","uri":"urn:fixture:phase8:personal"}}],
+    "temporal":{"created_at":"2026-09-01T11:00:00Z"},
+    "actor_type":"human","roles":["personal.owner"]
+  },
+  {
+    "id":"cosmos:01990000-0008-7100-8000-000000000002",
+    "schema":"cosmos.node/1","record_type":"node","node_type":"entity",
+    "display_name":"Lisbon Trip","authority":{"class":"cosmos"},
+    "provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],
+    "temporal":{"created_at":"2026-09-01T11:00:00Z"},"entity_type":"core.project",
+    "description":"Plan an autumn trip to Lisbon."
+  },
+  {
+    "id":"cosmos:01990000-0008-7100-8000-000000000003",
+    "schema":"cosmos.node/1","record_type":"node","node_type":"entity",
+    "display_name":"Kitchen Renovation","authority":{"class":"cosmos"},
+    "provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],
+    "temporal":{"created_at":"2026-09-01T11:00:00Z"},"entity_type":"core.project"
+  },
+  {
+    "id":"cosmos:01990000-0008-7100-8000-000000000004",
+    "schema":"cosmos.node/1","record_type":"node","node_type":"entity",
+    "display_name":"Personal Finance","authority":{"class":"cosmos"},
+    "provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],
+    "temporal":{"created_at":"2026-09-01T11:00:00Z"},"entity_type":"personal.finance"
+  },
+  {
+    "id":"cosmos:01990000-0008-7100-8000-000000000005",
+    "schema":"cosmos.knowledge/1","record_type":"node","node_type":"knowledge",
+    "display_name":"Flight Preference","authority":{"class":"cosmos"},
+    "provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],
+    "temporal":{"created_at":"2026-09-01T11:00:00Z"},
+    "knowledge_class":"convention","statement":"Prefer morning departures and avoid overnight connections when practical.",
+    "lifecycle_state":"active","scope_refs":["cosmos:01990000-0008-7100-8000-000000000002"]
+  },
+  {
+    "id":"cosmos:01990000-0008-7100-8000-000000000006",
+    "schema":"cosmos.knowledge/1","record_type":"node","node_type":"knowledge",
+    "display_name":"Current Trip Dates","authority":{"class":"cosmos"},
+    "provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],
+    "temporal":{"created_at":"2026-09-01T11:00:00Z"},
+    "knowledge_class":"decision","statement":"The Lisbon trip is approved for October 12 through October 19.",
+    "lifecycle_state":"active","scope_refs":["cosmos:01990000-0008-7100-8000-000000000002"]
+  },
+  {
+    "id":"cosmos:01990000-0008-7100-8000-000000000007",
+    "schema":"cosmos.knowledge/1","record_type":"node","node_type":"knowledge",
+    "display_name":"Old Trip Dates","authority":{"class":"cosmos"},
+    "provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],
+    "temporal":{"created_at":"2026-08-01T11:00:00Z"},
+    "knowledge_class":"decision","statement":"The Lisbon trip was previously planned for September 20 through September 27.",
+    "lifecycle_state":"superseded","scope_refs":["cosmos:01990000-0008-7100-8000-000000000002"]
+  },
+  {
+    "id":"cosmos:01990000-0008-7100-8000-000000000008",
+    "schema":"cosmos.knowledge/1","record_type":"node","node_type":"knowledge",
+    "display_name":"Connection Lesson","authority":{"class":"cosmos"},
+    "provenance":[{"relation":"derived_from","source":"cosmos:01990000-0008-7100-8000-000000000015"}],
+    "temporal":{"created_at":"2026-08-20T11:00:00Z"},
+    "knowledge_class":"lesson","statement":"A prior missed connection caused a lost day; prefer itineraries with no tight connection.",
+    "lifecycle_state":"active","scope_refs":["cosmos:01990000-0008-7100-8000-000000000002"]
+  },
+  {
+    "id":"cosmos:01990000-0008-7100-8000-000000000009",
+    "schema":"cosmos.artifact/1","record_type":"node","node_type":"artifact",
+    "display_name":"Lisbon Flight Research","authority":{"class":"external","source":{"system":"fixture","uri":"urn:fixture:phase8:personal:travel-research"}},
+    "provenance":[{"relation":"observed_from","source":{"system":"fixture","uri":"urn:fixture:phase8:personal:travel-research"},"observed_at":"2026-09-01T11:00:00Z"}],
+    "temporal":{"created_at":"2026-09-01T11:00:00Z","observed_at":"2026-09-01T11:00:00Z"},
+    "artifact_type":"core.document","locations":[{"system":"fixture","uri":"urn:fixture:phase8:personal:travel-research"}],"media_type":"application/json"
+  },
+  {
+    "id":"cosmos:01990000-0008-7100-8000-000000000010",
+    "schema":"cosmos.knowledge/1","record_type":"node","node_type":"knowledge",
+    "display_name":"Boutique Hotel Idea","authority":{"class":"derived","source":"cosmos:01990000-0008-7100-8000-000000000009"},
+    "provenance":[{"relation":"derived_from","source":"cosmos:01990000-0008-7100-8000-000000000009"}],
+    "temporal":{"created_at":"2026-09-01T11:00:00Z"},
+    "knowledge_class":"claim","statement":"A boutique hotel might be preferable for this trip.",
+    "lifecycle_state":"candidate","scope_refs":["cosmos:01990000-0008-7100-8000-000000000002"]
+  },
+  {
+    "id":"cosmos:01990000-0008-7100-8000-000000000011",
+    "schema":"cosmos.knowledge/1","record_type":"node","node_type":"knowledge",
+    "display_name":"Renovation Budget Rule","authority":{"class":"cosmos"},
+    "provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],
+    "temporal":{"created_at":"2026-08-15T11:00:00Z"},
+    "knowledge_class":"rule","statement":"Kitchen renovation commitments must stay within the approved CAD 30000 budget.",
+    "lifecycle_state":"active","scope_refs":["cosmos:01990000-0008-7100-8000-000000000003"]
+  },
+  {
+    "id":"cosmos:01990000-0008-7100-8000-000000000012",
+    "schema":"cosmos.knowledge/1","record_type":"node","node_type":"knowledge",
+    "display_name":"Stale Contractor Preference","authority":{"class":"cosmos"},
+    "provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],
+    "temporal":{"created_at":"2025-01-01T11:00:00Z"},
+    "knowledge_class":"convention","statement":"Prefer the contractor used for the old bathroom project.",
+    "lifecycle_state":"stale","scope_refs":["cosmos:01990000-0008-7100-8000-000000000003"]
+  },
+  {
+    "id":"cosmos:01990000-0008-7100-8000-000000000013",
+    "schema":"cosmos.artifact/1","record_type":"node","node_type":"artifact",
+    "display_name":"Kitchen Contractor Proposal","authority":{"class":"external","source":{"system":"fixture","uri":"urn:fixture:phase8:personal:proposal"}},
+    "provenance":[{"relation":"observed_from","source":{"system":"fixture","uri":"urn:fixture:phase8:personal:proposal"},"observed_at":"2026-08-30T11:00:00Z"}],
+    "temporal":{"created_at":"2026-08-30T11:00:00Z","observed_at":"2026-08-30T11:00:00Z"},
+    "artifact_type":"core.document","locations":[{"system":"fixture","uri":"urn:fixture:phase8:personal:proposal"}],"media_type":"application/pdf"
+  },
+  {
+    "id":"cosmos:01990000-0008-7100-8000-000000000014",
+    "schema":"cosmos.knowledge/1","record_type":"node","node_type":"knowledge",
+    "display_name":"Tax Filing Rule","authority":{"class":"cosmos"},
+    "provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],
+    "temporal":{"created_at":"2026-01-01T11:00:00Z"},
+    "knowledge_class":"rule","statement":"Tax filing documents must be retained for the required retention period.",
+    "lifecycle_state":"active","scope_refs":["cosmos:01990000-0008-7100-8000-000000000004"]
+  },
+  {
+    "id":"cosmos:01990000-0008-7100-8000-000000000015",
+    "schema":"cosmos.event/1","record_type":"node","node_type":"event",
+    "display_name":"Missed Connection","authority":{"class":"external","source":{"system":"fixture","uri":"urn:fixture:phase8:personal:history"}},
+    "provenance":[{"relation":"observed_from","source":{"system":"fixture","uri":"urn:fixture:phase8:personal:history"},"observed_at":"2026-08-20T11:00:00Z"}],
+    "temporal":{"created_at":"2026-08-20T11:00:00Z","observed_at":"2026-08-20T11:00:00Z"},
+    "event_type":"travel.connection_missed","occurred_at":"2026-06-12T13:00:00Z",
+    "subject_refs":["cosmos:01990000-0008-7100-8000-000000000002"],
+    "actor_refs":["cosmos:01990000-0008-7100-8000-000000000001"]
+  },
+  {
+    "id":"cosmos:01990000-0008-7100-8000-000000000016",
+    "schema":"cosmos.task/1","record_type":"node","node_type":"task",
+    "display_name":"Research Lisbon Flights","authority":{"class":"cosmos"},
+    "provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],
+    "temporal":{"created_at":"2026-08-28T11:00:00Z"},
+    "objective":"Research suitable Lisbon flight options.","task_state":"completed",
+    "completion_evidence_refs":["cosmos:01990000-0008-7100-8000-000000000017"],
+    "requested_by_ref":"cosmos:01990000-0008-7100-8000-000000000001"
+  },
+  {
+    "id":"cosmos:01990000-0008-7100-8000-000000000017",
+    "schema":"cosmos.event/1","record_type":"node","node_type":"event",
+    "display_name":"Travel Research Completed","authority":{"class":"cosmos"},
+    "provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],
+    "temporal":{"created_at":"2026-08-28T12:00:00Z"},
+    "event_type":"core.task_completed","occurred_at":"2026-08-28T12:00:00Z",
+    "subject_refs":["cosmos:01990000-0008-7100-8000-000000000016"],
+    "actor_refs":["cosmos:01990000-0008-7100-8000-000000000001"]
+  },
+  {
+    "id":"cosmos:01990000-0008-7100-8000-000000000018",
+    "schema":"cosmos.node/1","record_type":"node","node_type":"entity",
+    "display_name":"Autumn Travel Goal","authority":{"class":"cosmos"},
+    "provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],
+    "temporal":{"created_at":"2026-08-01T11:00:00Z"},"entity_type":"personal.goal",
+    "description":"Take a low-friction autumn vacation while preserving work commitments."
+  },
+  {"id":"cosmos:01990000-0008-7100-8000-000000000019","schema":"cosmos.edge/1","record_type":"edge","authority":{"class":"cosmos"},"provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],"temporal":{"created_at":"2026-09-01T11:00:00Z"},"relation_type":"core.governed_by","source":"cosmos:01990000-0008-7100-8000-000000000002","target":"cosmos:01990000-0008-7100-8000-000000000005"},
+  {"id":"cosmos:01990000-0008-7100-8000-000000000020","schema":"cosmos.edge/1","record_type":"edge","authority":{"class":"cosmos"},"provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],"temporal":{"created_at":"2026-09-01T11:00:00Z"},"relation_type":"core.governed_by","source":"cosmos:01990000-0008-7100-8000-000000000002","target":"cosmos:01990000-0008-7100-8000-000000000006"},
+  {"id":"cosmos:01990000-0008-7100-8000-000000000021","schema":"cosmos.edge/1","record_type":"edge","authority":{"class":"cosmos"},"provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],"temporal":{"created_at":"2026-09-01T11:00:00Z"},"relation_type":"core.governed_by","source":"cosmos:01990000-0008-7100-8000-000000000002","target":"cosmos:01990000-0008-7100-8000-000000000008"},
+  {"id":"cosmos:01990000-0008-7100-8000-000000000022","schema":"cosmos.edge/1","record_type":"edge","authority":{"class":"cosmos"},"provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],"temporal":{"created_at":"2026-09-01T11:00:00Z"},"relation_type":"core.supersedes","source":"cosmos:01990000-0008-7100-8000-000000000006","target":"cosmos:01990000-0008-7100-8000-000000000007"},
+  {"id":"cosmos:01990000-0008-7100-8000-000000000023","schema":"cosmos.edge/1","record_type":"edge","authority":{"class":"cosmos"},"provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],"temporal":{"created_at":"2026-09-01T11:00:00Z"},"relation_type":"core.references","source":"cosmos:01990000-0008-7100-8000-000000000002","target":"cosmos:01990000-0008-7100-8000-000000000009"},
+  {"id":"cosmos:01990000-0008-7100-8000-000000000024","schema":"cosmos.edge/1","record_type":"edge","authority":{"class":"cosmos"},"provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],"temporal":{"created_at":"2026-09-01T11:00:00Z"},"relation_type":"core.about","source":"cosmos:01990000-0008-7100-8000-000000000010","target":"cosmos:01990000-0008-7100-8000-000000000002"},
+  {"id":"cosmos:01990000-0008-7100-8000-000000000025","schema":"cosmos.edge/1","record_type":"edge","authority":{"class":"cosmos"},"provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],"temporal":{"created_at":"2026-09-01T11:00:00Z"},"relation_type":"core.governed_by","source":"cosmos:01990000-0008-7100-8000-000000000003","target":"cosmos:01990000-0008-7100-8000-000000000011"},
+  {"id":"cosmos:01990000-0008-7100-8000-000000000026","schema":"cosmos.edge/1","record_type":"edge","authority":{"class":"cosmos"},"provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],"temporal":{"created_at":"2026-09-01T11:00:00Z"},"relation_type":"core.references","source":"cosmos:01990000-0008-7100-8000-000000000003","target":"cosmos:01990000-0008-7100-8000-000000000013"},
+  {"id":"cosmos:01990000-0008-7100-8000-000000000027","schema":"cosmos.edge/1","record_type":"edge","authority":{"class":"cosmos"},"provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],"temporal":{"created_at":"2026-09-01T11:00:00Z"},"relation_type":"core.governed_by","source":"cosmos:01990000-0008-7100-8000-000000000004","target":"cosmos:01990000-0008-7100-8000-000000000014"},
+  {"id":"cosmos:01990000-0008-7100-8000-000000000028","schema":"cosmos.edge/1","record_type":"edge","authority":{"class":"cosmos"},"provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],"temporal":{"created_at":"2026-09-01T11:00:00Z"},"relation_type":"core.about","source":"cosmos:01990000-0008-7100-8000-000000000016","target":"cosmos:01990000-0008-7100-8000-000000000002"},
+  {"id":"cosmos:01990000-0008-7100-8000-000000000029","schema":"cosmos.edge/1","record_type":"edge","authority":{"class":"cosmos"},"provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],"temporal":{"created_at":"2026-09-01T11:00:00Z"},"relation_type":"core.consumes","source":"cosmos:01990000-0008-7100-8000-000000000016","target":"cosmos:01990000-0008-7100-8000-000000000009"},
+  {"id":"cosmos:01990000-0008-7100-8000-000000000030","schema":"cosmos.edge/1","record_type":"edge","authority":{"class":"cosmos"},"provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],"temporal":{"created_at":"2026-09-01T11:00:00Z"},"relation_type":"core.about","source":"cosmos:01990000-0008-7100-8000-000000000015","target":"cosmos:01990000-0008-7100-8000-000000000002"},
+  {"id":"cosmos:01990000-0008-7100-8000-000000000031","schema":"cosmos.edge/1","record_type":"edge","authority":{"class":"cosmos"},"provenance":[{"relation":"created_by","source":"cosmos:01990000-0008-7100-8000-000000000001"}],"temporal":{"created_at":"2026-09-01T11:00:00Z"},"relation_type":"core.depends_on","source":"cosmos:01990000-0008-7100-8000-000000000018","target":"cosmos:01990000-0008-7100-8000-000000000002"}
+]

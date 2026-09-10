@@ -1,0 +1,55 @@
+{
+  "detour": "Cosmos 1.6 Trust, Governance & Software Assurance Mandate",
+  "timestamp": "2026-09-05T18:57:00Z",
+  "status": "PASSED",
+  "core_invariants_verified": 15,
+  "change_classes": [
+    "Class A",
+    "Class B",
+    "Class C",
+    "Class D"
+  ],
+  "reconciled_escalation_protocol": "Context -> Consequence -> Alternatives -> Recommendation with Rationale -> Decision",
+  "vibe_coding_safeguard": "User approval is authorization, but not automatically validation",
+  "test_results": {
+    "python_policy_suite": {
+      "tests_run": 8,
+      "passed": 8,
+      "failed": 0
+    },
+    "python_cosmos16_regression_suite": {
+      "tests_run": 167,
+      "passed": 167,
+      "subtests_passed": 242,
+      "failed": 0
+    },
+    "vitest_all_integrations": {
+      "files_passed": 21,
+      "tests_passed": 149,
+      "skipped": 4,
+      "failed": 0
+    },
+    "model_route_receipt_validator": {
+      "valid_accepted": 4,
+      "invalid_rejected": 9
+    },
+    "execution_stack_conformance": {
+      "passed": 4,
+      "positive": 1,
+      "negative": 3
+    }
+  },
+  "upstream_clean_checkout": {
+    "path": "C:/Temp/cosmos-dsh-clean-d347e703",
+    "commit": "d347e70",
+    "status": "clean, untouched"
+  },
+  "artifact_digests": {
+    "docs/TRUST-AND-ASSURANCE-MANDATE.md": "sha256:a8bad644d603e13b855d601e97add164c4173c114042bd9fb4677fa51402b298",
+    "docs/EXECUTION-PROTOCOL.md": "sha256:657263ae610f611a6f6c798166944814113f4e2a792112d7ae19f0d833e7bff3",
+    "AGENTS.md": "sha256:962896f5edeb6228fc3625af5bd2c7d7daf7f5408ae8ad6826765da94eb55595",
+    "docs/ARCHITECTURE-CANDIDATES.md": "sha256:b6cb21e51cd53fab8766d7726cbc0989642b19fbfccbeda1cb83713f4bd1d99b",
+    "tools/evaluate_assurance_risk.py": "sha256:7bc5e9ac02b4e522a199c3a40d8749127b20c82214269e3c5d936f0e80a1fcf4",
+    "tests/cosmos16/test_trust_and_assurance_policy.py": "sha256:283a260161007a39bf67a117c038ab2b0e1172808ca6a640876af17c8833bba7"
+  }
+}

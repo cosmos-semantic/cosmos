@@ -1,0 +1,59 @@
+{
+  "description": "Unauthorized / policy-denied model route - strictly Unsupported",
+  "route": {
+    "provider_id": "provider:unknown-vendor",
+    "model_id": "unauthorized-model",
+    "endpoint_class": "direct",
+    "policy_allowed": false
+  },
+  "descriptor": {
+    "schema": "cosmos.harness-descriptor/1",
+    "harness_id": "harness:claude-code",
+    "harness_version": "1.0.0",
+    "adapter_id": "adapter:cosmos-claude-code",
+    "adapter_version": "0.1.0",
+    "supported_contract_versions": [
+      "cosmos.harness/1"
+    ],
+    "event_fidelity": "full_lifecycle",
+    "effect_mediation_mode": "advisory",
+    "checkpoint_modes": [
+      "evidence_only",
+      "native_continuation"
+    ],
+    "resume_modes": [
+      "same_harness"
+    ],
+    "cancellation_strength": "process_tree_confirmed",
+    "support_verdict": "Unsupported",
+    "route_category": "unsupported_route",
+    "disclosed_memory_files": [
+      "CLAUDE.local.md"
+    ],
+    "known_limitations": [
+      "File rewind excludes Bash subprocess mutations (spec/execution-stack/HARNESS-CONTRACT.md line 192)",
+      "Subagent nested edits require host terminal oversight"
+    ],
+    "configuration_digest": "sha256:b313170d2bf434b84c8ee7294c7aa8eefb39dec3df25ac4f10b9d9710bbc7eb7"
+  },
+  "verdict": {
+    "category": "unsupported_route",
+    "verdict": "Unsupported",
+    "reason": "Route rejected: violates Cosmos policy, tenant boundaries, or capability envelope requirements.",
+    "nativeProtocol": false,
+    "heuristicTranslation": false,
+    "providerId": "provider:unknown-vendor",
+    "modelId": "unauthorized-model",
+    "gatewayId": null,
+    "endpointClass": "direct"
+  },
+  "expected_verdict": "Unsupported",
+  "expected_category": "unsupported_route",
+  "contract_compliance": {
+    "hc_009_disclosed_memories": [
+      "CLAUDE.local.md"
+    ],
+    "hc_010_secret_free": true,
+    "hc_078_non_authoritative": true
+  }
+}

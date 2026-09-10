@@ -1,0 +1,2 @@
+session_model=legacy-v1
+logout_invalidation=delayed

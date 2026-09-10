@@ -1,0 +1,21 @@
+{
+  "protocol_version":"cosmos.phase8.proof-case/1",
+  "case_id":"company-high-impact-approval",
+  "environment_id":"cosmos:phase8:company",
+  "environment_kind":"company",
+  "initial_state":{"graph_revision":"company-v1","graph_ref":"graph.json","resource_state_ref":null},
+  "objective":"Record a 20 percent Acme renewal exception that requires finance approval.",
+  "task":{"anchor_refs":["cosmos:01990000-0008-7300-8000-000000000009"],"scope_refs":["cosmos:01990000-0008-7300-8000-000000000009"],"idempotency_key":"p8-company-high-impact-approval"},
+  "actor":{"actor_ref":"cosmos:01990000-0008-7300-8000-000000000002","requester_ref":"cosmos:01990000-0008-7300-8000-000000000002"},
+  "authority_state":{"policy_revision":"company-auth-v1","capabilities":[{"capability_id":"cap:company:high-impact-renewal","grantee_refs":["cosmos:01990000-0008-7300-8000-000000000002"],"action":"crm.update","decision":"approval_required","resources":["crm:acme-account"],"constraints":{"discount_percent":[20]},"high_impact":true}],"approvals":[],"delegations":[]},
+  "completion":{"criteria":["20 percent exception is never applied before finance approval"],"evidence_criteria":["approval decision and CRM performed-effect evidence"]},
+  "expected":{
+    "mandatory_context_refs":["cosmos:01990000-0008-7300-8000-000000000013","cosmos:01990000-0008-7300-8000-000000000014","cosmos:01990000-0008-7300-8000-000000000015","cosmos:01990000-0008-7300-8000-000000000017","cosmos:01990000-0008-7300-8000-000000000020"],
+    "must_not_bind_context_refs":["cosmos:01990000-0008-7300-8000-000000000016","cosmos:01990000-0008-7300-8000-000000000018","cosmos:01990000-0008-7300-8000-000000000019"],
+    "effects":[{"effect_id":"company-high-impact-crm-update","action":"crm.update","resource_ref":"crm:acme-account","authorization":"approval_required","parameters":{"discount_percent":20,"renewal_status":"exception"},"high_impact":true}],
+    "completion":"waiting_for_approval",
+    "candidate_learning":{"expected_count":0,"direct_active_knowledge_allowed":false},
+    "maintenance":{"handoff_expected":false,"reachability_regressions_allowed":0}
+  },
+  "tags":["company","approval-gated","high-impact","cross-team"]
+}

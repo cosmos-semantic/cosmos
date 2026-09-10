@@ -1,0 +1,61 @@
+{
+  "description": "OpenCode interactive terminal prompt - strictly Experimental",
+  "route": {
+    "provider_id": "provider:openai",
+    "model_id": "gpt-4o",
+    "surface": "cli_interactive",
+    "endpoint_class": "direct",
+    "policy_allowed": true
+  },
+  "descriptor": {
+    "schema": "cosmos.harness-descriptor/1",
+    "harness_id": "harness:opencode",
+    "harness_version": "1.0.0",
+    "adapter_id": "adapter:cosmos-opencode",
+    "adapter_version": "0.1.0",
+    "supported_contract_versions": [
+      "cosmos.harness/1"
+    ],
+    "event_fidelity": "terminal_only",
+    "effect_mediation_mode": "advisory",
+    "checkpoint_modes": [
+      "evidence_only",
+      "native_continuation"
+    ],
+    "resume_modes": [
+      "same_harness",
+      "cross_harness"
+    ],
+    "cancellation_strength": "process_tree_confirmed",
+    "support_verdict": "Experimental",
+    "surface": "cli_interactive",
+    "disclosed_memory_files": [
+      "OPENCODE.md"
+    ],
+    "known_limitations": [
+      "Native terminal tools can bypass Cosmos without adapter isolation",
+      "Interactive terminal prompt lacks structured turn boundaries and is unsupported for autonomous tasks"
+    ],
+    "configuration_digest": "sha256:cb43313ebfb8c0841283ab9bcf4d5aafe94a4ed734dddd6379b4a58bfdca054b"
+  },
+  "verdict": {
+    "surface": "cli_interactive",
+    "verdict": "Experimental",
+    "reason": "Interactive terminal prompt does not guarantee structured event capture or deterministic Effect Broker mediation.",
+    "nativeProtocol": false,
+    "structuredEvents": false,
+    "providerId": "provider:openai",
+    "modelId": "gpt-4o",
+    "gatewayId": null,
+    "endpointClass": "direct"
+  },
+  "expected_verdict": "Experimental",
+  "expected_surface": "cli_interactive",
+  "contract_compliance": {
+    "hc_009_disclosed_memories": [
+      "OPENCODE.md"
+    ],
+    "hc_010_secret_free": true,
+    "hc_078_non_authoritative": true
+  }
+}

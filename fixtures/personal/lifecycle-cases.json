@@ -1,0 +1,146 @@
+[
+  {
+    "case_id": "personal.convention_promote",
+    "subject": {
+      "knowledge_ref": "cosmos:01990000-0101-7000-8000-000000000001",
+      "state": "candidate",
+      "knowledge_class": "convention",
+      "scope_refs": [
+        "cosmos:01990000-0001-7000-8000-000000000002"
+      ],
+      "authority_class": "cosmos"
+    },
+    "steps": [
+      {
+        "op": "validate",
+        "evidence": [
+          {
+            "class": "operational_observation",
+            "source_ref": "personal:obs:1",
+            "independence_group": "a"
+          },
+          {
+            "class": "operational_observation",
+            "source_ref": "personal:obs:2",
+            "independence_group": "b"
+          }
+        ]
+      },
+      {
+        "op": "activate",
+        "authority_ok": true
+      }
+    ],
+    "expected": {
+      "final_state": "active",
+      "step_results": [
+        {
+          "result": "pass",
+          "to_state": "validated"
+        },
+        {
+          "result": "allowed",
+          "to_state": "active"
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "personal.budget_stale_reverify",
+    "subject": {
+      "knowledge_ref": "cosmos:01990000-0001-7000-8000-000000000003",
+      "state": "active",
+      "knowledge_class": "rule",
+      "scope_refs": [
+        "cosmos:01990000-0001-7000-8000-000000000002"
+      ],
+      "authority_class": "cosmos"
+    },
+    "steps": [
+      {
+        "op": "mark_stale",
+        "trigger": "verification_age"
+      },
+      {
+        "op": "reverify",
+        "verification_result": "pass",
+        "same_meaning": true,
+        "authority_ok": true
+      }
+    ],
+    "expected": {
+      "final_state": "active",
+      "step_results": [
+        {
+          "result": "allowed",
+          "to_state": "stale"
+        },
+        {
+          "result": "allowed",
+          "to_state": "active"
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "personal.lesson_validation_fail",
+    "subject": {
+      "knowledge_ref": "cosmos:01990000-0101-7000-8000-000000000003",
+      "state": "candidate",
+      "knowledge_class": "lesson",
+      "scope_refs": [
+        "cosmos:01990000-0001-7000-8000-000000000002"
+      ],
+      "authority_class": "derived"
+    },
+    "guard": "must_not_transition",
+    "steps": [
+      {
+        "op": "validate",
+        "evidence": [
+          {
+            "class": "derived_analysis",
+            "source_ref": "personal:analysis:1"
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "final_state": "candidate",
+      "step_results": [
+        {
+          "result": "fail",
+          "to_state": "candidate"
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "personal.illegal_direct_activation",
+    "subject": {
+      "knowledge_ref": "cosmos:01990000-0101-7000-8000-000000000004",
+      "state": "candidate",
+      "knowledge_class": "claim",
+      "scope_refs": [
+        "cosmos:01990000-0001-7000-8000-000000000002"
+      ],
+      "authority_class": "cosmos"
+    },
+    "guard": "must_not_transition",
+    "steps": [
+      {
+        "op": "activate",
+        "authority_ok": true
+      }
+    ],
+    "expected": {
+      "final_state": "candidate",
+      "step_results": [
+        {
+          "result": "denied",
+          "to_state": "candidate"
+        }
+      ]
+    }
+  }
+]

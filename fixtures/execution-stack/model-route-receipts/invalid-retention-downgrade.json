@@ -1,0 +1,120 @@
+{
+  "actual_route": {
+    "adapter_id": "adapter:direct-alpha",
+    "adapter_version": "1.0.0",
+    "capability_descriptor_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+    "capability_descriptor_ref": "model-capability:alpha-reasoner",
+    "endpoint_class": "direct",
+    "gateway_configuration_digest": null,
+    "gateway_id": null,
+    "gateway_version": null,
+    "model_id": "model:reasoner",
+    "model_revision": "2026-09",
+    "protocol_version": "messages/1",
+    "provider_id": "provider:alpha",
+    "provider_request_id": "provider-request:direct-0",
+    "provider_response_id": "provider-response:direct-0",
+    "region": "ca-central",
+    "source_authority": "provider_claim",
+    "tool_protocol": "json_schema"
+  },
+  "data_handling": {
+    "credential_profile_ref": "credential-profile:alpha-prod",
+    "data_classification": "confidential",
+    "data_policy_profile_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+    "data_policy_profile_ref": "data-policy:confidential-ca",
+    "excluded_content": [
+      "credential_values",
+      "unrestricted_prompt_transcripts",
+      "private_reasoning"
+    ],
+    "observed_region": "ca-central",
+    "observed_retention_class": "provider_default",
+    "observed_training_use": false
+  },
+  "evidence": {
+    "completed_tool_call_digests": [
+      "sha256:8888888888888888888888888888888888888888888888888888888888888888"
+    ],
+    "evidence_refs": [
+      "artifact:provider-log-direct-0"
+    ],
+    "previous_receipt_digest": null,
+    "request_payload_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+    "response_digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+    "signer_ref": "signer:cosmos-runtime"
+  },
+  "identity": {
+    "attempt_ordinal": 0,
+    "episode_ref": "episode:direct",
+    "execution_stack_envelope_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "execution_stack_envelope_ref": "envelope:direct",
+    "fallback_reason_code": null,
+    "parent_attempt_ref": null,
+    "route_attempt_id": "route-attempt:direct-0",
+    "routing_decision_id": "routing-decision:direct",
+    "routing_policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "routing_request_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "routing_request_id": "routing-request:direct",
+    "session_ref": "session:primary",
+    "task_ref": "task:route-contract",
+    "tenant_ref": "tenant:design-partner-a",
+    "world_ref": "world:alpha"
+  },
+  "outcome": {
+    "dispatch_acceptance": "accepted",
+    "error_category": null,
+    "fallback_eligible": false,
+    "finish_reason": "stop",
+    "status": "completed"
+  },
+  "receipt_digest": "sha256:148a30ebba28a76f7c7a2ba41e0c30ea7c473476e0435ce25ed603715d237951",
+  "receipt_id": "route-receipt:direct-0",
+  "requested_route": {
+    "allowed_gateway_ids": [],
+    "allowed_model_ids": [
+      "model:reasoner"
+    ],
+    "allowed_provider_ids": [
+      "provider:alpha"
+    ],
+    "allowed_regions": [
+      "ca-central"
+    ],
+    "currency": "USD",
+    "data_classification": "confidential",
+    "deadline": "2026-09-04T12:05:00Z",
+    "fallback_allowed": false,
+    "maximum_cost": 1.0,
+    "maximum_retention_class": "transient",
+    "required_context_tokens": 32768,
+    "required_modalities": [
+      "text"
+    ],
+    "required_tool_protocols": [
+      "json_schema"
+    ],
+    "selection": "explicit",
+    "structured_output_required": true,
+    "training_use_allowed": false
+  },
+  "schema": "cosmos.model-route-receipt/1",
+  "timing": {
+    "accepted_at": "2026-09-04T12:00:02Z",
+    "cancellation_requested_at": null,
+    "completed_at": "2026-09-04T12:00:05Z",
+    "dispatched_at": "2026-09-04T12:00:01Z",
+    "first_token_at": "2026-09-04T12:00:03Z",
+    "queued_at": "2026-09-04T12:00:00Z"
+  },
+  "usage": {
+    "cached_tokens": 100,
+    "cost": 0.04,
+    "currency": "USD",
+    "input_tokens": 900,
+    "measurement_source": "provider_claim",
+    "output_tokens": 120,
+    "reasoning_tokens": null,
+    "tool_tokens": 30
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "schema": "cosmos.verification-evidence/1",
+  "task": "P3.01",
+  "title": "Model Gateway Adapter Interface Verification Evidence",
+  "verdict": "COMPLETE",
+  "assurance_level": "Experimental",
+  "verified_at": "2026-09-05T12:00:00Z",
+  "package": {
+    "name": "@cosmos-ai/model-gateway-core",
+    "version": "0.1.0",
+    "path": "integrations/model-gateways/core"
+  },
+  "source_digests": {
+    "src/index.ts": "sha256:dec807be36dc9bb4581997e1d0fbb4b06bb798f73e45f016cbcc7cdca414c949",
+    "src/types.ts": "sha256:ec8bdce877aa37c9de2f74c57ae521dcdbcd29dde6ef9c62c29778ba051185a8",
+    "src/canonical.ts": "sha256:4304c82f7303fb1b59113b3c79883556fbc7ccfd6f4add49d6743341903f2039",
+    "src/validator.ts": "sha256:99a7fd5d16f59f545f0f1fef7f32286a24dbc43cebb92164b54a0aa923192632",
+    "src/fake-gateway.ts": "sha256:6c0ab7369ed396216ab478876160d6b95f2ead9eebd50ef2203d394d27e75406",
+    "tests/fixtures.ts": "sha256:1bb973fd3e33a6e9d336e855cafd45802837bb5ec4651f5ce3448ab386b26a31",
+    "tests/adapter.spec.ts": "sha256:a91673528f132a5ca896e7630e0b7a5b2f8dc730175cc7de4c931dab27274d13",
+    "tests/invariants.spec.ts": "sha256:d3c0ff98b2c90143a70aeaba3aac8d88922c8787c7eba902386f1a6f05630931"
+  },
+  "metrics": {
+    "vitest_tests_total": 44,
+    "vitest_tests_passed": 44,
+    "vitest_tests_failed": 0,
+    "pytest_tests_total": 105,
+    "pytest_tests_passed": 105,
+    "pytest_tests_failed": 0,
+    "conformance_cases_total": 4,
+    "conformance_cases_passed": 4,
+    "endpoint_classes_verified": [
+      "direct",
+      "hosted_gateway",
+      "enterprise_gateway",
+      "local"
+    ],
+    "negative_invariants_verified": [
+      "MG-N01",
+      "MG-N02",
+      "MG-N03",
+      "MG-N04",
+      "MG-N05",
+      "MG-N06",
+      "MG-N07",
+      "MG-N08",
+      "MG-N09",
+      "MG-N10"
+    ]
+  },
+  "hot_swap_proof": {
+    "task_ref_immutable": true,
+    "world_ref_immutable": true,
+    "session_ref_immutable": true,
+    "envelope_immutable": true,
+    "context_bundle_unmodified": true,
+    "payload_digest_invariant": true,
+    "secret_exclusions_enforced": true
+  },
+  "upstream_state": {
+    "clean_pin": "d347e703908d0406b7a7ef80e3a0e594d86b2215",
+    "workspace": "C:\\Temp\\cosmos-dsh-clean-d347e703",
+    "status": "pristine"
+  }
+}

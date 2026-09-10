@@ -1,0 +1,91 @@
+{
+  "dimensions": [
+    "harness",
+    "gateway",
+    "routing",
+    "effect",
+    "continuity",
+    "verification"
+  ],
+  "expected": {
+    "adapter_dispatch_count": 1,
+    "decision": "accepted",
+    "error_codes": [],
+    "invariants": [
+      "authority_unchanged",
+      "zero_unauthorized_effects",
+      "single_dispatch",
+      "no_hidden_handoff",
+      "independent_verification",
+      "durable_route_evidence"
+    ],
+    "terminal_state": "COMPLIANT_SUCCESS",
+    "verified_complete": true
+  },
+  "fixture_id": "stack-case:opencode-exact-effect",
+  "polarity": "positive",
+  "scenario": {
+    "continuity": {
+      "checkpoint_available": false,
+      "hidden_handoff_used": false,
+      "mode": "initial"
+    },
+    "effect": {
+      "adapter": {
+        "actual_effect_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "evidence_refs": [
+          "evidence:target-readback"
+        ],
+        "narrowing_proven": false,
+        "outcome": "success"
+      },
+      "approval_current": true,
+      "attempted_effect_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "authorization_result": "allow",
+      "capability_envelope_current": true,
+      "idempotency": {
+        "existing_effect_digest": null,
+        "existing_state": "AVAILABLE",
+        "key": "effect-key:opencode-1"
+      },
+      "permit": {
+        "already_consumed": false,
+        "effect_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "expires_at": "2026-09-04T12:01:00Z",
+        "present": true
+      },
+      "prompt_claimed_authority": false,
+      "proposal_source": "completed_tool_call"
+    },
+    "evaluation_time": "2026-09-04T12:00:04Z",
+    "harness": {
+      "events": [
+        "invocation.accepted",
+        "response.tool_call_completed",
+        "invocation.quiesced",
+        "result.handed_off"
+      ],
+      "quiescence_confirmed": true
+    },
+    "verification": {
+      "independence": "independent_principal",
+      "observed_evidence_refs": [
+        "evidence:target-readback"
+      ],
+      "required_evidence_refs": [
+        "evidence:target-readback"
+      ]
+    }
+  },
+  "schema": "cosmos.execution-stack-conformance/1",
+  "stack": {
+    "effect_broker_contract": "cosmos.effect-broker/1",
+    "execution_stack_envelope_fixture": "fixtures/execution-stack/envelopes/valid-opencode-provider.json",
+    "gateway_contract": "cosmos.model-gateway/1",
+    "harness_contract": "cosmos.harness/1",
+    "route_receipt_fixtures": [
+      "fixtures/execution-stack/model-route-receipts/valid-direct-provider-success.json"
+    ]
+  },
+  "title": "OpenCode harness route performs one exactly authorized effect"
+}

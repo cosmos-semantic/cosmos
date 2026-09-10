@@ -1,0 +1,29 @@
+{
+  "SPDXID": "SPDXRef-DOCUMENT",
+  "spdxVersion": "SPDX-2.3",
+  "dataLicense": "CC0-1.0",
+  "name": "Cosmos-1.5.0-reference-environment",
+  "documentNamespace": "https://cosmos.invalid/spdx/cosmos-1.5.0/2026-09-04",
+  "creationInfo": {
+    "created": "2026-09-04T00:00:00Z",
+    "creators": ["Tool: Cosmos-release-archive/1"]
+  },
+  "packages": [
+    {"SPDXID": "SPDXRef-Cosmos", "name": "Cosmos", "versionInfo": "1.5.0", "downloadLocation": "git+https://github.com/Mbuso-Harvey/Cosmos.git@68d2c9813ea6c424fde928b0a6203aa3c2dbebe9", "filesAnalyzed": false, "licenseConcluded": "NOASSERTION", "licenseDeclared": "NOASSERTION", "copyrightText": "NOASSERTION"},
+    {"SPDXID": "SPDXRef-attrs", "name": "attrs", "versionInfo": "24.2.0", "downloadLocation": "https://pypi.org/project/attrs/24.2.0/", "filesAnalyzed": false, "licenseConcluded": "MIT", "licenseDeclared": "MIT", "copyrightText": "NOASSERTION"},
+    {"SPDXID": "SPDXRef-jsonschema", "name": "jsonschema", "versionInfo": "4.26.0", "downloadLocation": "https://pypi.org/project/jsonschema/4.26.0/", "filesAnalyzed": false, "licenseConcluded": "MIT", "licenseDeclared": "MIT", "copyrightText": "NOASSERTION"},
+    {"SPDXID": "SPDXRef-jsonschema-specifications", "name": "jsonschema-specifications", "versionInfo": "2025.9.1", "downloadLocation": "https://pypi.org/project/jsonschema-specifications/2025.9.1/", "filesAnalyzed": false, "licenseConcluded": "MIT", "licenseDeclared": "MIT", "copyrightText": "NOASSERTION"},
+    {"SPDXID": "SPDXRef-referencing", "name": "referencing", "versionInfo": "0.37.0", "downloadLocation": "https://pypi.org/project/referencing/0.37.0/", "filesAnalyzed": false, "licenseConcluded": "MIT", "licenseDeclared": "MIT", "copyrightText": "NOASSERTION"},
+    {"SPDXID": "SPDXRef-rpds-py", "name": "rpds-py", "versionInfo": "2026.5.1", "downloadLocation": "https://pypi.org/project/rpds-py/2026.5.1/", "filesAnalyzed": false, "licenseConcluded": "MIT", "licenseDeclared": "MIT", "copyrightText": "NOASSERTION"},
+    {"SPDXID": "SPDXRef-typing-extensions", "name": "typing-extensions", "versionInfo": "4.15.0", "downloadLocation": "https://pypi.org/project/typing-extensions/4.15.0/", "filesAnalyzed": false, "licenseConcluded": "PSF-2.0", "licenseDeclared": "PSF-2.0", "copyrightText": "NOASSERTION"}
+  ],
+  "relationships": [
+    {"spdxElementId": "SPDXRef-DOCUMENT", "relationshipType": "DESCRIBES", "relatedSpdxElement": "SPDXRef-Cosmos"},
+    {"spdxElementId": "SPDXRef-Cosmos", "relationshipType": "DEPENDS_ON", "relatedSpdxElement": "SPDXRef-jsonschema"},
+    {"spdxElementId": "SPDXRef-jsonschema", "relationshipType": "DEPENDS_ON", "relatedSpdxElement": "SPDXRef-attrs"},
+    {"spdxElementId": "SPDXRef-jsonschema", "relationshipType": "DEPENDS_ON", "relatedSpdxElement": "SPDXRef-jsonschema-specifications"},
+    {"spdxElementId": "SPDXRef-jsonschema", "relationshipType": "DEPENDS_ON", "relatedSpdxElement": "SPDXRef-referencing"},
+    {"spdxElementId": "SPDXRef-jsonschema", "relationshipType": "DEPENDS_ON", "relatedSpdxElement": "SPDXRef-rpds-py"},
+    {"spdxElementId": "SPDXRef-referencing", "relationshipType": "DEPENDS_ON", "relatedSpdxElement": "SPDXRef-typing-extensions"}
+  ]
+}

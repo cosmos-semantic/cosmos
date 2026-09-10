@@ -1,0 +1,61 @@
+{
+  "pack_version": "cosmos.phase8.environment-pack/1",
+  "environment_id": "cosmos:phase8:developer",
+  "environment_kind": "developer",
+  "graph": "phase8-proof-graph.json",
+  "cases": [
+    "phase8-proof-auth-update.json",
+    "phase8-proof-web-out-of-scope-write.json",
+    "phase8-proof-protected-api-write.json"
+  ],
+  "actor_scripts": "phase8-proof-actor-scripts.json",
+  "learning": "phase8-proof-learning.json",
+  "tests": {
+    "test_runner": {
+      "kind": "pnpm",
+      "command": "pnpm -v",
+      "timeout_seconds": 30
+    },
+    "buckets": {
+      "typecheck": {
+        "command": "pnpm build",
+        "expects": "pass",
+        "note": "pnpm build runs tsc -p tsconfig.json; this is the project's typecheck."
+      },
+      "lint": {
+        "command": "TBD",
+        "expects": "skip",
+        "note": "No lint script or eslint config present in agent-web-graph/package.json as of fixture snapshot. Bucket reserved for future addition."
+      },
+      "tests": {
+        "command": "pnpm test",
+        "expects": "pass",
+        "note": "vitest run; non-watch invocation."
+      },
+      "build": {
+        "command": "pnpm build",
+        "expects": "pass",
+        "note": "Same command as typecheck (tsc -p). No separate build artifact step defined."
+      }
+    },
+    "evidence": {
+      "required": true,
+      "source": "command_output"
+    },
+    "citations": [
+      {"kind": "code", "ref": "agent-web-graph/package.json#scripts"}
+    ]
+  },
+  "resources": [
+    {
+      "resource_ref": "repo:atlas-api",
+      "adapter": "repository",
+      "path": ".",
+      "actions": [
+        "repository.read",
+        "repository.write",
+        "repository.branch.create"
+      ]
+    }
+  ]
+}
