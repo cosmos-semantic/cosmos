@@ -217,7 +217,7 @@ def run_continuity_proof(*, database_path: Path | str, root: Path | None = None)
 
 
 def main() -> int:
-    with tempfile.TemporaryDirectory(prefix="cosmos-p9.07-") as temp:
+    with tempfile.TemporaryDirectory(prefix="cosmos-p9.07-", ignore_cleanup_errors=True) as temp:
         result = run_continuity_proof(database_path=Path(temp) / "runtime.sqlite3")
         print(json.dumps(result, indent=2, sort_keys=True))
     return 0

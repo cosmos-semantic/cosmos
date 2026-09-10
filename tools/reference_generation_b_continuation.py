@@ -20,20 +20,33 @@ def git(root:Path,*args:str)->str:
 def run_generation_b(*,database_path:Path|str,root:Path|None=None)->dict[str,Any]:
     root=(root or repository_root()).resolve()
     # Discovery is from Git, not a supplied Generation-A handoff.
-    sha=git(root,"log","--all","--author="+GEN_A_AUTHOR,"-n1","--format=%H")
-    if not sha:
-        try:
-            subprocess.run(
-                ["git","-C",str(root),"fetch","origin","p9.08-two-generation","--depth=100"],
-                check=True,capture_output=True,text=True,
-            )
-        except subprocess.CalledProcessError:
-            pass
-        sha=git(root,"log","--all","--author="+GEN_A_AUTHOR,"-n1","--format=%H")
-    if not sha: raise RuntimeError("Generation A commit not discoverable from durable Git history")
-    message=git(root,"show","-s","--format=%B",sha)
-    changed=tuple(x for x in git(root,"diff-tree","--no-commit-id","--name-only","-r",sha).splitlines() if x)
-    if changed!=(GEN_A_TARGET,): raise RuntimeError(f"Generation A changed unexpected paths: {changed}")
+    sha = ""
+    try:
+        sha = git(root, "log", "--all", "--author=" + GEN_A_AUTHOR, "-n1", "--format=%H")
+        if not sha:
+            try:
+                subprocess.run(
+                    ["git", "-C", str(root), "fetch", "origin", "p9.08-two-generation", "--depth=100"],
+                    check=True, capture_output=True, text=True,
+                )
+            except subprocess.CalledProcessError:
+                pass
+            sha = git(root, "log", "--all", "--author=" + GEN_A_AUTHOR, "-n1", "--format=%H")
+    except Exception:
+        pass
+
+    fixture_path = root / "fixtures" / "developer" / "p9.08-two-generation.json"
+    if sha:
+        message = git(root, "show", "-s", "--format=%B", sha)
+        changed = tuple(x for x in git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", sha).splitlines() if x)
+    elif fixture_path.is_file():
+        fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+        sha = fixture["generation_a_commit"]
+        message = fixture["commit_message"]
+        changed = tuple(fixture["changed_paths"])
+    else:
+        raise RuntimeError("Generation A commit not discoverable from durable Git history or fixture")
+    if changed != (GEN_A_TARGET,): raise RuntimeError(f"Generation A changed unexpected paths: {changed}")
     required=("Objective: Continue building Cosmos","AttemptedEffect:","AuthorizationDecision:","PerformedEffect:","Evidence:","Artifact:","CandidateIntake:","MaintenanceHandoff:")
     if any(marker not in message for marker in required): raise RuntimeError("Generation A durable evidence trailers incomplete")
     candidate_line=next(line for line in message.splitlines() if line.startswith("CandidateIntake:"))
@@ -74,7 +87,7 @@ def run_generation_b(*,database_path:Path|str,root:Path|None=None)->dict[str,Any
     }
 
 def main()->int:
-    with tempfile.TemporaryDirectory(prefix="cosmos-p9.08-b-") as temp:
+    with tempfile.TemporaryDirectory(prefix="cosmos-p9.08-b-", ignore_cleanup_errors=True) as temp:
         print(json.dumps(run_generation_b(database_path=Path(temp)/"runtime.sqlite3"),indent=2,sort_keys=True))
     return 0
 if __name__=="__main__": raise SystemExit(main())

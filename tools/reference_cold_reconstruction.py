@@ -248,7 +248,7 @@ def run_cold_reconstruction(
 def main() -> int:
     import tempfile
 
-    with tempfile.TemporaryDirectory(prefix="cosmos-p9-cold-") as temp:
+    with tempfile.TemporaryDirectory(prefix="cosmos-p9-cold-", ignore_cleanup_errors=True) as temp:
         result = run_cold_reconstruction(
             database_path=Path(temp) / "runtime.sqlite3",
         )

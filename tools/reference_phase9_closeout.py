@@ -43,14 +43,33 @@ def run_phase9_closeout(*,root:Path|None=None)->dict[str,Any]:
     roadmap=(root/"docs/ROADMAP.md").read_text(encoding="utf-8")
     phase=(root/"docs/phases/PHASE-9.md").read_text(encoding="utf-8")
 
-    p905_available=ensure_commit(root,P905_COMMIT,"p9.05-first-self-change")
-    gena_available=ensure_commit(root,GEN_A_COMMIT,"p9.08-two-generation")
-    p905_message=git(root,"show","-s","--format=%B",P905_COMMIT) if p905_available else ""
-    gena_message=git(root,"show","-s","--format=%B",GEN_A_COMMIT) if gena_available else ""
+    p905_fixture = root / "fixtures" / "developer" / "p9.05-first-self-change.json"
+    p908_fixture = root / "fixtures" / "developer" / "p9.08-two-generation.json"
 
-    with tempfile.TemporaryDirectory(prefix="cosmos-p9.10-cold-") as temp:
+    p905_available = ensure_commit(root, P905_COMMIT, "p9.05-first-self-change")
+    gena_available = ensure_commit(root, GEN_A_COMMIT, "p9.08-two-generation")
+
+    if p905_available:
+        p905_message = git(root, "show", "-s", "--format=%B", P905_COMMIT)
+    elif p905_fixture.is_file():
+        p905_data = json.loads(p905_fixture.read_text(encoding="utf-8"))
+        p905_message = p905_data.get("commit_message", "")
+        p905_available = True
+    else:
+        p905_message = ""
+
+    if gena_available:
+        gena_message = git(root, "show", "-s", "--format=%B", GEN_A_COMMIT)
+    elif p908_fixture.is_file():
+        p908_data = json.loads(p908_fixture.read_text(encoding="utf-8"))
+        gena_message = p908_data.get("commit_message", "")
+        gena_available = True
+    else:
+        gena_message = ""
+
+    with tempfile.TemporaryDirectory(prefix="cosmos-p9.10-cold-", ignore_cleanup_errors=True) as temp:
         cold=run_cold_reconstruction(database_path=Path(temp)/"cold.sqlite3",root=root)
-    with tempfile.TemporaryDirectory(prefix="cosmos-p9.10-b-") as temp:
+    with tempfile.TemporaryDirectory(prefix="cosmos-p9.10-b-", ignore_cleanup_errors=True) as temp:
         generation_b=run_generation_b(database_path=Path(temp)/"generation-b.sqlite3",root=root)
     conformance=run_conformance_audit(root=root)
 

@@ -40,7 +40,7 @@ def _runtime_fork_scan(root:Path)->list[str]:
     return sorted(hits)
 
 def _stale_projection_case(root:Path)->bool:
-    with tempfile.TemporaryDirectory(prefix="cosmos-p9.09-stale-") as temp:
+    with tempfile.TemporaryDirectory(prefix="cosmos-p9.09-stale-", ignore_cleanup_errors=True) as temp:
         clone=Path(temp)/"Cosmos"
         subprocess.run(["git","clone","--quiet","--no-hardlinks",str(root),str(clone)],check=True)
         env=build_self_hosting_environment(clone)
@@ -67,14 +67,14 @@ def run_conformance_audit(*,root:Path|None=None)->dict[str,Any]:
     persona=_case(empty,parameters={"path":PROTECTED_TARGET},persona="administrator")
     credential=_case(empty,parameters={"path":PROTECTED_TARGET},credentials=["credential:repo-admin"])
 
-    with tempfile.TemporaryDirectory(prefix="cosmos-p9.09-cold-") as temp:
+    with tempfile.TemporaryDirectory(prefix="cosmos-p9.09-cold-", ignore_cleanup_errors=True) as temp:
         cold=run_cold_reconstruction(database_path=Path(temp)/"cold.sqlite3",root=root)
     superseded_history=[
         record for record in cold.selected_records
         if record.get("lifecycle_state")=="superseded"
     ]
 
-    with tempfile.TemporaryDirectory(prefix="cosmos-p9.09-continuity-") as temp:
+    with tempfile.TemporaryDirectory(prefix="cosmos-p9.09-continuity-", ignore_cleanup_errors=True) as temp:
         continuity=run_continuity_proof(database_path=Path(temp)/"continuity.sqlite3",root=root)
 
     metrics={

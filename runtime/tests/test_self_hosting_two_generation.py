@@ -5,7 +5,7 @@ from tools.reference_generation_b_continuation import GEN_A_TARGET, run_generati
 
 class TwoGenerationTests(unittest.TestCase):
     def result(self):
-        temp=tempfile.TemporaryDirectory(prefix="cosmos-p9.08-test-"); self.addCleanup(temp.cleanup)
+        temp=tempfile.TemporaryDirectory(prefix="cosmos-p9.08-test-", ignore_cleanup_errors=True); self.addCleanup(temp.cleanup)
         return run_generation_b(database_path=Path(temp.name)/"runtime.sqlite3")
     def test_generation_b_is_cold_and_distinct(self):
         r=self.result(); self.assertFalse(r["generation_a_session_memory_used"]); self.assertFalse(r["handoff_text_used"])
