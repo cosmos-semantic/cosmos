@@ -22,6 +22,9 @@ import argparse
 import json
 import os
 import sys
+import time
+import urllib.request
+import webbrowser
 from pathlib import Path
 from typing import Any
 
@@ -225,6 +228,119 @@ def cmd_setup(*, print_only: bool = False, remove: bool = False, home: Path | No
     return 0
 
 
+STUDIO_RECORD_NAME = "studio.json"
+STUDIO_READY_TIMEOUT = 10.0
+# A launched Studio outlives this command by design. Keeping the Popen handles
+# here stops their finalizers from reporting a healthy background server as a
+# leaked child when this short-lived process exits.
+_STUDIO_DAEMONS: list[Any] = []
+
+
+def _studio_record_path(root: Path) -> Path:
+    return root / ".cosmos" / STUDIO_RECORD_NAME
+
+
+def _read_studio_record(root: Path) -> dict[str, Any] | None:
+    try:
+        data = json.loads(_studio_record_path(root).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _studio_url(port: int) -> str:
+    return f"http://127.0.0.1:{port}/"
+
+
+def _studio_get(url: str, timeout: float = 1.0) -> tuple[int | None, bytes]:
+    """GET a local Studio URL without a system proxy in the way."""
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(url, timeout=timeout) as response:
+            return response.status, response.read(65536)
+    except Exception:
+        return None, b""
+
+
+def _studio_pid_alive(pid: Any) -> bool:
+    try:
+        return subprocess.is_alive(int(pid))
+    except (TypeError, ValueError):
+        return False
+
+
+def _studio_ready(url: str, root: Path) -> bool:
+    """True when the URL serves the real Studio UI for exactly this World."""
+    status, body = _studio_get(url)
+    if status != 200 or b"<title>Cosmos Studio</title>" not in body:
+        return False
+    status, raw = _studio_get(url.rstrip("/") + "/api/cosmos/world-identity")
+    if status != 200:
+        return False
+    try:
+        identity = json.loads(raw.decode("utf-8"))
+        served = Path(str(identity["project_root"])).expanduser().resolve()
+    except (KeyError, TypeError, ValueError, OSError):
+        return False
+    return served == root
+
+
+def _reusable_studio_url(root: Path) -> str | None:
+    """Reuse the live Studio recorded for this exact World, never a stale one."""
+    record = _read_studio_record(root)
+    if not record:
+        return None
+    try:
+        recorded_root = Path(str(record["project_root"])).expanduser().resolve()
+        port = int(record["port"])
+        pid = int(record["pid"])
+    except (KeyError, TypeError, ValueError, OSError):
+        return None
+    if recorded_root != root or not _studio_pid_alive(pid):
+        return None
+    url = _studio_url(port)
+    return url if _studio_ready(url, root) else None
+
+
+def _write_studio_record(root: Path, pid: int, port: int) -> None:
+    payload = {
+        "schema": "cosmos.studio/1",
+        "pid": pid,
+        "port": port,
+        "project_root": str(root),
+        "url": _studio_url(port),
+    }
+    path = _studio_record_path(root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+
+def _drop_studio_record(root: Path) -> None:
+    try:
+        _studio_record_path(root).unlink()
+    except OSError:
+        pass
+
+
+def _read_log_tail(path: Path, limit: int = 2000) -> str:
+    try:
+        return path.read_text(encoding="utf-8", errors="replace")[-limit:].rstrip()
+    except OSError:
+        return ""
+
+
+def _studio_env() -> dict[str, str]:
+    """Run the server from the project, but import the package that ships it.
+
+    An installed wheel already has ``tools`` on site-packages; a source
+    checkout does not when cwd is the project, so its root goes on PYTHONPATH.
+    """
+    env = os.environ.copy()
+    existing = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = str(_COSMOS_REPO_ROOT) + (os.pathsep + existing if existing else "")
+    return env
+
+
 def cmd_open(
     project_root: Path | str,
     *,
@@ -232,10 +348,15 @@ def cmd_open(
     port: int | None = None,
     browser_only: bool = False,
     headless: bool = False,
+    desktop: bool = False,
+    no_browser: bool = False,
 ) -> int:
     """Launch Cosmos Studio (default) or the Observatory for a World.
 
-    If the World is not yet bootstrapped, runs ``init`` first (idempotent).
+    Studio runs as a background service: the command returns as soon as the
+    server answers, records ``{pid, port, project_root}`` in
+    ``.cosmos/studio.json``, and opens the browser only after readiness.
+    ``--desktop`` keeps the blocking native-window mode.
     """
     root = _project_root(project_root)
     manifest_path = root / MANIFEST_NAME
@@ -249,51 +370,73 @@ def cmd_open(
 
     if observatory:
         return _launch_observatory(root, port or DEFAULT_OBSERVATORY_PORT)
-    return _launch_studio(root, port or DEFAULT_STUDIO_PORT, browser_only, headless)
+    studio_port = port or DEFAULT_STUDIO_PORT
+    if desktop:
+        return _launch_studio_desktop(root, studio_port)
+    return _launch_studio(root, studio_port, browser_only=browser_only,
+                          headless=headless or no_browser)
 
 
-def _launch_studio(root: Path, port: int, browser_only: bool, headless: bool = False) -> int:
-    """Start the Cosmos Studio server (tools/cosmos_studio_app.py)."""
+def _launch_studio(root: Path, port: int, *, browser_only: bool = False, headless: bool = False) -> int:
+    """Start Studio in the background and return once it serves this World."""
+    url = _reusable_studio_url(root)
+    if url:
+        print(f"[open] reusing the live Cosmos Studio at {url}")
+        print(f"[open] project: {root}")
+        if not headless:
+            webbrowser.open(url)
+        return 0
+
+    _drop_studio_record(root)
+    url = _studio_url(port)
+    cosmos_dir = root / ".cosmos"
+    cosmos_dir.mkdir(parents=True, exist_ok=True)
+    log_path = cosmos_dir / "studio.log"
+
     argv = [
         sys.executable, "-m", "tools.cosmos_studio_app",
         "--port", str(port),
+        "--project-root", str(root),
+        "--headless",
     ]
-    if browser_only:
-        argv.append("--browser-only")
-    elif headless:
-        argv.append("--headless")
-    # No flag = native webview desktop shell (default)
-    print(f"[open] launching Cosmos Studio on http://127.0.0.1:{port}/")
-    print(f"[open] project: {root.name}")
-    
-    # Enhanced debugging for launch issues
-    import logging
-    logging.basicConfig(filename='.cosmos/studio_debug.log', level=logging.DEBUG)
-    logging.debug(f"Attempting to launch Studio with args: {argv}")
-    
+    proc = subprocess.start_daemon(argv, cwd=str(root), env=_studio_env(), log=str(log_path))
+    _STUDIO_DAEMONS.append(proc)
+
+    deadline = time.monotonic() + STUDIO_READY_TIMEOUT
+    while time.monotonic() < deadline:
+        if _studio_ready(url, root):
+            _write_studio_record(root, proc.pid, port)
+            print(f"[open] Cosmos Studio ready at {url}")
+            print(f"[open] project: {root}")
+            if not headless:
+                webbrowser.open(url)
+            return 0
+        if not _studio_pid_alive(proc.pid):
+            break
+        time.sleep(0.2)
+
+    subprocess.kill_tree(proc.pid)
+    _drop_studio_record(root)
+    print(f"[open] ERROR: Studio did not become ready at {url} within {int(STUDIO_READY_TIMEOUT)} seconds")
+    tail = _read_log_tail(log_path)
+    if tail:
+        print(tail)
+    return 1
+
+
+def _launch_studio_desktop(root: Path, port: int) -> int:
+    """Blocking native-window mode, kept behind the explicit ``--desktop`` flag."""
+    argv = [
+        sys.executable, "-m", "tools.cosmos_studio_app",
+        "--port", str(port),
+        "--project-root", str(root),
+    ]
+    print(f"[open] launching the Cosmos Studio desktop window for {root}")
     try:
-        proc = subprocess.run(argv, cwd=str(_COSMOS_REPO_ROOT), capture_output=True, text=True, timeout=30)
-        logging.debug(f"Studio process completed with return code: {proc.returncode}")
-        if proc.stdout:
-            logging.debug(f"Studio stdout: {proc.stdout}")
-        if proc.stderr:
-            logging.debug(f"Studio stderr: {proc.stderr}")
+        proc = subprocess.run(argv, cwd=str(root), env=_studio_env())
         return proc.returncode
-    except subprocess.TimeoutExpired:
-        logging.error("Studio launch timed out after 30 seconds")
-        print("[open] ERROR: Studio launch timed out after 30 seconds")
-        return 1
     except KeyboardInterrupt:
-        logging.debug("Studio launch interrupted by user")
         return 0
-    except FileNotFoundError:
-        logging.error(f"Python executable not found: {sys.executable}")
-        print(f"[open] ERROR: {sys.executable} not found on PATH")
-        return 1
-    except Exception as e:
-        logging.error(f"Unexpected error launching Studio: {str(e)}")
-        print(f"[open] ERROR: Unexpected error launching Studio: {str(e)}")
-        return 1
 
 
 def _launch_observatory(root: Path, port: int) -> int:
@@ -698,6 +841,10 @@ def build_parser() -> argparse.ArgumentParser:
     open_.add_argument("--port", type=int, default=None, help="override the default port")
     open_.add_argument("--browser-only", action="store_true", help="open in browser instead of native window (Studio)")
     open_.add_argument("--headless", action="store_true", help="run server only, no UI (Studio)")
+    open_.add_argument("--no-browser", action="store_true",
+                       help="start the Studio server but do not open a browser window")
+    open_.add_argument("--desktop", action="store_true",
+                       help="blocking native desktop window instead of a background server")
 
     # memory maintenance (F-012)
     memory_ = sub.add_parser("memory", help="keep remembered items true: check for stale or contradicting ones, retract one")
@@ -913,6 +1060,9 @@ def main() -> int:
             observatory=args.observatory,
             port=args.port,
             browser_only=args.browser_only,
+            headless=args.headless,
+            desktop=args.desktop,
+            no_browser=args.no_browser,
         )
     elif args.command == "memory":
         return cmd_memory(args)

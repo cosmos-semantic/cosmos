@@ -40,6 +40,13 @@ CATALOG_PATH = REPO_ROOT / "catalogs" / "model-modalities.json"
 if not CATALOG_PATH.exists():
     CATALOG_PATH = Path(__file__).resolve().parent / "catalogs" / "model-modalities.json"
 
+# The World this Studio serves is a different place from the package that
+# ships it. Static UI assets (STUDIO_DIR) and catalogs come from the installed
+# package; the World graph, effect log, triggers and workspace writes belong to
+# the project the operator opened. ``main()`` sets this from ``--project-root``
+# (default: the current directory); tests may set it via ``run_studio_server``.
+PROJECT_ROOT = Path.cwd().resolve()
+
 FROZEN_PATHS = [
     "docs/VISION.md",
     "docs/ARCHITECTURE.md",
@@ -433,7 +440,7 @@ def _effect_log_path() -> Path:
     override = os.environ.get("COSMOS_STUDIO_EFFECT_LOG")
     if override:
         return Path(override)
-    return REPO_ROOT / ".cosmos" / "studio" / "effect-log.jsonl"
+    return PROJECT_ROOT / ".cosmos" / "studio" / "effect-log.jsonl"
 
 
 def _canonical_effect_payload(event: dict[str, Any]) -> str:
@@ -1102,7 +1109,7 @@ def _fire_route_decision(*, adapter: str, decision: str, model_id: str, modality
         from tools.cosmos_session_start import record_trigger
 
         record_trigger(
-            REPO_ROOT,
+            PROJECT_ROOT,
             TRIGGER_CAP_ACTOR_ROUTING,
             TRIGGER_KIND_ROUTE_DECISION,
             decision,
@@ -1177,7 +1184,7 @@ def _world_identity_hash() -> str:
     If no world has been bootstrapped, return a stable "empty-world" digest
     so callers can still verify identity preservation across a swap.
     """
-    graph_path = REPO_ROOT / ".cosmos" / "graph.json"
+    graph_path = PROJECT_ROOT / ".cosmos" / "graph.json"
     if graph_path.exists():
         raw = graph_path.read_bytes()
     else:
@@ -1398,7 +1405,7 @@ def get_latest_dsh_url() -> str:
     conv_id = os.environ.get("GEMINI_CONVERSATION_ID", "")
     if not conv_id:
         return _CACHED_DSH_URL[1]
-    task_dir = REPO_ROOT.parent / ".gemini" / "antigravity" / "brain" / conv_id / ".system_generated" / "tasks"
+    task_dir = PROJECT_ROOT.parent / ".gemini" / "antigravity" / "brain" / conv_id / ".system_generated" / "tasks"
     if task_dir.exists():
         for log_path in sorted(task_dir.glob("*.log"), key=lambda p: p.stat().st_mtime, reverse=True):
             try:
@@ -1445,7 +1452,7 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             from tools.reference_observatory import read_defensibility_metrics
-            metrics = read_defensibility_metrics(REPO_ROOT)
+            metrics = read_defensibility_metrics(PROJECT_ROOT)
             self.wfile.write(json.dumps(metrics).encode("utf-8"))
             return
 
@@ -1490,6 +1497,7 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             identity = {
                 "world_hash": _world_identity_hash(),
+                "project_root": str(PROJECT_ROOT),
                 "active_model": _STUDIO_STATE["active_model"],
                 "active_harness": _STUDIO_STATE["active_harness"],
             }
@@ -1627,7 +1635,7 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
             try:
                 p = subprocess.run(
                     _terminal_argv(cmd),
-                    cwd=str(REPO_ROOT),
+                    cwd=str(PROJECT_ROOT),
                     capture_output=True,
                     text=True,
                     timeout=15,
@@ -1837,9 +1845,9 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
                     }).encode("utf-8"))
                     return
 
-            target_file = (REPO_ROOT / rel_path).resolve()
+            target_file = (PROJECT_ROOT / rel_path).resolve()
             # Ensure within repo root
-            if not str(target_file).startswith(str(REPO_ROOT)):
+            if not str(target_file).startswith(str(PROJECT_ROOT)):
                 self.send_response(403)
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
@@ -2112,8 +2120,17 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
         pass  # Quiet logging
 
 
-def run_studio_server(port: int = 8766) -> socketserver.TCPServer:
-    server = socketserver.TCPServer(("127.0.0.1", port), StudioRequestHandler)
+class _StudioTCPServer(socketserver.TCPServer):
+    """A Studio listener that can rebind promptly after a restart."""
+
+    allow_reuse_address = True
+
+
+def run_studio_server(port: int = 8766, project_root: Path | str | None = None) -> socketserver.TCPServer:
+    global PROJECT_ROOT
+    if project_root is not None:
+        PROJECT_ROOT = Path(project_root).expanduser().resolve()
+    server = _StudioTCPServer(("127.0.0.1", port), StudioRequestHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     return server
@@ -2122,25 +2139,29 @@ def run_studio_server(port: int = 8766) -> socketserver.TCPServer:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Cosmos Studio Desktop Shell (AC-021)")
     parser.add_argument("--port", type=int, default=8766, help="Port to serve Studio on (default: 8766)")
+    parser.add_argument("--project-root", type=Path, default=None,
+                        help="World to serve (default: the current directory)")
     parser.add_argument("--browser-only", action="store_true", help="Launch in default browser instead of native window")
     parser.add_argument("--headless", action="store_true", help="Run server headlessly without opening UI")
 
     args = parser.parse_args()
 
+    project_root = (args.project_root or Path.cwd()).expanduser().resolve()
+    if not project_root.is_dir():
+        print(f"ERROR: project root does not exist: {project_root}")
+        return 1
+
     print(f"[*] Booting Cosmos Studio Sovereign Shell on http://127.0.0.1:{args.port}/")
-    
-    # Add debug logging
+    print(f"[*] World: {project_root}")
+
+    # Add debug logging beside the World it describes, never in site-packages.
     import logging
-    from pathlib import Path
-    # LP12 OBS-1 (Class B): basicConfig does not create parent dirs — a fresh
-    # clone has no gitignored .cosmos/, so opening the log raised FileNotFoundError
-    # before the server booted. Create the directory (empty; no records seeded).
-    Path(".cosmos").mkdir(parents=True, exist_ok=True)
-    logging.basicConfig(filename='.cosmos/studio_main.log', level=logging.DEBUG)
+    (project_root / ".cosmos").mkdir(parents=True, exist_ok=True)
+    logging.basicConfig(filename=str(project_root / ".cosmos" / "studio_main.log"), level=logging.DEBUG)
     logging.debug(f"Starting Studio with args: {args}")
-    
+
     try:
-        server = run_studio_server(args.port)
+        server = run_studio_server(args.port, project_root=project_root)
         logging.debug("Server started successfully")
     except Exception as e:
         logging.error(f"Failed to start server: {e}")

@@ -41,7 +41,8 @@ jobs:
             runtime.tests.test_cosmos_guard \
             runtime.tests.test_cosmos_watchdog \
             runtime.tests.test_cosmos_no_raw_process_start \
-            runtime.tests.test_cosmos_popup_check
+            runtime.tests.test_cosmos_popup_check \
+            runtime.tests.test_cosmos_open
       - name: Authorization compatibility
         run: python tools/reference_authorization.py
       - name: End-to-end temp-repo smoke
