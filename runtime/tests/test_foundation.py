@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-import subprocess
+from tools import cosmos_proc as subprocess
 import sys
 import tempfile
 import unittest
@@ -20,6 +20,36 @@ class RuntimeFoundationTests(unittest.TestCase):
 
     def tearDown(self) -> None:
         self.tempdir.cleanup()
+
+    def _drive_to_running(self):
+        ep = self.services.new_episode()
+        for target in (ExecutionState.PREPARING, ExecutionState.READY, ExecutionState.RUNNING):
+            self.services.store.transition_episode(ep.episode_id, target)
+        return ep
+
+    def test_invariant1_cannot_complete_without_result_observation(self) -> None:
+        # LOOP-1 / DEC-2026-0920-07: no episode reaches COMPLETED without a
+        # recorded result observation.
+        from runtime.cosmos_runtime.store import ResultObservationRequired
+
+        ep = self._drive_to_running()
+        with self.assertRaises(ResultObservationRequired):
+            self.services.store.transition_episode(ep.episode_id, ExecutionState.COMPLETED)
+        # The episode must remain RUNNING, not silently advance.
+        self.assertEqual(self.services.store.get_episode(ep.episode_id).state, ExecutionState.RUNNING)
+
+    def test_invariant1_completes_after_result_observation(self) -> None:
+        ep = self._drive_to_running()
+        self.services.store.record_result_observation(
+            ep.episode_id, correlation_id=ep.correlation_id, summary="done", verified=True)
+        done = self.services.store.transition_episode(ep.episode_id, ExecutionState.COMPLETED)
+        self.assertEqual(done.state, ExecutionState.COMPLETED)
+
+    def test_invariant1_failed_is_exempt(self) -> None:
+        # Failure is itself an observed result (Invariant 9): FAILED needs no observation.
+        ep = self._drive_to_running()
+        failed = self.services.store.transition_episode(ep.episode_id, ExecutionState.FAILED)
+        self.assertEqual(failed.state, ExecutionState.FAILED)
 
     def test_episode_is_durable_across_service_recreation(self) -> None:
         episode = self.services.new_episode(
@@ -102,6 +132,7 @@ class RuntimeFoundationTests(unittest.TestCase):
             check=True,
             capture_output=True,
             text=True,
+            timeout=600,
         )
         result = json.loads(proc.stdout)
         self.assertEqual(result["status"], "ok")

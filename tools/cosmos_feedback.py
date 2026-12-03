@@ -11,12 +11,49 @@ import argparse
 import hashlib
 import json
 import platform
-import subprocess
+import sys as _cosmos_sys
+import pathlib as _cosmos_pathlib
+_cosmos_root = str(_cosmos_pathlib.Path(__file__).resolve().parents[1])  # the file can run as a script from any folder
+if _cosmos_root not in _cosmos_sys.path:
+    _cosmos_sys.path.insert(0, _cosmos_root)
+from tools import cosmos_proc as subprocess
 import sys
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+import re
+
+SECRET_PATTERNS = [
+    re.compile(r"(?i)(?:sk-[a-zA-Z0-9]{20,})"),
+    re.compile(r"(?i)(?:ghp_[a-zA-Z0-9]{20,})"),
+    re.compile(r"(?i)(?:gho_[a-zA-Z0-9]{20,})"),
+    re.compile(r"(?i)(?:AKIA[0-9A-Z]{16})"),
+    re.compile(r"(?i)(?:Bearer\s+[a-zA-Z0-9_\-\.]{25,})"),
+    re.compile(r"(?i)(?:xox[baprs]-[0-9a-zA-Z]{10,})"),
+]
+
+PATH_PATTERNS = [
+    re.compile(r"""[A-Za-z]:\\[Uu]sers\\[^\s\\/'"]+"""),
+    re.compile(r"""/(?:home|Users)/[^\s/'"]+"""),
+]
+
+# W1.02: bounded git children — a hung git surfaces loud instead of silently
+# dropping the revision from the diagnostics bundle.
+GIT_TIMEOUT = 60
+
+
+def scrub_text(text: str) -> str:
+    """Scans and redacts local paths, user home folders, and potential API keys."""
+    if not text:
+        return ""
+    scrubbed = text
+    for p in SECRET_PATTERNS:
+        scrubbed = p.sub("[REDACTED_SECRET]", scrubbed)
+    for p in PATH_PATTERNS:
+        scrubbed = p.sub("<USER_HOME>", scrubbed)
+    return scrubbed
 
 
 @dataclass
@@ -60,9 +97,12 @@ class FeedbackManager:
                 capture_output=True,
                 text=True,
                 check=False,
+                timeout=GIT_TIMEOUT,
             ).stdout.strip()
             if rev:
                 diag["git_revision"] = rev
+        except subprocess.TimeoutExpired:
+            raise
         except Exception:
             pass
 
@@ -84,6 +124,18 @@ class FeedbackManager:
             except Exception:
                 pass
 
+        ledger_path = self.root / ".cosmos" / "certifications" / "ledger.jsonl"
+        if ledger_path.is_file():
+            try:
+                from tools.cosmos_certification import CertificationLedger
+                ledger = CertificationLedger(ledger_path=ledger_path, repo_root=self.root)
+                active = ledger.get_active_certificates()
+                diag["certificates_valid"] = sum(1 for c in active.values() if c.state == "VALID")
+                diag["certificates_stale"] = sum(1 for c in active.values() if c.state == "STALE")
+                diag["certificates_revoked"] = sum(1 for c in active.values() if c.state == "REVOKED")
+            except Exception:
+                pass
+
         return diag
 
     def record_feedback(
@@ -99,8 +151,11 @@ class FeedbackManager:
             raise PermissionError("Explicit consent is required to record feedback and diagnostics.")
 
         self.feedback_dir.mkdir(parents=True, exist_ok=True)
+        clean_title = scrub_text(title)
+        clean_description = scrub_text(description or title)
+
         timestamp = int(datetime.now(timezone.utc).timestamp())
-        digest = hashlib.sha256(f"{title}:{timestamp}".encode()).hexdigest()[:8]
+        digest = hashlib.sha256(f"{clean_title}:{timestamp}".encode()).hexdigest()[:8]
         feedback_id = f"fbk:{timestamp}:{digest}"
 
         diag = self.gather_scrubbed_diagnostics()
@@ -110,8 +165,8 @@ class FeedbackManager:
             feedback_id=feedback_id,
             category=category,
             severity=severity,
-            title=title,
-            description=description or title,
+            title=clean_title,
+            description=clean_description,
             environment_id=env_id,
             consent_granted=True,
             diagnostics=diag,
@@ -125,13 +180,27 @@ class FeedbackManager:
             "fixture_id": f"repro:{feedback_id}",
             "source_feedback": feedback_id,
             "category": category,
-            "target_failure": title,
+            "target_failure": clean_title,
             "status": "candidate_for_hygiene",
             "created_at": report.created_at,
         }
         repro_path.write_text(json.dumps(repro_fixture, indent=2), encoding="utf-8")
 
         return report
+
+    def list_pending_fixtures(self) -> list[dict[str, Any]]:
+        """Returns all reproduction candidate fixtures in .cosmos/feedback/."""
+        if not self.feedback_dir.is_dir():
+            return []
+        fixtures = []
+        for p in self.feedback_dir.glob("repro_*.json"):
+            try:
+                data = json.loads(p.read_text(encoding="utf-8"))
+                if data.get("status") == "candidate_for_hygiene":
+                    fixtures.append(data)
+            except Exception:
+                pass
+        return fixtures
 
 
 def main(argv: list[str] | None = None) -> int:

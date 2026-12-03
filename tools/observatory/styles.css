@@ -1,5 +1,6 @@
 :root {
   color-scheme: dark;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ink: #f8fbff;
   --muted: #8190a6;
   --glass: rgba(6, 10, 18, .72);
@@ -19,15 +20,16 @@ h1 { margin: 2px 0 0; font-size: 24px; font-weight: 560; letter-spacing: -.03em;
 .nav-stack { position: fixed; top: 92px; left: 28px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; z-index: 10; pointer-events: none; }
 .nav-stack > * { pointer-events: auto; }
 .world-nav { display: flex; gap: 6px; padding: 5px; border: 1px solid var(--line); border-radius: 999px; background: rgba(4,7,12,.62); backdrop-filter: blur(18px); }
-.world-nav button, footer button { border: 0; color: #8794a9; background: transparent; padding: 7px 11px; border-radius: 999px; font: inherit; font-size: 11px; cursor: pointer; transition: all .15s ease; }
+.world-nav button, footer button { border: 0; color: #8794a9; background: transparent; padding: 7px 11px; border-radius: 999px; font: inherit; font-size: 11px; cursor: pointer; transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out); }
+.world-nav button:active, .project-pill:active, footer button:active { transform: scale(0.97); }
 .world-nav button.active { color: white; background: rgba(134,169,255,.15); }
-.project-subnav { display: flex; align-items: center; gap: 8px; opacity: 1; transform: translateY(0); transition: opacity .25s ease, transform .25s ease; }
+.project-subnav { display: flex; align-items: center; gap: 8px; opacity: 1; transform: translateY(0); transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
 .project-subnav.hidden { display: none; opacity: 0; transform: translateY(-8px); pointer-events: none; }
 .project-pills { display: flex; gap: 6px; padding: 4px 8px; border: 1px solid rgba(126,238,255,.15); border-radius: 18px; background: rgba(4,8,16,.72); backdrop-filter: blur(16px); flex-wrap: wrap; max-width: min(760px, calc(100vw - 380px)); }
-.project-pill { display: flex; align-items: center; gap: 6px; border: 0; color: #8fa0b5; background: transparent; padding: 5px 11px; border-radius: 999px; font: inherit; font-size: 11px; cursor: pointer; transition: all .15s ease; }
+.project-pill { display: flex; align-items: center; gap: 6px; border: 0; color: #8fa0b5; background: transparent; padding: 5px 11px; border-radius: 999px; font: inherit; font-size: 11px; cursor: pointer; transition: color 150ms var(--ease-out), background-color 150ms var(--ease-out); }
 .project-pill:hover { color: #d6e2f0; background: rgba(255,255,255,.04); }
 .project-pill.active { color: white; background: rgba(126,238,255,.16); box-shadow: 0 0 12px rgba(126,238,255,.25); }
-.pill-dot { width: 6px; height: 6px; border-radius: 50%; background: #505c6d; display: inline-block; transition: all .2s ease; }
+.pill-dot { width: 6px; height: 6px; border-radius: 50%; background: #505c6d; display: inline-block; transition: background-color 200ms var(--ease-out), box-shadow 200ms var(--ease-out); }
 .pill-dot.live { background: #7eeeff; box-shadow: 0 0 8px #7eeeff, 0 0 14px rgba(126,238,255,.8); animation: pulseCyan 1.8s infinite ease-in-out; }
 @keyframes pulseCyan { 0%, 100% { transform: scale(1); box-shadow: 0 0 6px #7eeeff, 0 0 12px rgba(126,238,255,.6); } 50% { transform: scale(1.3); box-shadow: 0 0 10px #7eeeff, 0 0 20px rgba(126,238,255,.9); } }
 .pill-badge { font-size: 9px; color: #607185; letter-spacing: .02em; }
@@ -36,15 +38,16 @@ h1 { margin: 2px 0 0; font-size: 24px; font-weight: 560; letter-spacing: -.03em;
 .hud div { display: grid; }
 .hud span { font-size: 18px; font-variant-numeric: tabular-nums; }
 .hud small { font-size: 9px; text-transform: uppercase; letter-spacing: .15em; color: #657187; }
-.details { position: fixed; right: 28px; top: 92px; width: min(340px, calc(100vw - 56px)); padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--glass); backdrop-filter: blur(20px); box-shadow: 0 24px 80px rgba(0,0,0,.4); transition: opacity .2s, transform .2s; }
+.details { position: fixed; right: 28px; top: 92px; width: min(340px, calc(100vw - 56px)); padding: 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--glass); backdrop-filter: blur(20px); box-shadow: 0 24px 80px rgba(0,0,0,.4); transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
 .details.hidden { opacity: 0; transform: translateX(14px); pointer-events: none; }
-.details h2 { margin: 5px 28px 8px 0; font-size: 20px; font-weight: 560; }
+.details h2 { margin: 5px 28px 8px 0; font-size: 20px; font-weight: 560; letter-spacing: -0.02em; }
 .details p { color: #b3bfd0; line-height: 1.5; font-size: 12px; }
 .details code { display: block; color: #748198; font-size: 9px; word-break: break-all; }
 .detail-meta { color: #8b99ad; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; }
-.close { position: absolute; right: 12px; top: 10px; border: 0; background: transparent; color: #758196; font-size: 24px; cursor: pointer; }
-.trace { position: fixed; left: 50%; bottom: 54px; transform: translateX(-50%); width: min(760px, calc(100vw - 56px)); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: rgba(3,6,11,.78); backdrop-filter: blur(20px); transition: max-height .3s cubic-bezier(0.16, 1, 0.3, 1); max-height: var(--trace-max-height, 320px); z-index: 8; }
-.trace.collapsed { max-height: 43px; }
+.close { position: absolute; right: 12px; top: 10px; border: 0; background: transparent; color: #758196; font-size: 20px; cursor: pointer; transition: transform 120ms var(--ease-out); }
+.close:active { transform: scale(0.95); }
+.trace { position: fixed; left: 50%; bottom: 54px; transform: translateX(-50%); width: min(760px, calc(100vw - 56px)); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: rgba(3,6,11,.78); backdrop-filter: blur(20px); transition: transform 240ms var(--ease-out), opacity 240ms var(--ease-out); max-height: var(--trace-max-height, 320px); z-index: 8; }
+.trace.collapsed { transform: translateX(-50%) translateY(calc(100% - 43px)); }
 .trace-head { width: 100%; height: 42px; border: 0; padding: 0 15px; display: flex; justify-content: space-between; align-items: center; color: #acb8ca; background: transparent; font-size: 11px; cursor: pointer; }
 .trace-body { padding: 0 15px 14px; max-height: var(--trace-body-max-height, 260px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(126,238,255,.3) transparent; }
 .privacy-note { color: #657187; font-size: 10px; margin: 0 0 10px; }

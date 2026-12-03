@@ -115,3 +115,18 @@ Reverting commercial packaging does not remove the Community product. Users who 
 - The ability to export and port their Worlds.
 
 Commercial packaging may be revised by a future owner-approved decision without invalidating existing Worlds.
+
+## 7. Amendment: trust features (owner decision, 2026-10-11)
+
+These features did not exist when this matrix was approved. They are placed by the matrix's own rule: *local conformance and smoke tests are never billed* (§3.5). A merge gate is that rule applied to a developer's own work.
+
+**New free-tier guarantee: trust is never paywalled.** A developer's protection against AI that checks or certifies its own work is free in every tier, forever. That protection is the deterministic merge gate, the tamper-proof local vault that holds the gate's rules and approvals, the progress watchdog and the scorecard. Paid tiers charge for Cosmos *running and coordinating* these for a team, never for having them.
+
+| Feature | Community (free) | Team Cloud (paid) | Enterprise (paid) |
+|---|---|---|---|
+| Merge gate (deterministic checks; merges only what passes) | Local gate on the developer's machine, any forge or plain local git | Hosted gate for the whole team, shared rulebook | Gate rule packs, policy-as-code |
+| Vault (OS-protected trust root for gate rules, holdout and approvals) | Local vault, created at install | Team approvals; rules distributed to every member | Vault backed by customer-managed keys / HSM |
+| Progress watchdog (catches futile agent loops) | Local | Team dashboard across all members' agents | SIEM export |
+| Scorecard (proves each feature improves the product) | Local | Team trends | Compliance evidence from gate history |
+
+**Owner decision recorded (`DEC-2026-1203-01`, `P-003`):** the core stays Apache-2.0, and the separate Team Cloud coordination service will be **Proprietary (All Rights Reserved)** in private repositories, subject to pre-launch legal counsel review (see [`docs/decisions/DEC-2026-1203-01-team-cloud-licence.md`](../decisions/DEC-2026-1203-01-team-cloud-licence.md)).

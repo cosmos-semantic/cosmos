@@ -2,8 +2,15 @@
 
 from __future__ import annotations
 
+import json
 import unittest
-from tools.cosmos_delta import build_delta_report, compute_tripartite_delta, render_delta_report
+from tools.cosmos_delta import (
+    build_delta_report,
+    compute_attribution_coefficients,
+    compute_tripartite_delta,
+    export_audit_receipt,
+    render_delta_report,
+)
 
 
 class TripartiteAttributionTests(unittest.TestCase):
@@ -103,6 +110,44 @@ class TripartiteAttributionTests(unittest.TestCase):
         self.assertEqual(delta["constant_measuring_plane"], "Cosmos Platform")
         self.assertEqual(delta["delta"]["effects_denied_diff"], -1)
         self.assertEqual(delta["delta"]["dispatches_diff"], 0)
+
+    def test_attribution_coefficients_and_export(self):
+        import tempfile
+        from pathlib import Path
+
+        report = {
+            "tripartite_attribution": {
+                "environment": {
+                    "interventions": {
+                        "effects_denied": 5,
+                        "stale_knowledge_isolated": 2,
+                        "claims_invalidated": 1,
+                        "hypotheses_rejected": 2,
+                    }
+                },
+                "harness": {"total_harness_events": 20},
+                "model": {"total_dispatches": 10},
+            }
+        }
+        coeff = compute_attribution_coefficients(report, alpha=0.4, beta=0.3, gamma=0.3)
+        self.assertGreater(coeff["score"], 0)
+        self.assertEqual(coeff["raw_counts"]["environment_interventions"], 10)
+        self.assertEqual(coeff["raw_counts"]["harness_events"], 20)
+        self.assertEqual(coeff["raw_counts"]["model_dispatches"], 10)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out_file = Path(tmp) / "audit-receipt.json"
+            exported = export_audit_receipt(report, out_file)
+            self.assertTrue(exported.is_file())
+            loaded = json.loads(exported.read_text(encoding="utf-8"))
+            self.assertIn("attribution_coefficients", loaded)
+            self.assertEqual(loaded["attribution_coefficients"]["score"], coeff["score"])
+
+    def test_attribution_coefficients_handles_zero_activity(self):
+        report = {"tripartite_attribution": {}}
+        coeff = compute_attribution_coefficients(report)
+        self.assertEqual(coeff["score"], 0.0)
+        self.assertEqual(coeff["shares"], {"environment": 0.0, "harness": 0.0, "model": 0.0})
 
 
 if __name__ == "__main__":

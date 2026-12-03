@@ -5,9 +5,16 @@ from typing import Any, Callable
 
 from .actors import ActorAdapter, ActorRequest, ActorResponse
 from .authorization import AuthorizationBlocked, AuthorizationGateway, AuthorizedEffect
+from .controller import LoopOutcome, ObjectiveLoopController
 from .effects import AdapterRegistry, AdapterResult
 from .ids import new_runtime_id
-from .model import ExecutionState, RuntimeErrorInfo, RuntimeEvent, TaskState, utc_now
+from .model import ExecutionState, RESULT_OBSERVED_EVENT, RuntimeErrorInfo, RuntimeEvent, TaskState, utc_now
+
+# LC1.17 — the durable record of objective-level convergence (task ↔ obligation
+# agreement actually reached on the live path) and of every disagreement the
+# live path refused to let pass silently.
+OBJECTIVE_CONVERGED_EVENT = "runtime.objective.converged"
+OBJECTIVE_DIVERGENCE_EVENT = "runtime.objective.divergence"
 
 
 class ExecutionFailure(RuntimeError):
@@ -102,6 +109,31 @@ VerificationHook = Callable[
 ]
 
 
+@dataclass(frozen=True, slots=True)
+class PreparedCycle:
+    """One real, already-prepared execution episode for the controller's next ACT.
+
+    Supplied lazily by the objective's `prepare` callable so the controller —
+    never the caller — decides whether another cycle is needed: intake creates
+    the episode, authorization derives the envelope and context binding makes it
+    READY, exactly as the live construction sites already do.
+    """
+
+    episode_id: str
+    actor_request: ActorRequest
+    expected_envelope_digest: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SpineCheck:
+    """Read-only verdict on a task's obligation link (the LOOP-2 spine)."""
+
+    obligation_ref: str
+    present: bool | None   # None = spine not present/readable on this checkout
+    state: str | None      # obligation state once present
+    detail: str = ""
+
+
 class ExecutionEngine:
     def __init__(
         self,
@@ -112,6 +144,7 @@ class ExecutionEngine:
         adapters: AdapterRegistry,
         completion_verifier: CompletionVerifier | None = None,
         verification_hook: VerificationHook | None = None,
+        controller: ObjectiveLoopController | None = None,
     ):
         self.services = services
         self.store = services.store
@@ -120,6 +153,12 @@ class ExecutionEngine:
         self.adapters = adapters
         self.completion_verifier = completion_verifier
         self.verification_hook = verification_hook
+        # LC1.17 — the ObjectiveLoopController is part of the live construction
+        # path, not an outside probe: every engine owns the loop that drives its
+        # objective path (run_objective), bound to the same services/store.
+        self.controller = (
+            controller if controller is not None else ObjectiveLoopController(services)
+        )
 
     def _episode(self, episode_id: str):
         episode = self.store.get_episode(episode_id)
@@ -465,6 +504,12 @@ class ExecutionEngine:
                     evidence_refs=selected_evidence,
                     result_summary=final_text or "verified execution completed",
                 )
+                # Invariant 1 (LOOP-1): observe the result before completing.
+                self._event(episode_id, RESULT_OBSERVED_EVENT, {
+                    "summary": final_text or "verified execution completed",
+                    "evidence_refs": selected_evidence,
+                    "verified": True,
+                })
                 self.store.transition_episode(
                     episode_id,
                     ExecutionState.COMPLETED,
@@ -502,3 +547,179 @@ class ExecutionEngine:
         except Exception as exc:
             self._fail(episode_id, exc)
             raise
+
+    # ---- Objective-level path (LC1.17 / LOOP-1 + LOOP-2) ------------------
+
+    def _task_or_raise(self, task_ref: str):
+        task = self.store.get_task(task_ref)
+        if task is None:
+            raise KeyError(f"unknown task: {task_ref}")
+        return task
+
+    def check_spine(self, obligation_ref: str) -> SpineCheck:
+        """Read-only verdict on the obligation a runtime task executes (LOOP-2).
+
+        Never writes the ledger — the runtime may *read* the spine and refuse a
+        broken link, but obligation closure stays with the obligation process.
+        The lookup itself is shared with ``RuntimeServices.spine_lookup`` so the
+        engine and the intake record the same verdict.
+        """
+        present, state, detail = self.services.spine_lookup(obligation_ref)
+        return SpineCheck(obligation_ref, present, state, detail)
+
+    def _observed_completion(self, task_ref: str) -> tuple[bool, list[str], str]:
+        """Invariant 1 at the objective level (DEC-2026-0920-07).
+
+        A COMPLETED runtime task is accepted only when its result was really
+        observed: non-empty completion evidence AND a ``runtime.result.observed``
+        event on the task's execution episode. Completing without either is a
+        claim, not an observation, and claims do not terminate an objective.
+        """
+        task = self._task_or_raise(task_ref)
+        evidence_refs = list(task.completion_evidence_refs or [])
+        if not evidence_refs:
+            return False, [], "task claims COMPLETED with no completion evidence"
+        episode = self.store.get_latest_episode_for_task(task_ref)
+        if episode is None:
+            return False, evidence_refs, "task claims COMPLETED with no execution episode"
+        observed = [
+            event for event in self.store.list_events(episode.episode_id)
+            if event.event_type == RESULT_OBSERVED_EVENT
+        ]
+        if not observed:
+            return False, evidence_refs, (
+                "task claims COMPLETED but no result was observed "
+                f"({RESULT_OBSERVED_EVENT} missing on episode {episode.episode_id})"
+            )
+        return True, evidence_refs, "result observed"
+
+    def _record_objective_event(self, task_ref: str, event_type: str, payload: dict[str, Any]) -> None:
+        episode = self.store.get_latest_episode_for_task(task_ref)
+        if episode is None:
+            return
+        self.store.append_event(RuntimeEvent(
+            episode_id=episode.episode_id,
+            event_type=event_type,
+            occurred_at=utc_now(),
+            correlation_id=episode.correlation_id,
+            payload={"task_ref": task_ref, **payload},
+        ))
+
+    def run_objective(
+        self,
+        *,
+        task_ref: str,
+        prepare: Callable[[str], PreparedCycle],
+        cycle_budget: int | None = None,
+        failure_signals: Callable[[str], list[str]] | None = None,
+    ) -> LoopOutcome:
+        """Drive one real objective to a terminal state through the controller.
+
+        The controller — not the caller, not the model — owns the loop: every
+        ACT cycle executes ONE real episode through this engine (authorization,
+        adapters, evidence and Invariant 1 all live), and each OBSERVE reads the
+        task's durable state. What the objective path guarantees on return:
+
+        * **Evidence-gated completion (Invariant 1).** A COMPLETED task whose
+          result was never observed is rejected and surfaced as an honest
+          escalation — the loop never reports success on a bare claim.
+        * **No drift produced live.** An objective linked to an obligation that
+          is absent from the spine is refused *before* any cycle runs.
+        * **Convergence is performed, not merely detectable.** Agreement with
+          the spine is verified here and recorded durably
+          (``OBJECTIVE_CONVERGED_EVENT``); a disagreement is recorded durably
+          (``OBJECTIVE_DIVERGENCE_EVENT``) with the evidence reconciliation
+          needs, so the live path surfaces it at completion time instead of
+          leaving it for a later detector run.
+        """
+        task = self._task_or_raise(task_ref)
+        obligation_ref = (task.metadata or {}).get("obligation_ref")
+        spine = self.check_spine(obligation_ref) if obligation_ref else None
+
+        if spine is not None and spine.present is False:
+            reason = f"refusing objective: {spine.detail}"
+            self._record_objective_event(task_ref, OBJECTIVE_DIVERGENCE_EVENT, {
+                "kind": "missing_obligation",
+                "obligation_ref": spine.obligation_ref,
+                "detail": spine.detail,
+            })
+            return LoopOutcome(
+                decision="escalate", reason=reason, task_ref=task_ref, cycles=0,
+                requires_human=True, obligation_ref=spine.obligation_ref,
+                divergences=[reason])
+
+        def executor(ref: str) -> None:
+            cycle = prepare(ref)
+            self.run(
+                episode_id=cycle.episode_id,
+                actor_request=cycle.actor_request,
+                expected_envelope_digest=cycle.expected_envelope_digest,
+            )
+
+        outcome = self.controller.run(
+            task_ref, executor, failure_signals=failure_signals, cycle_budget=cycle_budget)
+        outcome.obligation_ref = obligation_ref
+        if spine is not None:
+            outcome.spine_state = spine.state
+        return self._converge(outcome, spine)
+
+    def _converge(self, outcome: LoopOutcome, spine: SpineCheck | None) -> LoopOutcome:
+        """Objective-level evidence gate + task/obligation convergence act."""
+        task = self.store.get_task(outcome.task_ref)
+        if task is None or task.task_state is not TaskState.COMPLETED:
+            return outcome  # nothing terminal was claimed -> nothing to converge
+
+        observed, evidence_refs, detail = self._observed_completion(outcome.task_ref)
+        outcome.evidence_refs = evidence_refs
+        if not observed:
+            reason = f"objective completion rejected (Invariant 1): {detail}"
+            outcome.decision = "escalate"
+            outcome.requires_human = True
+            outcome.reason = reason
+            outcome.divergences.append(reason)
+            self._record_objective_event(outcome.task_ref, OBJECTIVE_DIVERGENCE_EVENT, {
+                "kind": "unobserved_completion",
+                "obligation_ref": outcome.obligation_ref,
+                "detail": detail,
+            })
+            return outcome
+
+        if spine is None:
+            outcome.converged = True  # unlinked objective: task == its observed evidence
+            return outcome
+
+        if spine.state is None:
+            outcome.reason = (
+                f"{outcome.reason}; completion observed but not spine-verified "
+                f"({spine.detail})"
+            )
+            return outcome  # unverifiable is not verified: never claim convergence
+
+        if spine.state == "OPEN":
+            detail = (
+                f"runtime task {outcome.task_ref} is COMPLETED with observed evidence "
+                f"but obligation {spine.obligation_ref} is still OPEN in the spine"
+            )
+            outcome.divergences.append(detail)
+            outcome.reason = f"{outcome.reason}; {detail}"
+            outcome.requires_human = True
+            self._record_objective_event(outcome.task_ref, OBJECTIVE_DIVERGENCE_EVENT, {
+                "kind": "state_drift",
+                "obligation_ref": spine.obligation_ref,
+                "spine_state": spine.state,
+                "detail": detail,
+                "evidence_refs": evidence_refs,
+                "result_summary": task.result_summary or "",
+            })
+            return outcome
+
+        outcome.converged = True
+        self._record_objective_event(outcome.task_ref, OBJECTIVE_CONVERGED_EVENT, {
+            "obligation_ref": spine.obligation_ref,
+            "spine_state": spine.state,
+            "evidence_refs": evidence_refs,
+            "result_summary": task.result_summary or "",
+            "cycles": outcome.cycles,
+            "decision": outcome.decision,
+        })
+        return outcome

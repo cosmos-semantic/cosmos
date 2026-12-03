@@ -14,8 +14,13 @@ ACTOR_REF="cosmos:actor:p9.08-generation-b"
 GEN_A_AUTHOR="Cosmos Generation A"
 GEN_A_TARGET="docs/verification/PHASE-9-GENERATION-A-CHANGE.md"
 
+# W1.02: bounded git children in the reference machinery — a hung git raises
+# loud (never silently drops discovery into the fixture fallback).
+GIT_TIMEOUT = 60
+
+
 def git(root:Path,*args:str)->str:
-    return subprocess.run(["git","-C",str(root),*args],check=True,capture_output=True,text=True).stdout.strip()
+    return subprocess.run(["git","-C",str(root),*args],check=True,capture_output=True,text=True,timeout=GIT_TIMEOUT).stdout.strip()
 
 def run_generation_b(*,database_path:Path|str,root:Path|None=None)->dict[str,Any]:
     root=(root or repository_root()).resolve()
@@ -27,11 +32,15 @@ def run_generation_b(*,database_path:Path|str,root:Path|None=None)->dict[str,Any
             try:
                 subprocess.run(
                     ["git", "-C", str(root), "fetch", "origin", "p9.08-two-generation", "--depth=100"],
-                    check=True, capture_output=True, text=True,
+                    check=True, capture_output=True, text=True, timeout=GIT_TIMEOUT,
                 )
             except subprocess.CalledProcessError:
                 pass
             sha = git(root, "log", "--all", "--author=" + GEN_A_AUTHOR, "-n1", "--format=%H")
+    except subprocess.TimeoutExpired:
+        # W1.02: loud failure — a wedged git must never masquerade as
+        # "no generation-A commit found".
+        raise
     except Exception:
         pass
 

@@ -7,13 +7,22 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import subprocess
+import sys as _cosmos_sys
+import pathlib as _cosmos_pathlib
+_cosmos_root = str(_cosmos_pathlib.Path(__file__).resolve().parents[1])  # the file can run as a script from any folder
+if _cosmos_root not in _cosmos_sys.path:
+    _cosmos_sys.path.insert(0, _cosmos_root)
+from tools import cosmos_proc as subprocess
 import sys
 import tempfile
 
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_PATH = ROOT / "releases" / "cosmos-1.5" / "manifest.json"
+
+
+# W1.02: bounded git children in the release verifier (bulk local ops).
+GIT_TIMEOUT = 120
 
 
 def _run(args: list[str], *, cwd: Path = ROOT, capture: bool = True) -> subprocess.CompletedProcess[str]:
@@ -24,6 +33,7 @@ def _run(args: list[str], *, cwd: Path = ROOT, capture: bool = True) -> subproce
         text=True,
         capture_output=capture,
         env={**os.environ, "PYTHONPATH": str(cwd)},
+        timeout=GIT_TIMEOUT,
     )
 
 
@@ -37,6 +47,7 @@ def _archive_digest(commit: str) -> str:
         cwd=ROOT,
         check=True,
         capture_output=True,
+        timeout=GIT_TIMEOUT,
     )
     return hashlib.sha256(completed.stdout).hexdigest()
 

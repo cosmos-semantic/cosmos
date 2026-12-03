@@ -1,9 +1,18 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from typing import Any, Callable
 
 from tools import reference_authorization
+from tools.cosmos_obligations import (
+    is_implementation_path,
+    plan_binding_violation,
+    record_scope_denial,
+    scope_binding_violation,
+    scope_declared,
+    wave_binding_violation,
+)
 
 from .ids import new_runtime_id
 from .model import ExecutionState, RuntimeEvent, utc_now
@@ -83,6 +92,13 @@ class AuthorizationBlocked(RuntimeError):
         self.decision = decision
 
 
+# LC0.4 plan-before-code: actions that can mutate this repository's
+# implementation. Repository writes are the only mutating action vocabulary
+# today; any new mutating action must be added here (fail-closed by default:
+# unlisted actions carry no repository path and are gated at the adapter).
+IMPLEMENTATION_EFFECT_ACTIONS = frozenset({"repository.write"})
+
+
 class AuthorizationGateway:
     """Phase 6 semantics enforced at the Phase 7 pre-effect boundary.
 
@@ -97,11 +113,17 @@ class AuthorizationGateway:
         authority_state_provider: Callable[[str], dict[str, Any]],
         *,
         policy_revision: str = reference_authorization.POLICY,
+        repo_root: Path | None = None,
     ):
         self.services = services
         self.store = services.store
         self.authority_state_provider = authority_state_provider
         self.policy_revision = policy_revision
+        # LC0.4: repository root the plan-before-code rule validates against
+        # (registered plans in sources.json, committed plan files, ledger).
+        # None means implementation-effect bindings cannot be verified, so
+        # such effects fail closed (never silently pass).
+        self.repo_root = Path(repo_root) if repo_root is not None else None
 
     def _episode(self, episode_id: str):
         episode = self.store.get_episode(episode_id)
@@ -304,6 +326,136 @@ class AuthorizationGateway:
                 expected_state=episode.state,
             )
 
+    def _plan_binding_violation(self, effect: AttemptedEffect) -> str | None:
+        """LC0.4 plan-before-code at the pre-effect boundary.
+
+        Applies only to implementation effects: a ``repository.write`` whose
+        (normalized) target path changes *this* repository. The binding rides
+        in the effect parameters as ``plan`` (registered plan path) and
+        ``work_unit``; the rule itself is the one deterministic shared check
+        ``tools.cosmos_obligations.plan_binding_violation``. Documentation
+        targets keep the pre-existing policy (no plan required).
+
+        Scope is the LC0.4 registry itself: a declared ``repo_root`` without
+        ``governance/obligations/sources.json`` is not governed by
+        plan-before-code (synthetic proof workspace, scratch scope) and keeps
+        its caller-declared authority state. A missing ``repo_root`` cannot be
+        distinguished from an unwired repository scope, so it fails closed.
+        Whatever becomes part of this repository still faces the absolute
+        commit-msg and push gates regardless of runtime wiring.
+        """
+        if effect.action not in IMPLEMENTATION_EFFECT_ACTIONS:
+            return None
+        path = str(effect.parameters.get("path") or "")
+        if not is_implementation_path(path):
+            return None
+        if self.repo_root is None:
+            return "cannot verify plan binding (gateway has no repo_root); fail-closed"
+        if not (self.repo_root / "governance" / "obligations" / "sources.json").is_file():
+            # LC0.4's plan registry does not govern this root: pre-existing
+            # authority policy applies, exactly as before LC0.4.
+            return None
+        plan = str(effect.parameters.get("plan") or "").strip()
+        unit = str(effect.parameters.get("work_unit") or "").strip()
+        message = (
+            (f"Plan: {plan}\n" if plan else "")
+            + (f"Work-Unit: {unit}\n" if unit else "")
+        )
+        try:
+            return plan_binding_violation(
+                self.repo_root, message=message, changed_paths=[path], commit=None,
+            )
+        except Exception as exc:
+            return f"plan binding could not run ({type(exc).__name__}: {exc}); fail-closed"
+
+    def _scope_binding_violation(self, effect: AttemptedEffect) -> str | None:
+        """LC0.5 convergence scope freeze at the pre-effect boundary.
+
+        Applies exactly where the plan gate applies (implementation
+        ``repository.write`` on a registry-governed root): the change must be
+        Launch-Convergence programme work, or link an attested operator change
+        record (``change_record`` parameter) or a recognized repair exception
+        (``repair_exception`` parameter) — the same trailers the git gates
+        read. Denials leave the durable scope-freeze journal entry in addition
+        to the recorded authorization decision. Documentation targets and
+        ungoverned roots keep the pre-existing policy; a gateway without a
+        repository root fails closed.
+        """
+        if effect.action not in IMPLEMENTATION_EFFECT_ACTIONS:
+            return None
+        path = str(effect.parameters.get("path") or "")
+        if not is_implementation_path(path):
+            return None
+        if self.repo_root is None:
+            return "cannot verify scope freeze (gateway has no repo_root); fail-closed"
+        if not (self.repo_root / "governance" / "obligations" / "sources.json").is_file():
+            # The scope freeze governs this repository's checkout; a declared
+            # root without the registry (synthetic proof workspace) keeps its
+            # caller-declared authority policy, exactly as for plan-before-code.
+            return None
+        plan = str(effect.parameters.get("plan") or "").strip()
+        unit = str(effect.parameters.get("work_unit") or "").strip()
+        record = str(effect.parameters.get("change_record") or "").strip()
+        repair = str(effect.parameters.get("repair_exception") or "").strip()
+        message = (
+            (f"Plan: {plan}\n" if plan else "")
+            + (f"Work-Unit: {unit}\n" if unit else "")
+            + (f"Change-Record: {record}\n" if record else "")
+            + (f"Repair-Exception: {repair}\n" if repair else "")
+        )
+        try:
+            violation = scope_binding_violation(
+                self.repo_root, message=message, changed_paths=[path], commit=None,
+            )
+        except Exception as exc:
+            return f"scope freeze could not run ({type(exc).__name__}: {exc}); fail-closed"
+        if violation:
+            record_scope_denial(
+                self.repo_root,
+                boundary="effect",
+                attempted={
+                    "action": effect.action,
+                    "resource_ref": effect.resource_ref,
+                    "path": path,
+                },
+                declared=scope_declared(message),
+                violation=violation,
+            )
+        return violation
+
+    def _one_active_wave_violation(self, effect: AttemptedEffect) -> str | None:
+        """LC0.6 one-active-wave at the activation (pre-effect) boundary.
+
+        Applies exactly where the plan and scope gates apply (implementation
+        ``repository.write`` on a registry-governed root): the change may not
+        activate a later wave while the derived active wave's launch
+        obligations remain unresolved. The rule is
+        ``cosmos_obligations.wave_binding_violation`` (the same one the git
+        gates dispatch). Denials are recorded durably as an authorization
+        decision. Documentation targets and ungoverned roots keep the
+        pre-existing policy; a gateway without a repository root fails closed.
+        """
+        if effect.action not in IMPLEMENTATION_EFFECT_ACTIONS:
+            return None
+        path = str(effect.parameters.get("path") or "")
+        if not is_implementation_path(path):
+            return None
+        if self.repo_root is None:
+            return "cannot verify active wave (gateway has no repo_root); fail-closed"
+        if not (self.repo_root / "governance" / "obligations" / "sources.json").is_file():
+            # The one-active-wave rule governs this repository's checkout; a
+            # declared root without the registry keeps its caller-declared
+            # authority policy, exactly as for plan-before-code.
+            return None
+        unit = str(effect.parameters.get("work_unit") or "").strip()
+        message = f"Work-Unit: {unit}\n" if unit else ""
+        try:
+            return wave_binding_violation(
+                self.repo_root, message=message, changed_paths=[path], commit=None,
+            )
+        except Exception as exc:
+            return f"active wave could not run ({type(exc).__name__}: {exc}); fail-closed"
+
     def authorize_effect(
         self,
         effect: AttemptedEffect,
@@ -357,6 +509,34 @@ class AuthorizationGateway:
             },
         }
         result = reference_authorization.authorize(state, case_input)
+        if result.get("result") == "allow":
+            # LC0.4: capability authority is not a plan. An allowed
+            # implementation effect must still bind an active committed plan
+            # and work-unit; this denial is decided here, before the engine
+            # can reach any adapter (the execution loop only executes the
+            # effects this gateway returns), and the decision is recorded
+            # durably below like every other outcome.
+            violation = self._plan_binding_violation(effect)
+            if violation:
+                result = {**result, "result": "deny", "reason": f"plan_before_code: {violation}"}
+            else:
+                # LC0.5: plan-before-code is necessary, not sufficient. The
+                # convergence scope freeze additionally requires programme
+                # scope or a recognized exemption; decided here, before the
+                # engine can reach any adapter, and recorded durably below
+                # like every other outcome.
+                violation = self._scope_binding_violation(effect)
+                if violation:
+                    result = {**result, "result": "deny", "reason": f"scope_freeze: {violation}"}
+                else:
+                    # LC0.6: plan-binding and scope-freeze are necessary, not
+                    # sufficient. The one-active-wave rule additionally rejects
+                    # activation of a later wave while the derived active
+                    # wave's launch obligations remain unresolved; decided
+                    # here, before the engine can reach any adapter.
+                    violation = self._one_active_wave_violation(effect)
+                    if violation:
+                        result = {**result, "result": "deny", "reason": f"active_wave: {violation}"}
         decision = self._decision_from_result(
             effect.episode_id,
             effect,

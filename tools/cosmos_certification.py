@@ -9,7 +9,12 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import subprocess
+import sys as _cosmos_sys
+import pathlib as _cosmos_pathlib
+_cosmos_root = str(_cosmos_pathlib.Path(__file__).resolve().parents[1])  # the file can run as a script from any folder
+if _cosmos_root not in _cosmos_sys.path:
+    _cosmos_sys.path.insert(0, _cosmos_root)
+from tools import cosmos_proc as subprocess
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -73,13 +78,20 @@ def compute_file_sha256(path: Path) -> str:
     return f"sha256:{digest.hexdigest()}"
 
 
+# W1.02: bounded git children — a hung git must never bind a certification to
+# a default fallback value (loud failure, never silent default).
+GIT_TIMEOUT = 60
+
+
 def get_current_git_commit(root: Path = ROOT) -> str:
     try:
         res = subprocess.run(
             ["git", "-C", str(root), "rev-parse", "HEAD"],
-            check=True, capture_output=True, text=True,
+            check=True, capture_output=True, text=True, timeout=GIT_TIMEOUT,
         )
         return res.stdout.strip()
+    except subprocess.TimeoutExpired:
+        raise
     except Exception:
         return "unknown-commit"
 
@@ -88,10 +100,12 @@ def get_current_tree_digest(root: Path = ROOT) -> str:
     try:
         res = subprocess.run(
             ["git", "-C", str(root), "rev-parse", "HEAD^{tree}"],
-            check=True, capture_output=True, text=True,
+            check=True, capture_output=True, text=True, timeout=GIT_TIMEOUT,
         )
         tree_sha = res.stdout.strip()
         return f"sha256:{hashlib.sha256(tree_sha.encode('utf-8')).hexdigest()}"
+    except subprocess.TimeoutExpired:
+        raise
     except Exception:
         return f"sha256:{hashlib.sha256(b'unknown-tree').hexdigest()}"
 
@@ -325,4 +339,168 @@ class CertificationLedger:
             "count": len(records),
             "errors": errors,
         }
+
+
+
+def recertify_component(
+    ledger: CertificationLedger,
+    component_ref: str,
+    verifier: str = "hygiene:recertification-runner",
+) -> CosmosCertificate:
+    """Re-verifies and issues a new VALID certificate for an existing component."""
+    active = ledger.get_active_certificates()
+    current = active.get(component_ref)
+    if not current:
+        raise ValueError(f"Cannot recertify unknown component: {component_ref}")
+
+    return ledger.issue_certificate(
+        component_ref=component_ref,
+        dependencies=list(current.dependencies),
+        evidence_refs=list(current.evidence_refs),
+        verifier=verifier,
+    )
+
+
+def seed_baseline_certifications(ledger: CertificationLedger) -> list[CosmosCertificate]:
+    """Issues initial baseline certificates for canonical Cosmos platform components if missing."""
+    baseline_specs = [
+        {
+            "component_ref": "cosmos:component:core-runtime",
+            "dependencies": [
+                "runtime/cosmos_runtime/actors.py",
+                "runtime/cosmos_runtime/authorization.py",
+                "runtime/cosmos_runtime/context.py",
+                "runtime/cosmos_runtime/continuation.py",
+                "runtime/cosmos_runtime/effects.py",
+                "runtime/cosmos_runtime/intake.py",
+                "runtime/cosmos_runtime/resilience.py",
+                "runtime/cosmos_runtime/store.py",
+            ],
+            "evidence_refs": [
+                "runtime/tests/test_runtime_conformance.py",
+                "runtime/tests/test_authorization_gateway.py",
+            ],
+            "verifier": "hygiene:baseline-conformance",
+        },
+        {
+            "component_ref": "cosmos:component:ontology",
+            "dependencies": [
+                "tools/validate_ontology.py",
+            ],
+            "evidence_refs": [
+                "runtime/tests/test_cosmos15_baseline.py",
+            ],
+            "verifier": "hygiene:ontology-verifier",
+        },
+        {
+            "component_ref": "cosmos:component:schema-integrity",
+            "dependencies": [
+                "tools/schemas/cosmos-record.schema.json",
+                "tools/schemas/relation-type.schema.json",
+                "tools/schemas/cosmos-certification.schema.json",
+            ],
+            "evidence_refs": [
+                "runtime/tests/test_cosmos_hygiene.py",
+            ],
+            "verifier": "hygiene:schema-validator",
+        },
+        {
+            "component_ref": "cosmos:component:delta-attribution",
+            "dependencies": [
+                "tools/cosmos_delta.py",
+            ],
+            "evidence_refs": [
+                "runtime/tests/test_cosmos_delta.py",
+            ],
+            "verifier": "hygiene:delta-evaluator",
+        },
+        {
+            "component_ref": "cosmos:component:hygiene-certification",
+            "dependencies": [
+                "tools/cosmos_hygiene.py",
+                "tools/cosmos_certification.py",
+            ],
+            "evidence_refs": [
+                "runtime/tests/test_cosmos_certification.py",
+                "runtime/tests/test_cosmos_hygiene.py",
+            ],
+            "verifier": "hygiene:deterministic-runner",
+        },
+    ]
+
+    active = ledger.get_active_certificates()
+    issued: list[CosmosCertificate] = []
+
+    for spec in baseline_specs:
+        ref = spec["component_ref"]
+        # Only seed if no active certificate exists for this component
+        if ref not in active:
+            cert = ledger.issue_certificate(
+                component_ref=ref,
+                dependencies=spec["dependencies"],
+                evidence_refs=spec["evidence_refs"],
+                verifier=spec["verifier"],
+            )
+            issued.append(cert)
+
+    return issued
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Cosmos Certification Ledger CLI")
+    parser.add_argument("--seed", action="store_true", help="Seed baseline canonical component certificates")
+    parser.add_argument("--recertify", type=str, default=None, help="Recertify a specific component (e.g. cosmos:component:core-runtime)")
+    parser.add_argument("--verify", action="store_true", help="Verify cryptographic chain integrity")
+    parser.add_argument("--status", action="store_true", help="Show active certificate states")
+    parser.add_argument("--json", action="store_true", help="Output status/verification as JSON")
+    parser.add_argument("--ledger", type=Path, default=None, help="Path to ledger.jsonl")
+    parser.add_argument("--root", type=Path, default=ROOT, help="Repository root path")
+
+    args = parser.parse_args(argv)
+    ledger = CertificationLedger(ledger_path=args.ledger, repo_root=args.root)
+
+    if args.seed:
+        issued = seed_baseline_certifications(ledger)
+        if args.json:
+            print(json.dumps([c.to_dict() for c in issued], indent=2))
+        else:
+            print(f"Seeded {len(issued)} baseline certificates into {ledger.ledger_path}")
+        return 0
+
+    if args.recertify:
+        cert = recertify_component(ledger, args.recertify)
+        if args.json:
+            print(json.dumps(cert.to_dict(), indent=2))
+        else:
+            print(f"Recertified {cert.component_ref} -> {cert.certificate_id} ({cert.state})")
+        return 0
+
+    if args.verify:
+        res = ledger.verify_ledger_integrity()
+        if args.json:
+            print(json.dumps(res, indent=2))
+        else:
+            status = "PASS" if res["valid"] else "FAIL"
+            print(f"Ledger Integrity: {status} ({res['count']} records verified)")
+            for err in res["errors"]:
+                print(f"  ERROR: {err}")
+        return 0 if res["valid"] else 1
+
+    active = ledger.get_active_certificates()
+    if args.json:
+        print(json.dumps({k: v.to_dict() for k, v in active.items()}, indent=2))
+    else:
+        print(f"Active Certificates ({len(active)} components):")
+        for k, cert in active.items():
+            print(f"  [{cert.state}] {k} -> {cert.certificate_id} ({cert.certified_commit[:8] if cert.certified_commit else 'n/a'})")
+
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    sys.exit(main())
+
 

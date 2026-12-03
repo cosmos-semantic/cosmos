@@ -13,6 +13,15 @@ from tools.sign_release_archive import (
     write_signing_report,
 )
 
+try:
+    import cryptography.hazmat.primitives.asymmetric.ed25519  # noqa: F401
+    _CRYPTOGRAPHY_AVAILABLE = True
+except BaseException:
+    # Broad on purpose: a broken/partial install surfaces as
+    # pyo3_runtime.PanicException, which subclasses BaseException rather
+    # than Exception (see the matching fallback in sign_release_archive.py).
+    _CRYPTOGRAPHY_AVAILABLE = False
+
 
 class SignReleaseArchiveTests(unittest.TestCase):
     def setUp(self):
@@ -88,6 +97,44 @@ class SignReleaseArchiveTests(unittest.TestCase):
         data = json.loads(target.read_text(encoding="utf-8"))
         self.assertIn(data["algorithm"], ("Ed25519", "HMAC-SHA256"))
         self.assertTrue(data["all_passed"])
+
+    @unittest.skipUnless(_CRYPTOGRAPHY_AVAILABLE, "cryptography not importable in this environment")
+    def test_rehearsal_falls_back_to_hmac_on_a_broken_cryptography_install(self):
+        """Regression guard: a broken/partial cryptography install (its
+        compiled Rust bindings missing their own cffi dependency, observed
+        in practice) raises pyo3_runtime.PanicException, which subclasses
+        BaseException rather than Exception. The rehearsal's fallback must
+        still engage rather than letting that escape uncaught."""
+        from unittest import mock
+
+        class _SimulatedPanic(BaseException):
+            pass
+
+        with mock.patch(
+            "cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey.generate",
+            side_effect=_SimulatedPanic("simulated pyo3 panic"),
+        ):
+            rehearsal = SigningRehearsal(self.dir)
+            report = rehearsal.run_rehearsal()
+
+        self.assertEqual(report.algorithm, "HMAC-SHA256")
+        self.assertTrue(report.all_passed)
+        self.assertTrue(report.key_generation_passed)
+        self.assertTrue(report.signature_generation_passed)
+        self.assertTrue(report.signature_verification_passed)
+        self.assertTrue(report.tamper_detection_passed)
+
+    @unittest.skipUnless(_CRYPTOGRAPHY_AVAILABLE, "cryptography not importable in this environment")
+    def test_rehearsal_does_not_swallow_system_exit(self):
+        from unittest import mock
+
+        with mock.patch(
+            "cryptography.hazmat.primitives.asymmetric.ed25519.Ed25519PrivateKey.generate",
+            side_effect=SystemExit(1),
+        ):
+            rehearsal = SigningRehearsal(self.dir)
+            with self.assertRaises(SystemExit):
+                rehearsal.run_rehearsal()
 
 
 if __name__ == "__main__":

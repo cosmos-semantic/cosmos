@@ -146,3 +146,21 @@ class RemediationOrchestrator:
     def _save_packet(self, packet: RemediationPacket):
         with open(self.log_path, "a", encoding="utf-8") as f:
             f.write(json.dumps(asdict(packet)) + "\n")
+    def ingest_feedback_fixture(self, fixture: dict[str, Any] | Path) -> RemediationPacket:
+        """Converts a feedback reproduction fixture into an actionable remediation packet."""
+        if isinstance(fixture, (str, Path)):
+            data = json.loads(Path(fixture).read_text(encoding="utf-8"))
+        else:
+            data = fixture
+
+        component_ref = f"cosmos:feedback:{data.get('category', 'bug')}"
+        target_failure = data.get("target_failure", "Unspecified feedback issue")
+        fixture_id = data.get("fixture_id", "fixture:unknown")
+
+        return self.create_remediation_packet(
+            component_ref=component_ref,
+            finding_summary=f"[{fixture_id}] {target_failure}",
+            target_files=[],
+            verification_gate="unittest",
+        )
+

@@ -9,8 +9,11 @@ the import cycle without changing behavior.
 
 from __future__ import annotations
 
-import subprocess
+from tools import cosmos_proc as subprocess
 from pathlib import Path
+
+# W1.02: bounded git children in the shared door helper.
+GIT_TIMEOUT = 60
 
 
 def _git(root: Path, *args: str) -> str:
@@ -19,6 +22,7 @@ def _git(root: Path, *args: str) -> str:
         check=True,
         capture_output=True,
         text=True,
+        timeout=GIT_TIMEOUT,
     )
     return completed.stdout.strip()
 

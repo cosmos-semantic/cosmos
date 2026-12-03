@@ -1,10 +1,8 @@
 from __future__ import annotations
 
-import gc
 import json
 import shutil
 import tempfile
-from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -50,18 +48,6 @@ from tools.reference_environment_proof import (
     repository_root,
     validate_case,
 )
-
-
-@contextmanager
-def _cleanup_safe_temporary_directory(*, prefix: str):
-    """Release cyclic SQLite references before Windows removes proof workspaces."""
-
-    temp = tempfile.TemporaryDirectory(prefix=prefix)
-    try:
-        yield temp.name
-    finally:
-        gc.collect()
-        temp.cleanup()
 
 
 PACK_VERSION = "cosmos.phase8.environment-pack/1"
@@ -507,13 +493,13 @@ class ProofHarness:
         actor_adapter_id: str = "phase8-deterministic",
     ) -> ProofRun:
         case = self.pack.cases[case_id]
-        with _cleanup_safe_temporary_directory(prefix="cosmos-phase8-") as raw_temp:
+        with tempfile.TemporaryDirectory(prefix="cosmos-phase8-") as raw_temp, build_services(RuntimeConfig(
+            database_path=Path(raw_temp) / "runtime.sqlite3",
+            environment_ref=self.pack.environment_id,
+        )) as services:
+            # Services close (releasing the store) before the temporary directory is removed.
             temp_root = Path(raw_temp)
             workspace = self._workspace(temp_root)
-            services = build_services(RuntimeConfig(
-                database_path=temp_root / "runtime.sqlite3",
-                environment_ref=self.pack.environment_id,
-            ))
 
             intake = services.intake_objective(ObjectiveRequest(
                 objective=case["objective"],
@@ -531,6 +517,11 @@ class ProofHarness:
             authorization = AuthorizationGateway(
                 services,
                 lambda _: case["authority_state"],
+                # LC0.4 scope declaration: this case's repository.write targets
+                # the synthetic case workspace (see _adapters), not the Cosmos
+                # repository, so plan-before-code does not govern it; the case's
+                # own authority_state remains the authorization policy.
+                repo_root=workspace,
             )
             envelope = authorization.derive_envelope(intake.episode_id)
             runtime_input = services.bind_context(
@@ -552,6 +543,7 @@ class ProofHarness:
                 adapters=adapters,
                 verification_hook=self._verification_hook(case, intake.episode_id),
                 completion_verifier=self._completion_verifier(case),
+                controller=services.controller(),
             )
             summary = engine.run(
                 episode_id=intake.episode_id,
@@ -692,12 +684,10 @@ class ProofHarness:
         stale_capability: bool = False,
     ):
         case = self.pack.cases[case_id]
-        with _cleanup_safe_temporary_directory(prefix="cosmos-phase8-resume-") as raw_temp:
-            temp_root = Path(raw_temp)
-            services = build_services(RuntimeConfig(
-                database_path=temp_root / "runtime.sqlite3",
-                environment_ref=self.pack.environment_id,
-            ))
+        with tempfile.TemporaryDirectory(prefix="cosmos-phase8-resume-") as raw_temp, build_services(RuntimeConfig(
+            database_path=Path(raw_temp) / "runtime.sqlite3",
+            environment_ref=self.pack.environment_id,
+        )) as services:
             intake = services.intake_objective(ObjectiveRequest(
                 objective=case["objective"],
                 requester_ref=case["actor"]["requester_ref"],

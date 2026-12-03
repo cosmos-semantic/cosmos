@@ -89,6 +89,8 @@ Every later version must run its relevant regression and conformance evidence ag
 
 ## Active version workstream
 
+> **Update 2026-09-16:** the active line of work is the **Assurance Kernel program** (`docs/plans/2026-09-16-ASSURANCE-KERNEL-PROGRAM.md`), approved by the operator in session 2026-09-16 (attestation pending `governance/decisions/DEC-2026-0916-08.md`). Cosmos 2.0 was approved by the operator (attestation pending `DEC-2026-0916-01`) and is sequenced after the kernel. The frozen-core question for edits under `runtime/cosmos_runtime/` is open decision X1 (program Appendix A). Text below is retained as history.
+
 Cosmos 1.6 closed on 2026-09-06 at commit `81596bb` (tag `cosmos-v1.6.0-preview`) with release label **Developer Preview**. Its canonical plan remains at [versions/COSMOS-1.6.md](versions/COSMOS-1.6.md); closeout evidence is in `docs/verification/COSMOS-1.6-P7.06-VERSION-CLOSEOUT.md`.
 
 The owner approved **Cosmos 1.6.x — Productization & Visibility** on 2026-09-07 as the active additive workstream: making the implemented architecture visible and attributable (Cosmos Delta, read-only Control Center, epistemic integrity MVP) and repairing verified preview-period defects. Its canonical plan is [versions/COSMOS-1.6.x-PRODUCTIZATION.md](versions/COSMOS-1.6.x-PRODUCTIZATION.md). The live status and exact next Task remain authoritative in [ROADMAP.md](ROADMAP.md).

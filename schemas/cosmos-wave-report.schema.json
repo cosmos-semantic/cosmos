@@ -1,0 +1,132 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "CosmosWaveReport",
+  "description": "Deterministic wave-closure report (LC0.7): a projection of canonical repository and obligation/evidence state, never a hand-authored status.",
+  "type": "object",
+  "required": [
+    "schema",
+    "base_sha",
+    "head_sha",
+    "work_unit_ids",
+    "changed_files",
+    "evidence_receipts",
+    "test_check_results",
+    "capability_deltas",
+    "unresolved_obligations",
+    "regressions",
+    "verifier"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "type": "string",
+      "enum": ["cosmos.wave-report/1"]
+    },
+    "base_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "head_sha": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{40}$"
+    },
+    "work_unit_ids": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Work-unit trailers bound by commits in base..head, each validated against the governed wave/task model."
+    },
+    "changed_files": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Derived from the actual git range (base..head name-only diff)."
+    },
+    "evidence_receipts": {
+      "type": "array",
+      "items": { "type": "string", "pattern": "^chk-[0-9a-f]{20}$" },
+      "description": "Durable, bound, reachable check receipts cited as closure evidence."
+    },
+    "test_check_results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["receipt_id", "verdict", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "receipt_id": { "type": "string", "pattern": "^chk-[0-9a-f]{20}$" },
+          "verdict": {
+            "type": "string",
+            "description": "PASS/FAIL/UNKNOWN read from the receipt, or NO_DATA when evidence is absent (never converted to PASS).",
+            "enum": ["PASS", "FAIL", "UNKNOWN", "NO_DATA"]
+          },
+          "source": {
+            "type": "string",
+            "description": "Where the check result came from (e.g. the check receipt id).",
+            "minLength": 1
+          }
+        }
+      }
+    },
+    "capability_deltas": {
+      "type": "object",
+      "required": ["added", "removed", "changed"],
+      "additionalProperties": false,
+      "properties": {
+        "added": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Commissioned capabilities present at head but not at base."
+        },
+        "removed": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Commissioned capabilities present at base but not at head."
+        },
+        "changed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "from_verification", "to_verification"],
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string" },
+              "from_verification": { "type": "string" },
+              "to_verification": { "type": "string" }
+            }
+          },
+          "description": "Commissioned capabilities whose verification claim changed between base and head."
+        }
+      }
+    },
+    "unresolved_obligations": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Obligations not in a resolved (CERTIFIED/CANCELLED) state, from the durable ledger."
+    },
+    "regressions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["receipt_id", "new_failures"],
+        "additionalProperties": false,
+        "properties": {
+          "receipt_id": { "type": "string", "pattern": "^chk-[0-9a-f]{20}$" },
+          "new_failures": { "type": "object" }
+        }
+      },
+      "description": "Explicit ratchet regressions (new_failures) from the cited receipts; never silently dropped."
+    },
+    "verifier": {
+      "type": "object",
+      "required": ["identity", "source"],
+      "additionalProperties": false,
+      "properties": {
+        "identity": { "type": "string", "minLength": 1 },
+        "source": {
+          "type": "string",
+          "description": "The governed authority the evidence came from.",
+          "enum": ["deterministic-kernel", "ci-receipt", "operator-attestation", "governed-authority"]
+        }
+      }
+    }
+  }
+}

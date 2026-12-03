@@ -16,7 +16,7 @@ import hashlib
 import json
 import os
 import shutil
-import subprocess
+from tools import cosmos_proc as subprocess
 import sys
 import time
 from dataclasses import asdict, dataclass, field
@@ -252,8 +252,17 @@ class SigningRehearsal:
 
             algo = "Ed25519"
 
-        except (ImportError, Exception):
-            # Fallback to standard-library cryptographic HMAC-SHA256 signing
+        except BaseException as exc:
+            # Fallback to standard-library cryptographic HMAC-SHA256 signing.
+            # Broad on purpose: a broken/partial cryptography install (its
+            # compiled Rust bindings missing their own cffi dependency, seen
+            # in practice) surfaces as pyo3_runtime.PanicException, which
+            # subclasses BaseException rather than Exception and would
+            # otherwise slip past a normal `except Exception` and crash the
+            # whole rehearsal instead of degrading to this fallback. Real
+            # interpreter-exit signals must still propagate.
+            if isinstance(exc, (SystemExit, KeyboardInterrupt)):
+                raise
             import hmac
             import secrets
 

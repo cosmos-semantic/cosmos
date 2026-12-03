@@ -3,7 +3,12 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import subprocess
+import sys as _cosmos_sys
+import pathlib as _cosmos_pathlib
+_cosmos_root = str(_cosmos_pathlib.Path(__file__).resolve().parents[1])  # the file can run as a script from any folder
+if _cosmos_root not in _cosmos_sys.path:
+    _cosmos_sys.path.insert(0, _cosmos_root)
+from tools import cosmos_proc as subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -27,6 +32,9 @@ from tools.cosmos_doctor import run_doctor
 
 MANIFEST_NAME = "cosmos.environment.json"
 
+# W1.02: bounded git children in the operator flows.
+GIT_TIMEOUT = 60
+
 
 def _git(root: Path, *args: str, check: bool = True) -> str:
     completed = subprocess.run(
@@ -34,6 +42,7 @@ def _git(root: Path, *args: str, check: bool = True) -> str:
         check=check,
         capture_output=True,
         text=True,
+        timeout=GIT_TIMEOUT,
     )
     return completed.stdout.strip()
 
@@ -63,89 +72,265 @@ def _project_root(path: Path | str) -> Path:
 DEFAULT_OBSERVATORY_PORT = 7777
 
 
-# Cosmos-managed githooks templates. Bodies are parameterised on the project
-# root at hook-time via `git rev-parse --show-toplevel`, so the same body
-# works for every project that runs `cosmos15 start <root>`. The captured
-# paths (C:/Users/Harvey/Cosmos) are the *operator install* location — the
-# only Cosmos-side constant.
+# Cosmos-managed githooks templates. Nothing install-specific is baked in: each
+# hook resolves the project root via `git rev-parse --show-toplevel` and the
+# Cosmos tools at hook time (COSMOS_TOOLS_ROOT, else the repository itself, else
+# the importable `tools` package), and the interpreter via COSMOS_PYTHON, else
+# `py -3.12`, `python3`, `python`. Every hook records its real outcome in
+# .cosmos/hook-status.json (through tools/cosmos_capture_hook.py, or a shell
+# fallback when Python/tools are unavailable); "ok" is written only on success.
+# post-* hooks never block the git operation.
+_GITHOOK_PREAMBLE = r'''# Hook runtime resolution (no install paths are baked in):
+#   COSMOS_PYTHON      Python 3 interpreter (default: py -3.12, python3, python)
+#   COSMOS_TOOLS_ROOT  directory containing tools/cosmos_capture_hook.py
+#                      (default: this repository, else the importable `tools` package)
+PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || PROJECT_ROOT=""
+COSMOS_MANIFEST="$PROJECT_ROOT/cosmos.environment.json"
+COSMOS_STATUS_FILE="$PROJECT_ROOT/.cosmos/hook-status.json"
+
+cosmos_status_fallback() {
+  # Only when the Cosmos tools cannot record the outcome themselves.
+  [ -f "$COSMOS_MANIFEST" ] || return 0
+  mkdir -p "$PROJECT_ROOT/.cosmos" 2>/dev/null || true
+  printf '{"hook":"%s","status":"broken","reason":"%s: %s","at":"%s"}\n' \
+    "$COSMOS_HOOK" "$COSMOS_HOOK" "$1" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    > "$COSMOS_STATUS_FILE" 2>/dev/null || true
+  echo "[cosmos] $COSMOS_HOOK hook broken: $1" >&2
+}
+
+cosmos_resolve_python() {
+  if [ -n "$COSMOS_PYTHON" ]; then
+    COSMOS_PY_KIND=env
+    "$COSMOS_PYTHON" -c "" >/dev/null 2>&1
+    return
+  fi
+  if command -v py >/dev/null 2>&1 && py -3.12 -c "" >/dev/null 2>&1; then
+    COSMOS_PY_KIND=py
+    return 0
+  fi
+  for cosmos_candidate in python3 python; do
+    if command -v "$cosmos_candidate" >/dev/null 2>&1 \
+      && "$cosmos_candidate" -c "import sys; sys.exit(sys.version_info < (3, 10))" >/dev/null 2>&1; then
+      COSMOS_PY_KIND="$cosmos_candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+cosmos_py() {
+  case "$COSMOS_PY_KIND" in
+    env) "$COSMOS_PYTHON" "$@" ;;
+    py) py -3.12 "$@" ;;
+    *) "$COSMOS_PY_KIND" "$@" ;;
+  esac
+}
+
+cosmos_resolve_tools() {
+  if [ -n "$COSMOS_TOOLS_ROOT" ]; then
+    # Explicit configuration wins; never fall through to a different install.
+    COSMOS_TOOLS="$COSMOS_TOOLS_ROOT"
+    [ -f "$COSMOS_TOOLS/tools/cosmos_capture_hook.py" ]
+    return
+  fi
+  if [ -f "$PROJECT_ROOT/tools/cosmos_capture_hook.py" ]; then
+    COSMOS_TOOLS="$PROJECT_ROOT"
+    return 0
+  fi
+  COSMOS_TOOLS="$(cd / && cosmos_py -c "import os, tools.cosmos_capture_hook as m; print(os.path.dirname(os.path.dirname(os.path.abspath(m.__file__))).replace(os.sep, '/'))" 2>/dev/null | tr -d '\r')"
+  [ -n "$COSMOS_TOOLS" ] && [ -f "$COSMOS_TOOLS/tools/cosmos_capture_hook.py" ]
+}
+
+cosmos_hook_tool() {
+  cosmos_py "$COSMOS_TOOLS/tools/cosmos_capture_hook.py" --repo "$PROJECT_ROOT" "$@"
+}
+
+cosmos_record() {
+  # cosmos_record <ok|failed|broken> [reason]
+  [ -f "$COSMOS_MANIFEST" ] || return 0
+  if [ -n "$2" ]; then
+    cosmos_hook_tool --record-status "$COSMOS_HOOK" --status "$1" --reason "$2" >/dev/null 2>&1
+  else
+    cosmos_hook_tool --record-status "$COSMOS_HOOK" --status "$1" >/dev/null 2>&1
+  fi || cosmos_status_fallback "could not record status $1"
+}
+
+cosmos_run_reporting_tool() {
+  # Run a hook-tool mode that records its own status, then verify that it did:
+  # the tool stores COSMOS_HOOK_RUN_ID with its entry, so a crash is never silent.
+  COSMOS_HOOK_RUN_ID="$COSMOS_HOOK-$$-$(date -u +%Y%m%dT%H%M%S)"
+  export COSMOS_HOOK_RUN_ID
+  cosmos_hook_tool "$@"
+  cosmos_rc=$?
+  if ! grep -q "$COSMOS_HOOK_RUN_ID" "$COSMOS_STATUS_FILE" 2>/dev/null; then
+    cosmos_status_fallback "hook tool exited $cosmos_rc without recording an outcome"
+    [ "$cosmos_rc" -ne 0 ] || cosmos_rc=1
+  fi
+  return $cosmos_rc
+}
+'''
+
 _GITHOOK_TEMPLATES: dict[str, str] = {
+    "pre-commit": (
+        "#!/usr/bin/env sh\n"
+        "# cosmos-managed: run continuous hygiene & certification checks before commit.\n"
+        "COSMOS_HOOK=pre-commit\n"
+        + _GITHOOK_PREAMBLE
+        + r'''
+[ -n "$PROJECT_ROOT" ] || exit 0
+if ! cosmos_resolve_python; then
+  cosmos_status_fallback "no Python 3 interpreter (set COSMOS_PYTHON); hygiene not run"
+  exit 0
+fi
+if ! cosmos_resolve_tools; then
+  cosmos_status_fallback "Cosmos tools not found (set COSMOS_TOOLS_ROOT); hygiene not run"
+  exit 0
+fi
+if [ -f "$PROJECT_ROOT/governance/obligations/sources.json" ]; then
+  if ! (cd "$COSMOS_TOOLS" && cosmos_py tools/cosmos_obligations.py --root "$PROJECT_ROOT" drift) >/dev/null 2>&1; then
+    cosmos_record failed "obligation ledger behind sources; commit blocked"
+    echo "[cosmos] Obligation ledger is behind its sources. Run 'python tools/cosmos_obligations.py --root . sync' then re-commit." >&2
+    exit 1
+  fi
+fi
+if (cd "$COSMOS_TOOLS" && cosmos_py -m tools.cosmos_hygiene --root "$PROJECT_ROOT") >/dev/null 2>&1; then
+  cosmos_record ok
+  exit 0
+fi
+cosmos_record failed "hygiene checks failed; commit blocked"
+echo "[cosmos] Hygiene checks failed prior to commit. Run 'python -m tools.cosmos_hygiene --root .' for details." >&2
+exit 1
+'''
+    ),
+    "pre-push": (
+        "#!/usr/bin/env sh\n"
+        "# cosmos-managed: universal push gate (spec R4) via cosmos_enforce (obligation drift + deep hygiene).\n"
+        "COSMOS_HOOK=pre-push\n"
+        + _GITHOOK_PREAMBLE
+        + r'''
+[ -n "$PROJECT_ROOT" ] || exit 0
+# LC0.4: enforcement must not depend on the gitignored machine manifest —
+# the interpreter/tools resolution below already fails closed for any
+# checkout that cannot actually run this gate.
+if ! cosmos_resolve_python; then
+  echo "[cosmos] pre-push: no Python 3 interpreter (set COSMOS_PYTHON); push blocked (fail-closed)." >&2
+  exit 1
+fi
+if ! cosmos_resolve_tools; then
+  echo "[cosmos] pre-push: Cosmos tools not found (set COSMOS_TOOLS_ROOT); push blocked (fail-closed)." >&2
+  exit 1
+fi
+(cd "$COSMOS_TOOLS" && cosmos_py tools/cosmos_enforce.py push --root "$PROJECT_ROOT")
+exit $?
+'''
+    ),
+    "commit-msg": (
+        "#!/usr/bin/env sh\n"
+        "# cosmos-managed: require a Work-Unit trailer (spec R4.3) via cosmos_enforce.\n"
+        "COSMOS_HOOK=commit-msg\n"
+        "COSMOS_MSG_FILE=\"$1\"\n"
+        + _GITHOOK_PREAMBLE
+        + r'''
+[ -n "$PROJECT_ROOT" ] || exit 0
+# LC0.4: enforcement must not depend on the gitignored machine manifest —
+# the interpreter/tools resolution below already fails closed for any
+# checkout that cannot actually run this gate.
+if ! cosmos_resolve_python; then
+  echo "[cosmos] commit-msg: no Python 3 interpreter (set COSMOS_PYTHON); commit blocked (fail-closed)." >&2
+  exit 1
+fi
+if ! cosmos_resolve_tools; then
+  echo "[cosmos] commit-msg: Cosmos tools not found (set COSMOS_TOOLS_ROOT); commit blocked (fail-closed)." >&2
+  exit 1
+fi
+(cd "$COSMOS_TOOLS" && cosmos_py tools/cosmos_enforce.py commit-msg --root "$PROJECT_ROOT" --message-file "$COSMOS_MSG_FILE")
+exit $?
+'''
+    ),
     "post-commit": (
         "#!/usr/bin/env sh\n"
-        "# cosmos-managed: capture commit events into the runtime sqlite3.\n"
-        "set -e\n"
-        "PROJECT_ROOT=\"$(git rev-parse --show-toplevel)\"\n"
-        "exec py -3.12 \"C:/Users/Harvey/Cosmos/tools/cosmos_capture_hook.py\" \\\n"
-        "  --repo \"$PROJECT_ROOT\" \"$@\"\n"
+        "# cosmos-managed: capture the commit into .cosmos/graph.json and record the real outcome.\n"
+        "COSMOS_HOOK=post-commit\n"
+        + _GITHOOK_PREAMBLE
+        + r'''
+[ -n "$PROJECT_ROOT" ] || exit 0
+# LC1.18 / EXECUTION-PROTOCOL §19: the capability register refreshes on every
+# commit, and eligible completions advance off new check receipts. Deliberately
+# BEFORE the manifest guard — both are repository-state concerns and must not
+# depend on a per-machine cosmos.environment.json. Bounded (the probe refresh
+# is spawned detached, so probes never block a commit; advancement is
+# watermark-bounded to never-attempted receipts) and strictly non-fatal: this
+# hook's exit status is unchanged whatever happens below.
+if cosmos_resolve_python && cosmos_resolve_tools; then
+  cosmos_py "$COSMOS_TOOLS/tools/cosmos_capability_health.py" --root "$PROJECT_ROOT" \
+    --refresh-async --trigger post-commit >/dev/null 2>&1 || true
+  cosmos_py "$COSMOS_TOOLS/tools/cosmos_capability_health.py" --root "$PROJECT_ROOT" \
+    --advance-eligible --trigger post-commit >/dev/null 2>&1 || true
+fi
+[ -f "$COSMOS_MANIFEST" ] || exit 0
+if ! cosmos_resolve_python; then
+  cosmos_status_fallback "no Python 3 interpreter (set COSMOS_PYTHON); commit not captured"
+  exit 0
+fi
+if ! cosmos_resolve_tools; then
+  cosmos_status_fallback "Cosmos tools not found (set COSMOS_TOOLS_ROOT); commit not captured"
+  exit 0
+fi
+if ! cosmos_run_reporting_tool --hook "$COSMOS_HOOK"; then
+  echo "[cosmos] commit capture did not complete; see .cosmos/hook-status.json" >&2
+fi
+exit 0
+'''
     ),
     "post-checkout": (
         "#!/usr/bin/env sh\n"
-        "# cosmos-managed: auto-refresh Cosmos live-read after checkout.\n"
-        "set -e\n"
-        "COSMOS_PROJECT=\"$(git rev-parse --show-toplevel)\"\n"
-        "COSMOS_MANIFEST=\"$COSMOS_PROJECT/cosmos.environment.json\"\n"
-        "COSMOS_DB=\"$COSMOS_PROJECT/.cosmos/runtime.sqlite3\"\n"
-        "COSMOS_STATUS_DIR=\"$COSMOS_PROJECT/.cosmos\"\n"
-        "COSMOS_ROOT=\"C:/Users/Harvey/Cosmos\"\n"
-        "if [ ! -f \"$COSMOS_MANIFEST\" ]; then\n"
-        "  exit 0\n"
-        "fi\n"
-        "mkdir -p \"$COSMOS_STATUS_DIR\" >/dev/null 2>&1 || true\n"
-        "if command -v cosmos15 >/dev/null 2>&1; then\n"
-        "  COSMOS15=cosmos15\n"
-        "  COSMOS15_CD=\"\"\n"
-        "else\n"
-        "  PY=$(command -v py || command -v python || command -v python3)\n"
-        "  if [ -n \"$PY\" ] && [ -f \"$COSMOS_ROOT/tools/cosmos15_operator.py\" ]; then\n"
-        "    COSMOS15=\"$PY -3.12 -m tools.cosmos15_operator\"\n"
-        "    COSMOS15_CD=\"cd \\\"$COSMOS_ROOT\\\" && export PYTHONPATH=\\\"$COSMOS_ROOT\\\"\"\n"
-        "  else\n"
-        "    printf '%s' '{\"hook\":\"cosmos\",\"status\":\"broken\",\"reason\":\"no cosmos15 launcher and no Cosmos install\"}' > \"$COSMOS_STATUS_DIR/hook-status.json\" 2>/dev/null || true\n"
-        "    exit 0\n"
-        "  fi\n"
-        "fi\n"
-        "if sh -c \"$COSMOS15_CD && $COSMOS15 live-read \\\"$COSMOS_MANIFEST\\\" --db \\\"$COSMOS_DB\\\" >/dev/null 2>&1\"; then\n"
-        "  printf '%s' \"{\\\"hook\\\":\\\"cosmos\\\",\\\"status\\\":\\\"ok\\\",\\\"at\\\":\\\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\\\"}\" > \"$COSMOS_STATUS_DIR/hook-status.json\" 2>/dev/null || true\n"
-        "else\n"
-        "  printf '%s' '{\"hook\":\"cosmos\",\"status\":\"failed\"}' > \"$COSMOS_STATUS_DIR/hook-status.json\" 2>/dev/null || true\n"
-        "fi\n"
+        "# cosmos-managed: auto-refresh Cosmos live-read after checkout and record the real outcome.\n"
+        "COSMOS_HOOK=post-checkout\n"
+        + _GITHOOK_PREAMBLE
+        + r'''
+[ -n "$PROJECT_ROOT" ] || exit 0
+[ -f "$COSMOS_MANIFEST" ] || exit 0
+if ! cosmos_resolve_python; then
+  cosmos_status_fallback "no Python 3 interpreter (set COSMOS_PYTHON); live-read not run"
+  exit 0
+fi
+if ! cosmos_resolve_tools; then
+  cosmos_status_fallback "Cosmos tools not found (set COSMOS_TOOLS_ROOT); live-read not run"
+  exit 0
+fi
+if ! cosmos_run_reporting_tool --live-read "$COSMOS_HOOK" >/dev/null 2>&1; then
+  echo "[cosmos] live-read did not complete; see .cosmos/hook-status.json" >&2
+fi
+exit 0
+'''
     ),
     "post-merge": (
         "#!/usr/bin/env sh\n"
-        "# cosmos-managed: auto-refresh Cosmos live-read after merge.\n"
-        "set -e\n"
-        "COSMOS_PROJECT=\"$(git rev-parse --show-toplevel)\"\n"
-        "COSMOS_MANIFEST=\"$COSMOS_PROJECT/cosmos.environment.json\"\n"
-        "COSMOS_DB=\"$COSMOS_PROJECT/.cosmos/runtime.sqlite3\"\n"
-        "COSMOS_STATUS_DIR=\"$COSMOS_PROJECT/.cosmos\"\n"
-        "COSMOS_ROOT=\"C:/Users/Harvey/Cosmos\"\n"
-        "if [ ! -f \"$COSMOS_MANIFEST\" ]; then\n"
-        "  exit 0\n"
-        "fi\n"
-        "mkdir -p \"$COSMOS_STATUS_DIR\" >/dev/null 2>&1 || true\n"
-        "if command -v cosmos15 >/dev/null 2>&1; then\n"
-        "  COSMOS15=cosmos15\n"
-        "  COSMOS15_CD=\"\"\n"
-        "else\n"
-        "  PY=$(command -v py || command -v python || command -v python3)\n"
-        "  if [ -n \"$PY\" ] && [ -f \"$COSMOS_ROOT/tools/cosmos15_operator.py\" ]; then\n"
-        "    COSMOS15=\"$PY -3.12 -m tools.cosmos15_operator\"\n"
-        "    COSMOS15_CD=\"cd \\\"$COSMOS_ROOT\\\" && export PYTHONPATH=\\\"$COSMOS_ROOT\\\"\"\n"
-        "  else\n"
-        "    printf '%s' '{\"hook\":\"cosmos\",\"status\":\"broken\",\"reason\":\"no cosmos15 launcher and no Cosmos install\"}' > \"$COSMOS_STATUS_DIR/hook-status.json\" 2>/dev/null || true\n"
-        "    exit 0\n"
-        "  fi\n"
-        "fi\n"
-        "if sh -c \"$COSMOS15_CD && $COSMOS15 live-read \\\"$COSMOS_MANIFEST\\\" --db \\\"$COSMOS_DB\\\" >/dev/null 2>&1\"; then\n"
-        "  printf '%s' \"{\\\"hook\\\":\\\"cosmos\\\",\\\"status\\\":\\\"ok\\\",\\\"at\\\":\\\"$(date -u +%Y-%m-%dT%H:%M:%SZ)\\\"}\" > \"$COSMOS_STATUS_DIR/hook-status.json\" 2>/dev/null || true\n"
-        "else\n"
-        "  printf '%s' '{\"hook\":\"cosmos\",\"status\":\"failed\"}' > \"$COSMOS_STATUS_DIR/hook-status.json\" 2>/dev/null || true\n"
-        "fi\n"
+        "# cosmos-managed: auto-refresh Cosmos live-read after merge and record the real outcome.\n"
+        "COSMOS_HOOK=post-merge\n"
+        + _GITHOOK_PREAMBLE
+        + r'''
+[ -n "$PROJECT_ROOT" ] || exit 0
+[ -f "$COSMOS_MANIFEST" ] || exit 0
+if ! cosmos_resolve_python; then
+  cosmos_status_fallback "no Python 3 interpreter (set COSMOS_PYTHON); live-read not run"
+  exit 0
+fi
+if ! cosmos_resolve_tools; then
+  cosmos_status_fallback "Cosmos tools not found (set COSMOS_TOOLS_ROOT); live-read not run"
+  exit 0
+fi
+if ! cosmos_run_reporting_tool --live-read "$COSMOS_HOOK" >/dev/null 2>&1; then
+  echo "[cosmos] live-read did not complete; see .cosmos/hook-status.json" >&2
+fi
+exit 0
+'''
     ),
 }
 
 
 def _install_githooks(githooks_dir: Path) -> list[str]:
-    """Write the three cosmos-managed githooks shims to <root>/.githooks/.
+    """Write the cosmos-managed githooks shims to <root>/.githooks/ and configure core.hooksPath.
 
     Idempotent: overwrites existing files. Returns the list of absolute paths
     written. The hook bodies are parameterised on the project root at
@@ -155,7 +340,11 @@ def _install_githooks(githooks_dir: Path) -> list[str]:
     written: list[str] = []
     for name, body in _GITHOOK_TEMPLATES.items():
         path = githooks_dir / name
-        path.write_text(body, encoding="utf-8")
+        # newline="" defeats Windows text-mode CRLF translation: the tracked
+        # .githooks/* files are declared `text eol=lf` in .gitattributes, and
+        # a CRLF install made every SessionStart on a fresh worktree report
+        # all 6 hooks as modified (LC1.33 LP3 finding, Class B).
+        path.write_text(body, encoding="utf-8", newline="")
         # Make executable on POSIX. On Windows, Git Bash reads the file
         # regardless of mode; chmod may fail and that's fine.
         try:
@@ -163,7 +352,44 @@ def _install_githooks(githooks_dir: Path) -> list[str]:
         except OSError:
             pass
         written.append(str(path))
+
+    # Configure git core.hooksPath so git invokes hooks from .githooks/
+    try:
+        subprocess.run(
+            ["git", "-C", str(githooks_dir.parent), "config", "core.hooksPath", str(githooks_dir.name)],
+            capture_output=True,
+            check=False,
+            timeout=GIT_TIMEOUT,
+        )
+    except subprocess.TimeoutExpired:
+        # W1.02: loud failure — a wedged git must not masquerade as a
+        # successful hooksPath configuration.
+        raise
+    except Exception:
+        pass
+
     return written
+
+
+def install_githooks(project_root: Path | str) -> dict[str, Any]:
+    """Idempotently install the cosmos-managed githooks and configure core.hooksPath.
+
+    Minimal, silent-by-default counterpart to `start`: no bootstrap, no
+    live-read. Safe to call on every session start (e.g. from a SessionStart
+    hook) so the git-level enforcement floor (commit-msg trailer, pre-commit/
+    pre-push checks) is active on any machine the moment a session begins,
+    rather than depending on someone remembering to run `cosmos15 start`.
+    """
+    root = _project_root(project_root)
+    githooks_dir = root / ".githooks"
+    already_configured = _git(root, "config", "--get", "core.hooksPath", check=False) == githooks_dir.name
+    written = _install_githooks(githooks_dir)
+    return {
+        "project_root": str(root),
+        "githooks_dir": str(githooks_dir),
+        "hooks_written": sorted(Path(p).name for p in written),
+        "hooks_path_was_already_configured": already_configured,
+    }
 
 
 def _cmd_start(project_root: Path | str, observatory_port: int) -> int:
@@ -201,6 +427,11 @@ def _cmd_start(project_root: Path | str, observatory_port: int) -> int:
     return 0
 
 
+def _head_or_unborn(root: Path) -> str:
+    """The commit HEAD points at, or "unborn" in a repository with no commit yet (rev-parse HEAD fails there)."""
+    return _git(root, "rev-parse", "--verify", "-q", "HEAD", check=False).strip() or "unborn"
+
+
 def _default_read_path(root: Path) -> str:
     if (root / "README.md").is_file():
         return "README.md"
@@ -211,7 +442,13 @@ def _default_read_path(root: Path) -> str:
         and (root / line).is_file()
     ]
     if not tracked:
-        raise ValueError("project has no tracked file available for the first read-only case")
+        # A brand-new repository (git init, no commit, no README) has no file to read yet. Cosmos keeps its own
+        # placeholder under .cosmos/ (git-ignored), so attaching never fails on the first case.
+        placeholder = root / ".cosmos" / "first-read.txt"
+        if not placeholder.is_file():
+            placeholder.parent.mkdir(parents=True, exist_ok=True)
+            placeholder.write_text("Cosmos placeholder: this project has no committed file yet.\n", encoding="utf-8")
+        return ".cosmos/first-read.txt"
     return tracked[0]
 
 
@@ -256,7 +493,7 @@ def bootstrap_developer_project(
         )
 
     remote = _git(root, "config", "--get", "remote.origin.url", check=False)
-    head = _git(root, "rev-parse", "HEAD")
+    head = _head_or_unborn(root)
     identity = remote or str(root)
     source = {"system": "git", "uri": remote or root.as_uri()}
     timestamp = _now()
@@ -593,6 +830,7 @@ def live_read_inspection(
         adapters=adapters,
         verification_hook=ProofHarness._verification_hook(case, intake.episode_id),
         completion_verifier=ProofHarness._completion_verifier(case),
+        controller=services.controller(),
     )
     summary = engine.run(
         episode_id=intake.episode_id,
@@ -670,6 +908,12 @@ def main() -> int:
         help="how recent .cosmos/hook-status.json must be to count as fresh (default: 3600)",
     )
 
+    githooks = sub.add_parser(
+        "install-githooks",
+        help="idempotently install the cosmos-managed githooks and configure core.hooksPath (no bootstrap, no live-read)",
+    )
+    githooks.add_argument("project_root", nargs="?", type=Path, default=Path("."))
+
     start = sub.add_parser(
         "start",
         help="one-liner: bootstrap (idempotent) + install cosmos githooks + live-read; prints the Observatory URL",
@@ -719,6 +963,8 @@ def main() -> int:
         print()
         print(json.dumps(result, indent=2, sort_keys=True))
         return 0 if result["all_passed"] else 1
+    elif args.command == "install-githooks":
+        result = install_githooks(args.project_root)
     elif args.command == "start":
         # `start` owns its own stdout format: human progress + Observatory URL.
         return _cmd_start(args.project_root, args.observatory_port)

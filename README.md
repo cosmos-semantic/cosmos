@@ -7,6 +7,8 @@
 **A Semantic Operating Environment for Interchangeable Intelligence.**
 
 > *"Use whatever agent or model you want. Cosmos gives it a World."*
+>
+> *Install once, works everywhere: no feature needs per-project setup.*
 
 Cosmos is not another coding agent. It is the sovereign semantic operating environment that hosts durable **Worlds** that capable models can enter, understand, act inside, improve, and leave behind for another model.
 
@@ -28,11 +30,24 @@ curl -fsSL https://raw.githubusercontent.com/cosmos-semantic/cosmos/main/install
 irm https://raw.githubusercontent.com/cosmos-semantic/cosmos/main/install.ps1 | iex
 ```
 
-### Option B: PyPI / pip
+The installer installs from the `main` branch of this repository and only reports success after the installed `cosmos` command has run. If it prints an error, nothing was installed. Set `COSMOS_PYTHON` to choose a specific interpreter (for example `C:\Python312\python.exe`).
+
+### Option B: From PyPI (Developer Preview)
 
 ```bash
-pip install cosmos-platform
+pip install --pre cosmos-platform
 ```
+
+`1.6.0.dev1` is a Developer Preview pre-release; use `--pre` so pip selects it.
+
+### Option C: From a clone
+
+```bash
+git clone https://github.com/cosmos-semantic/cosmos.git
+cd Cosmos
+```
+
+Then run `sh install.sh` (macOS / Linux) or `.\install.ps1` (Windows PowerShell) from inside the clone. This installs your checkout in editable mode.
 
 ### Attach to Any Project
 ```bash

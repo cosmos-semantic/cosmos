@@ -1,18 +1,13 @@
 name: Context Binding Validation
 
 on:
-  push:
-    paths:
-      - "fixtures/**/binding-cases.json"
-      - "fixtures/**/graph.json"
-      - "tools/reference_context_binder.py"
-      - "spec/context-binding/**"
   pull_request:
     paths:
       - "fixtures/**/binding-cases.json"
       - "fixtures/**/graph.json"
       - "tools/reference_context_binder.py"
       - "spec/context-binding/**"
+  workflow_dispatch:
 
 jobs:
   validate:

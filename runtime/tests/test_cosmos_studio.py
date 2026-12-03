@@ -45,7 +45,7 @@ class TestCosmosStudio(unittest.TestCase):
 
     def test_studio_index_serves(self):
         url = "http://127.0.0.1:8768/"
-        with urllib.request.urlopen(url) as res:
+        with urllib.request.urlopen(url, timeout=30) as res:
             self.assertEqual(res.status, 200)
             html = res.read().decode("utf-8")
             # The shipped shell is the conversational canvas that embeds the
@@ -62,7 +62,7 @@ class TestCosmosStudio(unittest.TestCase):
 
     def test_api_modalities_endpoint(self):
         url = "http://127.0.0.1:8768/api/modalities"
-        with urllib.request.urlopen(url) as res:
+        with urllib.request.urlopen(url, timeout=30) as res:
             self.assertEqual(res.status, 200)
             data = json.loads(res.read().decode("utf-8"))
             self.assertIn("profiles", data)
@@ -78,7 +78,7 @@ class TestCosmosStudio(unittest.TestCase):
         # this machine happens to be running a workbench session.
         with mock.patch.object(cosmos_studio_app, "_CACHED_DSH_URL", (0.0, "http://127.0.0.1:3080/")), \
                 mock.patch.dict(os.environ, {"GEMINI_CONVERSATION_ID": ""}):
-            with urllib.request.urlopen(url) as res:
+            with urllib.request.urlopen(url, timeout=30) as res:
                 data = json.loads(res.read().decode("utf-8"))
         self.assertIn("dsh_url", data)
         # The bridge must hand out a base URL, never a session token.
@@ -101,7 +101,7 @@ class TestCosmosStudio(unittest.TestCase):
                 headers={"Content-Type": "application/json"},
                 method="POST",
             )
-            with urllib.request.urlopen(req) as res:
+            with urllib.request.urlopen(req, timeout=30) as res:
                 self.assertEqual(res.status, 200)
                 data = json.loads(res.read().decode("utf-8"))
                 self.assertEqual(data["status"], "ok")
@@ -124,7 +124,7 @@ class TestCosmosStudio(unittest.TestCase):
         )
         with mock.patch.dict(os.environ, no_keys):
             with self.assertRaises(urllib.error.HTTPError) as ctx:
-                urllib.request.urlopen(req)
+                urllib.request.urlopen(req, timeout=30)
         self.assertEqual(ctx.exception.status, 400)
 
     def test_api_workspace_patch(self):
@@ -137,7 +137,7 @@ class TestCosmosStudio(unittest.TestCase):
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req_blocked) as res:
+            with urllib.request.urlopen(req_blocked, timeout=30) as res:
                 self.fail("Should have raised 403 for frozen path")
         except urllib.error.HTTPError as e:
             self.assertEqual(e.status, 403)
@@ -169,7 +169,7 @@ class TestCosmosStudio(unittest.TestCase):
             method="POST",
         )
         try:
-            urllib.request.urlopen(req_denied)
+            urllib.request.urlopen(req_denied, timeout=30)
             self.fail("Should have raised 403 without an approved effect")
         except urllib.error.HTTPError as e:
             self.assertEqual(e.status, 403)
@@ -184,7 +184,7 @@ class TestCosmosStudio(unittest.TestCase):
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(submit_req) as res:
+        with urllib.request.urlopen(submit_req, timeout=30) as res:
             effect_id = json.loads(res.read().decode("utf-8"))["effect_id"]
         approve_req = urllib.request.Request(
             "http://127.0.0.1:8768/api/cosmos/effect/approve",
@@ -192,7 +192,7 @@ class TestCosmosStudio(unittest.TestCase):
             headers=admin_headers,
             method="POST",
         )
-        with urllib.request.urlopen(approve_req):
+        with urllib.request.urlopen(approve_req, timeout=30):
             pass
 
         req = urllib.request.Request(
@@ -201,7 +201,7 @@ class TestCosmosStudio(unittest.TestCase):
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req) as res:
+        with urllib.request.urlopen(req, timeout=30) as res:
             self.assertEqual(res.status, 200)
             data = json.loads(res.read().decode("utf-8"))
             self.assertEqual(data["exit_code"], 0)
@@ -231,7 +231,7 @@ class TestCosmosStudio(unittest.TestCase):
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(submit_req) as res:
+        with urllib.request.urlopen(submit_req, timeout=30) as res:
             effect_id = json.loads(res.read().decode("utf-8"))["effect_id"]
         approve_req = urllib.request.Request(
             "http://127.0.0.1:8768/api/cosmos/effect/approve",
@@ -239,7 +239,7 @@ class TestCosmosStudio(unittest.TestCase):
             headers=admin_headers,
             method="POST",
         )
-        with urllib.request.urlopen(approve_req):
+        with urllib.request.urlopen(approve_req, timeout=30):
             pass
         req = urllib.request.Request(
             url,
@@ -249,7 +249,7 @@ class TestCosmosStudio(unittest.TestCase):
             method="POST",
         )
         try:
-            urllib.request.urlopen(req)
+            urllib.request.urlopen(req, timeout=30)
             self.fail("Should have raised 403 for scope mismatch")
         except urllib.error.HTTPError as e:
             self.assertEqual(e.status, 403)
@@ -267,7 +267,7 @@ class TestCosmosStudio(unittest.TestCase):
             method="POST",
         )
         try:
-            urllib.request.urlopen(req)
+            urllib.request.urlopen(req, timeout=30)
             self.fail("Should have raised 403 without an approved effect")
         except urllib.error.HTTPError as e:
             self.assertEqual(e.status, 403)
@@ -287,7 +287,7 @@ class TestCosmosStudio(unittest.TestCase):
         ]
         for ov in overlays:
             url = f"http://127.0.0.1:8768/{ov}"
-            with urllib.request.urlopen(url) as res:
+            with urllib.request.urlopen(url, timeout=30) as res:
                 self.assertEqual(res.status, 200, f"Failed to serve {ov}")
                 content = res.read().decode("utf-8")
                 self.assertGreater(len(content), 50)
@@ -297,7 +297,7 @@ class TestCosmosStudio(unittest.TestCase):
     def test_api_cosmos_world_identity(self):
         """P6.02: World identity endpoint returns a stable graph hash."""
         url = "http://127.0.0.1:8768/api/cosmos/world-identity"
-        with urllib.request.urlopen(url) as res:
+        with urllib.request.urlopen(url, timeout=30) as res:
             self.assertEqual(res.status, 200)
             data = json.loads(res.read().decode("utf-8"))
         self.assertIn("world_hash", data)
@@ -315,7 +315,7 @@ class TestCosmosStudio(unittest.TestCase):
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req) as res:
+        with urllib.request.urlopen(req, timeout=30) as res:
             self.assertEqual(res.status, 200)
             data = json.loads(res.read().decode("utf-8"))
         self.assertEqual(data["status"], "ok")
@@ -328,7 +328,7 @@ class TestCosmosStudio(unittest.TestCase):
         """P6.02 Verification Gate: Studio shell has basic accessibility
         landmarks (lang, title, viewport, no embedded tokens)."""
         url = "http://127.0.0.1:8768/"
-        with urllib.request.urlopen(url) as res:
+        with urllib.request.urlopen(url, timeout=30) as res:
             html = res.read().decode("utf-8")
         self.assertIn('lang="en"', html)
         self.assertIn("<title>", html)
@@ -339,7 +339,7 @@ class TestCosmosStudio(unittest.TestCase):
         """P6.02 Verification Gate: IDE surface has basic accessibility
         landmarks (lang, title, viewport, semantic header)."""
         url = "http://127.0.0.1:8768/ide.html"
-        with urllib.request.urlopen(url) as res:
+        with urllib.request.urlopen(url, timeout=30) as res:
             html = res.read().decode("utf-8")
         self.assertIn('lang="en"', html)
         self.assertIn("<title>", html)
@@ -355,21 +355,21 @@ class TestCosmosStudio(unittest.TestCase):
         base = "http://127.0.0.1:8768"
 
         # 1. Index serves
-        with urllib.request.urlopen(f"{base}/") as res:
+        with urllib.request.urlopen(f"{base}/", timeout=30) as res:
             self.assertEqual(res.status, 200)
 
         # 2. Cosmos info
-        with urllib.request.urlopen(f"{base}/api/cosmos/info") as res:
+        with urllib.request.urlopen(f"{base}/api/cosmos/info", timeout=30) as res:
             info = json.loads(res.read().decode("utf-8"))
         self.assertIn("dsh_url", info)
 
         # 3. Modalities available
-        with urllib.request.urlopen(f"{base}/api/modalities") as res:
+        with urllib.request.urlopen(f"{base}/api/modalities", timeout=30) as res:
             mods = json.loads(res.read().decode("utf-8"))
         self.assertIn("profiles", mods)
 
         # 4. Identity before swap
-        with urllib.request.urlopen(f"{base}/api/cosmos/world-identity") as res:
+        with urllib.request.urlopen(f"{base}/api/cosmos/world-identity", timeout=30) as res:
             identity_before = json.loads(res.read().decode("utf-8"))
         hash_before = identity_before["world_hash"]
 
@@ -380,12 +380,12 @@ class TestCosmosStudio(unittest.TestCase):
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req) as res:
+        with urllib.request.urlopen(req, timeout=30) as res:
             swap_result = json.loads(res.read().decode("utf-8"))
         self.assertTrue(swap_result["world_identity_preserved"])
 
         # 6. Identity after swap — must be identical
-        with urllib.request.urlopen(f"{base}/api/cosmos/world-identity") as res:
+        with urllib.request.urlopen(f"{base}/api/cosmos/world-identity", timeout=30) as res:
             identity_after = json.loads(res.read().decode("utf-8"))
         self.assertEqual(hash_before, identity_after["world_hash"])
         self.assertEqual(identity_after["active_model"], "claude-3-7-sonnet")
@@ -397,7 +397,7 @@ class TestCosmosStudio(unittest.TestCase):
         """P6.03 Verification Gate: selection endpoint returns models with
         status, capabilities, privacy, cost, latency, constraints, and route."""
         url = "http://127.0.0.1:8768/api/cosmos/selection"
-        with urllib.request.urlopen(url) as res:
+        with urllib.request.urlopen(url, timeout=30) as res:
             self.assertEqual(res.status, 200)
             data = json.loads(res.read().decode("utf-8"))
         self.assertIn("models", data)
@@ -439,7 +439,7 @@ class TestCosmosStudio(unittest.TestCase):
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req) as res:
+            with urllib.request.urlopen(req, timeout=30) as res:
                 # Should not reach here — guard must block
                 data = json.loads(res.read().decode("utf-8"))
                 self.fail("Expected 400 from modality guard, got 200")
@@ -478,7 +478,7 @@ class TestCosmosStudio(unittest.TestCase):
         carries an explicit 'route' field so the UI can display the
         route choice alongside the model."""
         url = "http://127.0.0.1:8768/api/cosmos/selection"
-        with urllib.request.urlopen(url) as res:
+        with urllib.request.urlopen(url, timeout=30) as res:
             data = json.loads(res.read().decode("utf-8"))
         for model_id, m in data["models"].items():
             self.assertTrue(m["route"], f"{model_id} has empty route")
@@ -495,11 +495,11 @@ class TestCosmosStudio(unittest.TestCase):
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req) as res:
+        with urllib.request.urlopen(req, timeout=30) as res:
             self.assertEqual(res.status, 200)
 
         # Selection should now report gemini as active
-        with urllib.request.urlopen(f"{base}/api/cosmos/selection") as res:
+        with urllib.request.urlopen(f"{base}/api/cosmos/selection", timeout=30) as res:
             data = json.loads(res.read().decode("utf-8"))
         self.assertEqual(data["active_model"], "gemini-2-5-flash")
 
@@ -537,13 +537,13 @@ class TestCosmosApprovalRecoveryUX(unittest.TestCase):
             method="POST",
         )
         try:
-            with urllib.request.urlopen(req) as res:
+            with urllib.request.urlopen(req, timeout=30) as res:
                 return res.status, json.loads(res.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             return e.code, json.loads(e.read().decode("utf-8"))
 
     def _get(self, path: str) -> dict:
-        with urllib.request.urlopen(f"http://127.0.0.1:{self._port}{path}") as res:
+        with urllib.request.urlopen(f"http://127.0.0.1:{self._port}{path}", timeout=30) as res:
             return json.loads(res.read().decode("utf-8"))
 
     def _get_raw(self, path: str,
@@ -551,19 +551,32 @@ class TestCosmosApprovalRecoveryUX(unittest.TestCase):
         req = urllib.request.Request(
             f"http://127.0.0.1:{self._port}{path}", headers=headers or {})
         try:
-            with urllib.request.urlopen(req) as res:
+            with urllib.request.urlopen(req, timeout=30) as res:
                 return res.status, json.loads(res.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             return e.code, json.loads(e.read().decode("utf-8"))
 
     @classmethod
     def setUpClass(cls) -> None:
+        # W1a.05: setUp/tearDown call _reset_approval_state(), which unlinks
+        # the durable effect log. Without this override that is
+        # <repo>/.cosmos/studio/effect-log.jsonl, i.e. the operator's World.
+        cls._effect_log_dir = tempfile.TemporaryDirectory(prefix="studio-approval-ux-")
+        cls.addClassCleanup(cls._effect_log_dir.cleanup)
+        env_patch = mock.patch.dict(os.environ, {
+            "COSMOS_STUDIO_EFFECT_LOG": os.path.join(cls._effect_log_dir.name, "effect-log.jsonl"),
+        })
+        env_patch.start()
+        cls.addClassCleanup(env_patch.stop)
+        cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
         cls._server = run_studio_server(port=8774)
         cls._port = 8774
 
     @classmethod
     def tearDownClass(cls) -> None:
         cls._server.shutdown()
+        cls._server.server_close()
+        cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
 
     def test_submit_creates_pending_effect(self) -> None:
         """Submitting an effect creates a pending entry with locked scope."""
@@ -940,4 +953,150 @@ class TestCosmosApprovalRecoveryUX(unittest.TestCase):
             self.assertEqual(status, 401)
         finally:
             cosmos_studio_app._IDENTITY_SECRET_CACHE = old_secret
+
+    # -- Package E2 / PV-B4: Gateway runtime proxy & token barrier routing ---
+
+    def test_runtime_proxy_token_barrier_missing_fails_closed(self) -> None:
+        """Calling runtime proxy without identity token fails closed with 401."""
+        status, resp = self._post("/api/gateway/proxy", {
+            "model": "gpt-4o-mini",
+            "prompt": "Hello",
+        }, no_auth=True)
+        self.assertEqual(status, 401)
+        self.assertEqual(resp.get("violation"), "VIOLATION_IDENTITY_REQUIRED")
+
+    def test_runtime_proxy_token_barrier_tampered_fails_closed(self) -> None:
+        """Calling runtime proxy with tampered token fails closed with 401."""
+        token = cosmos_studio_app.mint_identity_token("operator")
+        payload_b64, sig = token.split(".", 1)
+        forged = payload_b64 + "." + ("0" * len(sig))
+        status, resp = self._post("/api/gateway/proxy", {
+            "model": "gpt-4o-mini",
+            "prompt": "Hello",
+        }, headers={"X-Cosmos-Identity": forged}, no_auth=True)
+        self.assertEqual(status, 401)
+        self.assertEqual(resp.get("violation"), "VIOLATION_IDENTITY_TOKEN_INVALID")
+
+    def test_token_barrier_rejection_is_always_delivered(self) -> None:
+        """The 401 must actually reach the client, never vanish into a reset.
+
+        Regression guard for the rejection-delivery blind spot: ``do_POST``
+        used to answer before draining the request body, so the OS reset the
+        connection on close (Windows WSAECONNABORTED / 10053) while the client
+        was still waiting for the status line -- measured 71/300 aborted
+        loopback requests, i.e. the fail-closed rejection itself was lost ~24%
+        of the time, which is what made this class flaky in the check runner.
+
+        50 attempts give >99.99% power to detect a reintroduced early
+        response (0.76^50), and cost well under a second.
+        """
+        losses: list[str] = []
+        for attempt in range(50):
+            token = cosmos_studio_app.mint_identity_token("operator")
+            payload_b64, sig = token.split(".", 1)
+            forged = payload_b64 + "." + ("0" * len(sig))
+            try:
+                status, resp = self._post("/api/gateway/proxy", {
+                    "model": "gpt-4o-mini",
+                    "prompt": "x" * 800,
+                }, headers={"X-Cosmos-Identity": forged}, no_auth=True)
+            except OSError as exc:
+                losses.append(f"attempt {attempt}: connection never delivered the rejection ({exc!r})")
+                continue
+            if status != 401 or resp.get("violation") != "VIOLATION_IDENTITY_TOKEN_INVALID":
+                losses.append(f"attempt {attempt}: {status} {resp!r}")
+        self.assertEqual(losses, [], f"{len(losses)} of 50 rejections were lost: {losses[:3]}")
+
+    def test_runtime_proxy_token_barrier_expired_fails_closed(self) -> None:
+        """Calling runtime proxy with expired token fails closed with 401."""
+        token = cosmos_studio_app.mint_identity_token("operator", ttl_seconds=-10)
+        status, resp = self._post("/api/gateway/proxy", {
+            "model": "gpt-4o-mini",
+            "prompt": "Hello",
+        }, headers={"X-Cosmos-Identity": token}, no_auth=True)
+        self.assertEqual(status, 401)
+        self.assertEqual(resp.get("violation"), "VIOLATION_IDENTITY_TOKEN_INVALID")
+
+    def test_runtime_proxy_role_viewer_denied(self) -> None:
+        """Viewer role lacks chat.dispatch and is denied 403."""
+        token = cosmos_studio_app.mint_identity_token("viewer")
+        status, resp = self._post("/api/gateway/proxy", {
+            "model": "gpt-4o-mini",
+            "prompt": "Hello",
+        }, headers={"X-Cosmos-Identity": token}, no_auth=True)
+        self.assertEqual(status, 403)
+        self.assertEqual(resp.get("violation"), "VIOLATION_PERMISSION_DENIED")
+
+    def test_runtime_proxy_authenticated_operator_succeeds_and_attributes(self) -> None:
+        """Authenticated operator routes through proxy and attributes in effect log."""
+        token = cosmos_studio_app.mint_identity_token("operator")
+        stubbed = (200, {"status": "ok", "content": "hello operator", "model": "gpt-4o-mini"})
+        with mock.patch.object(cosmos_studio_app, "dispatch_llm", lambda payload: stubbed):
+            status, resp = self._post("/api/gateway/proxy", {
+                "model": "gpt-4o-mini",
+                "prompt": "Hello proxy",
+                "task_ref": "cosmos:task:proxy-test",
+                "binding_ref": "bind:123",
+            }, headers={"X-Cosmos-Identity": token}, no_auth=True)
+
+        self.assertEqual(status, 200)
+        self.assertEqual(resp.get("status"), "ok")
+        self.assertEqual(resp.get("routing", {}).get("mode"), "runtime_proxy")
+        self.assertEqual(resp.get("routing", {}).get("token_barrier"), "verified")
+
+        events = [e for e in cosmos_studio_app.list_effect_log()
+                  if e.get("action") == "chat.dispatch"]
+        self.assertTrue(events)
+        last = events[-1]
+        self.assertEqual(last.get("scope", {}).get("proxy"), True)
+        self.assertEqual(last.get("scope", {}).get("token_barrier"), "verified")
+        self.assertEqual(last.get("scope", {}).get("resumption"), "bound_resume")
+        self.assertEqual(last.get("scope", {}).get("task_ref"), "cosmos:task:proxy-test")
+
+    def test_chat_dispatch_enforce_proxy_blocks_direct_access(self) -> None:
+        """When enforce_runtime_proxy is True, direct /api/chat/dispatch fails closed with 403."""
+        old_val = cosmos_studio_app._GATEWAY_CONFIG.get("enforce_runtime_proxy", False)
+        cosmos_studio_app._GATEWAY_CONFIG["enforce_runtime_proxy"] = True
+        try:
+            status, resp = self._post("/api/chat/dispatch", {
+                "model": "gpt-4o-mini",
+                "prompt": "Direct dispatch attempt",
+            }, no_auth=True)
+            self.assertEqual(status, 403)
+            self.assertEqual(resp.get("violation"), "VIOLATION_GATEWAY_PROXY_REQUIRED")
+            self.assertEqual(resp.get("target_endpoint"), "/api/gateway/proxy")
+        finally:
+            cosmos_studio_app._GATEWAY_CONFIG["enforce_runtime_proxy"] = old_val
+
+    def test_admin_gateway_config_get_and_update(self) -> None:
+        """Admin can read and update gateway configuration via /api/admin/gateway/config."""
+        # Read with viewer/anonymous
+        status, resp = self._get_raw("/api/admin/gateway/config")
+        self.assertEqual(status, 200)
+        self.assertIn("gateway_config", resp)
+
+        # Update with admin token
+        admin_token = cosmos_studio_app.mint_identity_token("admin")
+        status, resp = self._post("/api/admin/gateway/config", {
+            "key": "timeout_seconds",
+            "value": 45,
+        }, headers={"X-Cosmos-Identity": admin_token}, no_auth=True)
+        self.assertEqual(status, 200)
+        self.assertEqual(cosmos_studio_app._GATEWAY_CONFIG["timeout_seconds"], 45)
+
+        # Update with viewer token fails 403
+        viewer_token = cosmos_studio_app.mint_identity_token("viewer")
+        status, resp = self._post("/api/admin/gateway/config", {
+            "key": "timeout_seconds",
+            "value": 60,
+        }, headers={"X-Cosmos-Identity": viewer_token}, no_auth=True)
+        self.assertEqual(status, 403)
+
+    def test_defensibility_endpoint_returns_computed_metrics(self) -> None:
+        """/api/cosmos/defensibility serves the honest, computed metrics surface."""
+        status, resp = self._get_raw("/api/cosmos/defensibility")
+        self.assertEqual(status, 200)
+        self.assertEqual(resp.get("status"), "ok")
+        self.assertIn("epistemic_moat", resp)
+        self.assertIn("boundary_enforcement", resp)
 

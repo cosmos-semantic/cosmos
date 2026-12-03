@@ -16,9 +16,31 @@ from tools.cosmos_qualification import (
     write_qualification_report,
 )
 
+try:  # unittest discover -s runtime/tests
+    from _world_isolation import isolate_world, replace_defaults
+except ImportError:  # dotted / pytest import
+    from runtime.tests._world_isolation import isolate_world, replace_defaults
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
 
 class CosmosQualificationSuiteTests(unittest.TestCase):
     def setUp(self):
+        # W1a.05: the tracks write pilot/staging/signing reports, remediation
+        # logs, and effect-log events. Run every track against a temporary
+        # project root (with the release manifest the signing track reads)
+        # and redirect the module-default report paths into it.
+        tmp = TemporaryDirectory(prefix="cosmos-qualification-test-")
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        manifest = REPO_ROOT / "releases" / "cosmos-1.5" / "manifest.json"
+        if manifest.is_file():
+            target = self.root / "releases" / "cosmos-1.5" / "manifest.json"
+            target.parent.mkdir(parents=True)
+            target.write_bytes(manifest.read_bytes())
+        isolate_world(self, self.root)
+        # run_qualify_cli() constructs CosmosInternalQualifier() itself.
+        replace_defaults(self, CosmosInternalQualifier.__init__, (self.root,))
         self.qualifier = CosmosInternalQualifier()
 
     def test_run_track_b(self):

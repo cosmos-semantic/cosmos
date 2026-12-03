@@ -18,8 +18,8 @@ Cosmos is a Semantic Operating Environment for Interchangeable Intelligence. Our
 
 ### Quickstart:
 ```bash
-git clone https://github.com/cosmos-platform/cosmos.git
-cd cosmos
+git clone https://github.com/cosmos-semantic/cosmos.git
+cd Cosmos
 
 # Run unit and regression test suite
 python -m unittest discover -s runtime/tests

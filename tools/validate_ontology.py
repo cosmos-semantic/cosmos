@@ -37,12 +37,27 @@ def all_cosmos_refs(value):
 def fail(errors, fixture, message):
     errors.append(f"{fixture}: {message}")
 
-def validate_graph(path):
+def validate_graph(path, *, schema_scope=None):
     """Validate a Cosmos graph.
 
     ``path`` may be either:
       - a ``Path`` / ``str`` pointing at a JSON file containing a list of records, or
       - an in-memory list of records (for unit-style validation without a fixture).
+
+    ``schema_scope``: optional iterable of indices into the record list restricting
+    which records get JSON-Schema structural validation (the expensive
+    ``Draft202012Validator.iter_errors`` pass). Every other check below — duplicate
+    ids, unresolved internal references, edge source/target shape, context_bundle
+    authority — always covers the *full* record set regardless of ``schema_scope``,
+    because those are cheap (pure Python, no jsonschema) and cannot be soundly
+    scoped: a new record can reference, or be referenced by, any existing one.
+    ``schema_scope=None`` (the default) validates every record's schema, i.e.
+    today's behavior; every existing caller that does not pass it is unaffected.
+    A caller only passes a scope when it can prove the excluded records are
+    byte-identical to ones already validated by a prior call (see
+    ``cosmos_developer_world.refresh_project_world`` and
+    ``cosmos_capture_hook._new_validation_errors``), since an unchanged record
+    cannot have newly become schema-invalid.
 
     Returns a list of human-readable error strings (empty == valid). Never raises.
     """
@@ -58,7 +73,9 @@ def validate_graph(path):
         return [f"{label}: graph must be a non-empty JSON array"]
 
     validator = Draft202012Validator(SCHEMA, format_checker=FormatChecker())
-    for i, record in enumerate(data):
+    indices = range(len(data)) if schema_scope is None else schema_scope
+    for i in indices:
+        record = data[i]
         for err in sorted(validator.iter_errors(record), key=lambda e: list(e.path)):
             loc = ".".join(map(str, err.path))
             fail(errors, label, f"record[{i}] schema error at {loc or '<root>'}: {err.message}")

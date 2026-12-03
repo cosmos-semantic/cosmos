@@ -28,6 +28,11 @@ dependencies = [
     "jsonschema>=4.0.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/cosmos-semantic/cosmos"
+Repository = "https://github.com/cosmos-semantic/cosmos"
+Issues = "https://github.com/cosmos-semantic/cosmos/issues"
+
 [project.optional-dependencies]
 desktop = ["pywebview>=4.0.0"]
 all = ["pywebview>=4.0.0", "cryptography>=41.0.0", "watchdog>=3.0.0"]
@@ -52,4 +57,3 @@ tools = [
 runtime = [
     "**/*.json",
 ]
-

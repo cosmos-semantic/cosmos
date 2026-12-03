@@ -133,3 +133,5 @@ Empirical fixtures generated in `fixtures/execution-stack/harnesses/claude-code/
 Task P4.01 is fully certified.
 
 **Current next Task:** `P4.02` — Build the Codex profile (`@cosmos-ai/harness-codex`).
+
+<!-- cosmos:historical: dated 1.6 verification record; its "Current next Task" line is historical and no longer declares current work (Assurance Kernel program W1a.01c, 2026-09-17) -->

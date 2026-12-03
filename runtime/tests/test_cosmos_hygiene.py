@@ -8,11 +8,19 @@ from pathlib import Path
 from tools.cosmos_certification import CertificationLedger
 from tools.cosmos_hygiene import CosmosHygieneRunner, run_hygiene_cli
 
+try:  # unittest discover -s runtime/tests
+    from _world_isolation import isolate_world
+except ImportError:  # dotted / pytest import
+    from runtime.tests._world_isolation import isolate_world
+
 
 class CosmosHygieneTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory(prefix="cosmos-hygiene-test-")
         self.repo_root = Path(self.temp_dir.name)
+        # W1a.05: CertificationLedger() in the CLI path ignores --root and
+        # defaults to <repo>/.cosmos/certifications/ledger.jsonl.
+        isolate_world(self, self.repo_root)
 
         # Setup minimal repo structure
         schemas_dir = self.repo_root / "schemas"
@@ -46,11 +54,16 @@ class CosmosHygieneTests(unittest.TestCase):
         self.assertTrue(res.passed)
         self.assertEqual(res.status, "PASS")
 
+    def test_feedback_reproduction_fixtures_check(self):
+        res = self.runner.check_feedback_reproduction_fixtures()
+        self.assertTrue(res.passed)
+        self.assertEqual(res.status, "CLEAN")
+
     def test_run_hygiene_incremental(self):
         report = self.runner.run_hygiene(mode="incremental")
         self.assertTrue(report.all_passed)
-        self.assertEqual(report.total_checks, 3)
-        self.assertEqual(report.passed_checks, 3)
+        self.assertEqual(report.total_checks, 4)
+        self.assertEqual(report.passed_checks, 4)
         self.assertEqual(report.certificates_valid, 1)
         self.assertEqual(report.certificates_stale, 0)
 

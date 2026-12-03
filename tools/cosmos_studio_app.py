@@ -16,7 +16,12 @@ import json
 import os
 import secrets
 import socketserver
-import subprocess
+import sys as _cosmos_sys
+import pathlib as _cosmos_pathlib
+_cosmos_root = str(_cosmos_pathlib.Path(__file__).resolve().parents[1])  # the file can run as a script from any folder
+if _cosmos_root not in _cosmos_sys.path:
+    _cosmos_sys.path.insert(0, _cosmos_root)
+from tools import cosmos_proc as subprocess
 import sys
 import threading
 import urllib.error
@@ -133,6 +138,8 @@ _GATEWAY_CONFIG: dict[str, Any] = {
     "fallback_route": "deepseek",
     "zero_data_retention": True,
     "timeout_seconds": 30,
+    "enforce_runtime_proxy": False,
+    "token_barrier_enabled": False,
 }
 _RETENTION_CONFIG: dict[str, Any] = {
     "effect_log_days": 90,
@@ -144,20 +151,22 @@ _ROLE_PERMISSIONS: dict[str, set[str]] = {
         "members.read", "members.write",
         "policies.read", "policies.write",
         "budgets.read", "budgets.write",
-        "gateway.read", "gateway.write",
+        "gateway.read", "gateway.write", "gateway.dispatch", "gateway.proxy",
         "retention.read", "retention.write",
         "audit.read", "audit.export",
         "health.read",
+        "chat.dispatch",
         "effects.approve", "effects.deny", "effects.revoke", "effects.recover",
     },
     "operator": {
         "members.read",
         "policies.read",
         "budgets.read",
-        "gateway.read",
+        "gateway.read", "gateway.dispatch", "gateway.proxy",
         "retention.read",
         "audit.read", "audit.export",
         "health.read",
+        "chat.dispatch",
         "effects.approve", "effects.deny", "effects.revoke", "effects.recover",
     },
     "viewer": {
@@ -244,6 +253,38 @@ def mint_identity_token(role: str,
     return f"{payload_b64}.{signature}"
 
 
+class _InvalidIdentityToken(Exception):
+    """Raised by _verify_identity_token for any malformed/tampered/expired token."""
+
+
+def _verify_identity_token(token: str) -> dict[str, Any]:
+    """Verify a signed identity token and return its decoded payload.
+
+    Single source of truth for the HMAC-SHA256 verify + expiry + known-role
+    checks shared by every caller that resolves a principal from
+    X-Cosmos-Identity (EIP-004 semantics). Raises _InvalidIdentityToken on
+    any failure — malformed shape, tampered signature, expired token, or a
+    role no longer present in _ROLE_PERMISSIONS.
+    """
+    try:
+        payload_b64, signature = token.split(".", 1)
+        expected_signature = hmac.new(
+            _identity_secret().encode("utf-8"),
+            payload_b64.encode("ascii"),
+            hashlib.sha256,
+        ).hexdigest()
+        if not hmac.compare_digest(signature, expected_signature):
+            raise ValueError("signature mismatch")
+        payload = json.loads(base64.urlsafe_b64decode(payload_b64.encode("ascii")))
+        if int(payload.get("exp", 0)) < int(datetime.now(timezone.utc).timestamp()):
+            raise ValueError("token expired")
+        if payload.get("role") not in _ROLE_PERMISSIONS:
+            raise ValueError("unknown role in token")
+        return payload
+    except Exception as exc:
+        raise _InvalidIdentityToken(str(exc)) from exc
+
+
 def _resolve_effect_principal(
     headers: Any,
 ) -> tuple[tuple[int, dict[str, Any]] | None, dict[str, str]]:
@@ -264,33 +305,21 @@ def _resolve_effect_principal(
             "violation": "VIOLATION_IDENTITY_REQUIRED",
         }), {}
     try:
-        payload_b64, signature = token.split(".", 1)
-        expected_signature = hmac.new(
-            _identity_secret().encode("utf-8"),
-            payload_b64.encode("ascii"),
-            hashlib.sha256,
-        ).hexdigest()
-        if not hmac.compare_digest(signature, expected_signature):
-            raise ValueError("signature mismatch")
-        payload = json.loads(base64.urlsafe_b64decode(payload_b64.encode("ascii")))
-        if int(payload.get("exp", 0)) < int(datetime.now(timezone.utc).timestamp()):
-            raise ValueError("token expired")
-        role = payload.get("role")
-        if role not in _ROLE_PERMISSIONS:
-            raise ValueError("unknown role in token")
-        if not _check_permission(role, "effects.approve"):
-            return (403, {
-                "error": f"Role '{role}' lacks permission 'effects.approve'.",
-                "role": role,
-                "required_permission": "effects.approve",
-            }), {}
-        return None, {"display": payload.get("sub", "cosmos:principal"),
-                      "role": role}
-    except Exception:
+        payload = _verify_identity_token(token)
+    except _InvalidIdentityToken:
         return (401, {
             "error": "Invalid identity token.",
             "violation": "VIOLATION_IDENTITY_TOKEN_INVALID",
         }), {}
+    role = payload["role"]
+    if not _check_permission(role, "effects.approve"):
+        return (403, {
+            "error": f"Role '{role}' lacks permission 'effects.approve'.",
+            "role": role,
+            "required_permission": "effects.approve",
+        }), {}
+    return None, {"display": payload.get("sub", "cosmos:principal"),
+                  "role": role}
 
 
 def _resolve_admin_role(headers: Any) -> tuple[tuple[int, dict[str, Any]] | None, str]:
@@ -301,29 +330,70 @@ def _resolve_admin_role(headers: Any) -> tuple[tuple[int, dict[str, Any]] | None
     token = headers.get("X-Cosmos-Identity")
     if token:
         try:
-            payload_b64, signature = token.split(".", 1)
-            expected_signature = hmac.new(
-                _identity_secret().encode("utf-8"),
-                payload_b64.encode("ascii"),
-                hashlib.sha256,
-            ).hexdigest()
-            if not hmac.compare_digest(signature, expected_signature):
-                raise ValueError("signature mismatch")
-            payload = json.loads(base64.urlsafe_b64decode(payload_b64.encode("ascii")))
-            if int(payload.get("exp", 0)) < int(datetime.now(timezone.utc).timestamp()):
-                raise ValueError("token expired")
-            role = payload.get("role")
-            if role not in _ROLE_PERMISSIONS:
-                raise ValueError("unknown role in token")
-            return None, str(role)
-        except Exception:
+            payload = _verify_identity_token(token)
+        except _InvalidIdentityToken:
             return (401, {
                 "error": "Invalid identity token.",
                 "violation": "VIOLATION_IDENTITY_TOKEN_INVALID",
             }), ""
+        return None, str(payload["role"])
     if os.environ.get("COSMOS_STUDIO_TRUST_ROLE_HEADER") == "1":
         return None, headers.get("X-Cosmos-Role", "viewer")
     return None, "viewer"
+
+
+def _resolve_gateway_principal(
+    headers: Any,
+    required: bool = False,
+) -> tuple[tuple[int, dict[str, Any]] | None, dict[str, Any]]:
+    """Resolve and authenticate identity token for runtime gateway/proxy requests.
+
+    PV-B4 / Package E2:
+    - Verifies signed HMAC-SHA256 identity token from X-Cosmos-Identity or
+      Authorization: Bearer <token>, via the shared _verify_identity_token.
+    - Invalid, tampered, or expired tokens fail closed with 401
+      VIOLATION_IDENTITY_TOKEN_INVALID.
+    - If required=True or token barrier is enabled, a missing token fails closed
+      with 401 VIOLATION_IDENTITY_REQUIRED.
+    - If required=False and missing, resolves to unauthenticated viewer.
+    """
+    token = headers.get("X-Cosmos-Identity")
+    if not token:
+        auth_header = headers.get("Authorization", "")
+        if auth_header.startswith("Bearer "):
+            token = auth_header[7:].strip()
+
+    enforce_barrier = (
+        required
+        or bool(_GATEWAY_CONFIG.get("token_barrier_enabled"))
+        or bool(_GATEWAY_CONFIG.get("enforce_runtime_proxy"))
+        or os.environ.get("COSMOS_STUDIO_ENFORCE_TOKEN_BARRIER") == "1"
+        or os.environ.get("COSMOS_STUDIO_ENFORCE_PROXY_BARRIER") == "1"
+    )
+
+    if not token:
+        if enforce_barrier:
+            return (401, {
+                "error": "Authenticated token barrier required for runtime gateway routing.",
+                "violation": "VIOLATION_IDENTITY_REQUIRED",
+            }), {}
+        if os.environ.get("COSMOS_STUDIO_TRUST_ROLE_HEADER") == "1":
+            role = headers.get("X-Cosmos-Role", "viewer")
+            return None, {"sub": "cosmos:principal:header-operator", "role": role, "anonymous": False}
+        return None, {"sub": "cosmos:principal:anonymous", "role": "viewer", "anonymous": True}
+
+    try:
+        payload = _verify_identity_token(token)
+    except _InvalidIdentityToken:
+        return (401, {
+            "error": "Invalid identity token.",
+            "violation": "VIOLATION_IDENTITY_TOKEN_INVALID",
+        }), {}
+    return None, {
+        "sub": payload.get("sub", "cosmos:principal"),
+        "role": str(payload["role"]),
+        "anonymous": False,
+    }
 
 
 # P6.04: In-process approval queue and durable effect log.
@@ -734,10 +804,10 @@ def _recover_interrupted_effects() -> int:
     return count
 
 
-def _reconcile_effect_outcome(entry: dict[str, Any], outcome: str) -> None:
+def _reconcile_effect_outcome(entry: dict[str, Any], outcome: str, actor: str = "cosmos:studio") -> None:
     """Record the execution outcome in the durable effect log (reconciliation)."""
     entry["execution_status"] = outcome
-    _log_event(entry["effect_id"], outcome, entry["scope"], "cosmos:studio")
+    _log_event(entry["effect_id"], outcome, entry["scope"], actor)
 
 
 # ---------------------------------------------------------------------------
@@ -962,6 +1032,111 @@ def build_selection_response() -> dict[str, Any]:
     return {"models": models, "active_model": _STUDIO_STATE["active_model"]}
 
 
+# LC1.33 G3 / unit LC1.20 (LP7): auto-trigger firing record for the Actor
+# routing + modality guard row. The capability id is the commissioned register
+# id used by ``tools/cosmos_capability_health.py::probe_actor_routing_modality_guard``
+# and by the LP3 handoff row
+# (docs/verification/evidence/2026-09-27-lc1-reopen/lc133-lp3-auto-trigger-firing.json),
+# so the machine-matched evidence file LC1.34 verifies is
+# ``.cosmos/triggers/actor-routing-modality-guard.jsonl``.
+TRIGGER_CAP_ACTOR_ROUTING = "actor-routing-modality-guard"
+TRIGGER_KIND_ROUTE_DECISION = "studio:route-decision"
+
+# Media part types a payload can carry -> the modality label the catalog uses.
+_MEDIA_PART_MODALITY = {"image_url": "image", "input_audio": "audio", "video": "video"}
+
+
+def _route_adapter(model_id: str) -> str:
+    """Single source of truth for which provider adapter a model routes to.
+
+    ``dispatch_llm`` branches on this value, so a firing record can never name
+    an adapter the dispatch did not actually pick. ``"none"`` means no adapter
+    matches: the dispatch rejects the identifier instead of routing it.
+    """
+    if (model_id.startswith("gpt-") or model_id.startswith("o1") or model_id.startswith("o3")
+            or "openai" in model_id):
+        return "openai"
+    if model_id.startswith("deepseek-"):
+        return "deepseek"
+    if model_id.startswith("claude-"):
+        return "anthropic"
+    if model_id.startswith("ollama-"):
+        return "ollama"
+    return "none"
+
+
+def _payload_modalities(messages: list[dict[str, Any]]) -> list[str]:
+    """Modalities actually present in a message payload (``["text"]`` when plain)."""
+    found: set[str] = set()
+    for msg in messages:
+        content = msg.get("content", "")
+        if isinstance(content, str):
+            found.add("text")
+        elif isinstance(content, list):
+            for part in content:
+                if not isinstance(part, dict):
+                    continue
+                modality = _MEDIA_PART_MODALITY.get(str(part.get("type", "")))
+                if modality:
+                    found.add(modality)
+                else:
+                    found.add("text")
+    return sorted(found) or ["text"]
+
+
+def _fire_route_decision(*, adapter: str, decision: str, model_id: str, modality: str,
+                         source: str) -> None:
+    """Append one auto-trigger firing record for a real route decision (LC1.20).
+
+    Writes through ``tools/cosmos_session_start.py::record_trigger`` into
+    ``.cosmos/triggers/<capability>.jsonl`` (append-only, ``head_sha`` captured
+    at fire time), as ``trigger='studio:route-decision'`` with a result of
+    ``routed`` / ``modality-denied`` / ``unrouted``. ``detail`` carries the
+    chosen adapter and decision alongside the model, modality and guard verdict.
+
+    Best-effort by contract: a firing record that cannot be appended must never
+    break the Studio dispatch path, so every failure is swallowed here and
+    ``record_trigger`` itself never raises.
+    """
+    try:
+        from tools.cosmos_session_start import record_trigger
+
+        record_trigger(
+            REPO_ROOT,
+            TRIGGER_CAP_ACTOR_ROUTING,
+            TRIGGER_KIND_ROUTE_DECISION,
+            decision,
+            source=source,
+            detail={
+                "adapter": adapter,
+                "decision": decision,
+                "model_id": model_id,
+                "modality": modality,
+                "verdict": "deny" if decision == "modality-denied" else "allow",
+            },
+        )
+    except Exception:
+        return
+
+
+def _deny_modality(model_id: str, modality: str, supported: set[str]) -> tuple[bool, str]:
+    """One denial exit for the guard: exact reason text plus its firing record.
+
+    A denial is terminal (``dispatch_llm`` returns 400 before any network
+    call), so the guard itself is where that route decision is decided and
+    recorded — including when the commissioned capability probe exercises the
+    guard directly. The matching ``routed`` half is recorded by ``dispatch_llm``.
+    """
+    _fire_route_decision(
+        adapter=_route_adapter(model_id),
+        decision="modality-denied",
+        model_id=model_id,
+        modality=modality,
+        source="tools/cosmos_studio_app.py _check_modality_support",
+    )
+    return False, f"Model '{model_id}' does not support {modality} input. Supported: {sorted(supported)}."
+
+
 def _check_modality_support(model_id: str, messages: list[dict[str, Any]]) -> tuple[bool, str]:
     """Pre-dispatch modality guard (P6.03 Verification Gate).
 
@@ -970,6 +1145,9 @@ def _check_modality_support(model_id: str, messages: list[dict[str, Any]]) -> tu
     If the model is unknown, the guard is permissive (dispatch_llm will 400).
     If the model is known and the payload contains an unsupported modality,
     the guard blocks the request *before* any network call.
+
+    A blocking verdict is a real route decision, so it also appends one
+    machine-matched firing record (LC1.33 G3 — best-effort, never raises).
     """
     if not CATALOG_PATH.exists():
         return True, ""
@@ -984,11 +1162,11 @@ def _check_modality_support(model_id: str, messages: list[dict[str, Any]]) -> tu
             for part in content:
                 pt = part.get("type", "")
                 if pt == "image_url" and "image" not in supported:
-                    return False, f"Model '{model_id}' does not support image input. Supported: {sorted(supported)}."
+                    return _deny_modality(model_id, "image", supported)
                 if pt == "input_audio" and "audio" not in supported:
-                    return False, f"Model '{model_id}' does not support audio input. Supported: {sorted(supported)}."
+                    return _deny_modality(model_id, "audio", supported)
                 if pt == "video" and "video" not in supported:
-                    return False, f"Model '{model_id}' does not support video input. Supported: {sorted(supported)}."
+                    return _deny_modality(model_id, "video", supported)
     return True, ""
 
 
@@ -1034,12 +1212,26 @@ def dispatch_llm(payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
     # P6.03: Pre-dispatch modality guard. Checks the modality catalog before
     # any network call. If the model is known and the payload contains an
     # unsupported modality (image, audio, video), block the request with 400.
+    # A denial fires its own record inside the guard (one record per decision).
     modality_ok, modality_reason = _check_modality_support(model_id, messages)
     if not modality_ok:
         return 400, {"error": modality_reason, "blocked_by": "modality_guard"}
 
+    # LC1.20 (LP7): the BYOM dispatch route decision — one machine-matched
+    # firing record per real route decision, naming the adapter this dispatch
+    # will use. Adapter selection and the branch conditions below share
+    # `_route_adapter`, so the record can never name a route not taken.
+    adapter = _route_adapter(model_id)
+    _fire_route_decision(
+        adapter=adapter,
+        decision="routed" if adapter != "none" else "unrouted",
+        model_id=model_id,
+        modality="+".join(_payload_modalities(messages)),
+        source="tools/cosmos_studio_app.py dispatch",
+    )
+
     # 1. OpenAI route (gpt-4o, gpt-4o-mini, o1, o3-mini)
-    if model_id.startswith("gpt-") or model_id.startswith("o1") or model_id.startswith("o3") or "openai" in model_id:
+    if adapter == "openai":
         key = user_api_key or os.environ.get("OPENAI_API_KEY", "")
         if not key:
             return 400, {"error": f"OpenAI API key required for {model_id}. Configure in Settings (Ctrl+,)."}
@@ -1053,7 +1245,7 @@ def dispatch_llm(payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         return call_openai_compatible_api(url, key, req_payload, model_id, "openai")
 
     # 2. DeepSeek route (deepseek-v4-pro, deepseek-r1, deepseek-chat, deepseek-reasoner)
-    elif model_id.startswith("deepseek-"):
+    elif adapter == "deepseek":
         key = user_api_key or os.environ.get("DEEPSEEK_API_KEY", "")
         url = user_base_url or "https://api.deepseek.com/v1/chat/completions"
         actual_model = "deepseek-reasoner" if "r1" in model_id else "deepseek-chat"
@@ -1084,7 +1276,7 @@ def dispatch_llm(payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         return call_openai_compatible_api(url, key, req_payload, model_id, "deepseek")
 
     # 3. Anthropic route (claude-3-7-sonnet, claude-3-5-sonnet)
-    elif model_id.startswith("claude-"):
+    elif adapter == "anthropic":
         key = user_api_key or os.environ.get("ANTHROPIC_API_KEY", "")
         if not key:
             return 400, {"error": f"Anthropic API key required for {model_id}. Configure in Settings (Ctrl+,)."}
@@ -1102,7 +1294,7 @@ def dispatch_llm(payload: dict[str, Any]) -> tuple[int, dict[str, Any]]:
         return call_anthropic_api(url, key, req_payload, model_id)
 
     # 4. Ollama route (ollama-local)
-    elif model_id.startswith("ollama-"):
+    elif adapter == "ollama":
         url = user_base_url or "http://localhost:11434/api/chat"
         req_payload = {
             "model": "deepseek-coder:latest",
@@ -1248,6 +1440,15 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(json.dumps(info).encode("utf-8"))
             return
 
+        if self.path == "/api/cosmos/defensibility":
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            from tools.reference_observatory import read_defensibility_metrics
+            metrics = read_defensibility_metrics(REPO_ROOT)
+            self.wfile.write(json.dumps(metrics).encode("utf-8"))
+            return
+
         if self.path == "/api/modalities":
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -1353,7 +1554,7 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(json.dumps(resp).encode("utf-8"))
             return
 
-        if self.path == "/api/cosmos/admin/gateway":
+        if self.path in ("/api/cosmos/admin/gateway", "/api/cosmos/admin/gateway/config", "/api/admin/gateway/config"):
             status, resp = admin_get_gateway_config(_admin_role)
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
@@ -1388,10 +1589,28 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self) -> None:
+        # Consume the request body once, before any branch can answer.
+        #
+        # Replying while the POST body is still unread leaves bytes sitting in
+        # the socket's receive buffer, so closing the connection resets it
+        # (Windows: WSAECONNABORTED / 10053) and the client can lose the very
+        # rejection it was just sent. Measured on loopback: 71/300 requests
+        # aborted when a rejection preceded the drain, 0/300 after. Reading it
+        # here means no branch -- present or future -- can respond early
+        # without draining, and no branch can read the body twice.
+        content_len = int(self.headers.get("Content-Length", 0))
+        request_body = self.rfile.read(content_len)
         # 1. Terminal execution bridge — PV-B4: approval-gated material effect.
         if self.path == "/api/terminal/exec":
-            content_len = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(content_len).decode("utf-8")
+            identity_error, principal = _resolve_gateway_principal(self.headers, required=False)
+            if identity_error is not None:
+                self.send_response(identity_error[0])
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps(identity_error[1]).encode("utf-8"))
+                return
+
+            body = request_body.decode("utf-8")
             payload = json.loads(body) if body else {}
             cmd = payload.get("command", "").strip()
 
@@ -1417,11 +1636,12 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
                 resp = {"exit_code": p.returncode, "output": output or "(no output)",
                         "effect_id": effect_entry["effect_id"]}
                 _reconcile_effect_outcome(
-                    effect_entry, "completed" if p.returncode == 0 else "failed")
+                    effect_entry, "completed" if p.returncode == 0 else "failed",
+                    principal.get("sub", "cosmos:studio"))
             except Exception as e:
                 resp = {"exit_code": 1, "output": f"Execution error: {e}",
                         "effect_id": effect_entry["effect_id"]}
-                _reconcile_effect_outcome(effect_entry, "failed")
+                _reconcile_effect_outcome(effect_entry, "failed", principal.get("sub", "cosmos:studio"))
 
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -1429,26 +1649,158 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(json.dumps(resp).encode("utf-8"))
             return
 
-        # 2. Live BYOM LLM Dispatch Engine — PV-B4: observational effect;
-        # reconciled into the durable effect log (visible and attributable).
-        if self.path == "/api/chat/dispatch":
-            content_len = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(content_len).decode("utf-8")
+        # 2. PV-B4 / Package E2: Mandatory Authenticated Runtime Proxy Route.
+        # This is the governed entry point for model dispatch: a valid signed
+        # identity token is required (fail-closed), the resolved principal's
+        # role must carry chat.dispatch, and the response is marked with the
+        # verified token-barrier routing metadata used for audit.
+        if self.path in ("/api/gateway/proxy", "/api/chat/proxy"):
+            identity_error, principal = _resolve_gateway_principal(self.headers, required=True)
+            if identity_error is not None:
+                self.send_response(identity_error[0])
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps(identity_error[1]).encode("utf-8"))
+                return
+
+            if not _check_permission(principal["role"], "chat.dispatch"):
+                self.send_response(403)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps({
+                    "error": f"Role '{principal['role']}' lacks permission 'chat.dispatch'.",
+                    "violation": "VIOLATION_PERMISSION_DENIED",
+                    "role": principal["role"],
+                    "required_permission": "chat.dispatch",
+                }).encode("utf-8"))
+                return
+
+            body = request_body.decode("utf-8")
             payload = json.loads(body) if body else {}
 
             status_code, resp_data = dispatch_llm(payload)
 
+            dispatch_id = str(resp_data.get("dispatch_id", f"proxy:{uuid.uuid4()}"))
+            model_name = payload.get("model", "deepseek-v4-pro")
+            resumption = payload.get("resumption") or (
+                "bound_resume" if (payload.get("binding_ref") or payload.get("bound_resume"))
+                else ("cold_start" if payload.get("cold_start") else "unclassified")
+            )
+            event_scope = {
+                "action": "chat.dispatch",
+                "model": model_name,
+                "harness": _STUDIO_STATE.get("active_harness"),
+                "actor_role": principal["role"],
+                "status_code": status_code,
+                "resumption": resumption,
+                "proxy": True,
+                "token_barrier": "verified",
+                "routing": {
+                    "mode": "runtime_proxy",
+                    "token_barrier": "verified",
+                    "gateway_id": "cosmos:gateway:studio-proxy",
+                },
+            }
+            if payload.get("task_ref"):
+                event_scope["task_ref"] = payload.get("task_ref")
+            if payload.get("project_ref"):
+                event_scope["project_ref"] = payload.get("project_ref")
+            if payload.get("binding_ref"):
+                event_scope["binding_ref"] = payload.get("binding_ref")
+
             _append_effect_event(
                 "chat.dispatch",
-                str(resp_data.get("dispatch_id", f"chat:{uuid.uuid4()}")),
-                {
-                    "action": "chat.dispatch",
-                    "model": payload.get("model"),
-                    "harness": _STUDIO_STATE.get("active_harness"),
-                    "status_code": status_code,
-                },
+                dispatch_id,
+                event_scope,
                 _now_iso(),
-                "cosmos:studio",
+                principal["sub"],
+            )
+
+            if isinstance(resp_data, dict):
+                resp_data["routing"] = {
+                    "mode": "runtime_proxy",
+                    "token_barrier": "verified",
+                    "gateway_id": "cosmos:gateway:studio-proxy",
+                    "actor": principal["sub"],
+                }
+                resp_data["proxy_routing"] = {
+                    "status": "verified",
+                    "token_barrier": "passed",
+                    "gateway_id": "cosmos:gateway:studio-proxy",
+                    "actor": principal["sub"],
+                }
+
+            self.send_response(status_code)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(resp_data).encode("utf-8"))
+            return
+
+        # 3. Live BYOM LLM Dispatch Engine — PV-B4: observational effect;
+        # reconciled into the durable effect log (visible and attributable).
+        # Legacy unauthenticated path; can be closed by setting
+        # enforce_runtime_proxy so all dispatch is forced through the
+        # authenticated /api/gateway/proxy route above instead.
+        if self.path == "/api/chat/dispatch":
+            enforce_proxy = (
+                bool(_GATEWAY_CONFIG.get("enforce_runtime_proxy"))
+                or os.environ.get("COSMOS_STUDIO_ENFORCE_PROXY_BARRIER") == "1"
+            )
+            if enforce_proxy:
+                self.send_response(403)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps({
+                    "error": (
+                        "Mandatory request routing requires all model dispatch "
+                        "to route through the authenticated runtime proxy with "
+                        "valid token barrier (/api/gateway/proxy)."
+                    ),
+                    "violation": "VIOLATION_GATEWAY_PROXY_REQUIRED",
+                    "target_endpoint": "/api/gateway/proxy",
+                }).encode("utf-8"))
+                return
+
+            identity_error, principal = _resolve_gateway_principal(self.headers, required=False)
+            if identity_error is not None:
+                self.send_response(identity_error[0])
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps(identity_error[1]).encode("utf-8"))
+                return
+
+            body = request_body.decode("utf-8")
+            payload = json.loads(body) if body else {}
+
+            status_code, resp_data = dispatch_llm(payload)
+
+            actor_sub = principal.get("sub", "cosmos:studio")
+            dispatch_id = str(resp_data.get("dispatch_id", f"chat:{uuid.uuid4()}"))
+            resumption = payload.get("resumption") or (
+                "bound_resume" if (payload.get("binding_ref") or payload.get("bound_resume"))
+                else ("cold_start" if payload.get("cold_start") else "unclassified")
+            )
+            event_scope = {
+                "action": "chat.dispatch",
+                "model": payload.get("model"),
+                "harness": _STUDIO_STATE.get("active_harness"),
+                "actor_role": principal.get("role", "viewer"),
+                "status_code": status_code,
+                "resumption": resumption,
+            }
+            if payload.get("task_ref"):
+                event_scope["task_ref"] = payload.get("task_ref")
+            if payload.get("project_ref"):
+                event_scope["project_ref"] = payload.get("project_ref")
+            if payload.get("binding_ref"):
+                event_scope["binding_ref"] = payload.get("binding_ref")
+
+            _append_effect_event(
+                "chat.dispatch",
+                dispatch_id,
+                event_scope,
+                _now_iso(),
+                actor_sub,
             )
 
             self.send_response(status_code)
@@ -1457,10 +1809,17 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(json.dumps(resp_data).encode("utf-8"))
             return
 
-        # 3. Real Workspace File Patcher
+        # 4. Real Workspace File Patcher
         if self.path == "/api/workspace/patch":
-            content_len = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(content_len).decode("utf-8")
+            identity_error, principal = _resolve_gateway_principal(self.headers, required=False)
+            if identity_error is not None:
+                self.send_response(identity_error[0])
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(json.dumps(identity_error[1]).encode("utf-8"))
+                return
+
+            body = request_body.decode("utf-8")
             payload = json.loads(body) if body else {}
 
             rel_path = payload.get("filepath", "").replace("\\", "/").lstrip("/")
@@ -1502,13 +1861,13 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
                 target_file.parent.mkdir(parents=True, exist_ok=True)
                 if new_content:
                     target_file.write_text(new_content, encoding="utf-8")
-                _reconcile_effect_outcome(effect_entry, "completed")
+                _reconcile_effect_outcome(effect_entry, "completed", principal.get("sub", "cosmos:studio"))
                 self.send_response(200)
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
                 self.wfile.write(json.dumps({"status": "ok", "filepath": rel_path, "bytes_written": len(new_content), "effect_id": effect_entry["effect_id"]}).encode("utf-8"))
             except Exception as e:
-                _reconcile_effect_outcome(effect_entry, "failed")
+                _reconcile_effect_outcome(effect_entry, "failed", principal.get("sub", "cosmos:studio"))
                 self.send_response(500)
                 self.send_header("Content-Type", "application/json")
                 self.end_headers()
@@ -1519,8 +1878,7 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
         # Swapping the active model or harness is a configuration change;
         # it must never mutate the World graph.
         if self.path == "/api/cosmos/swap":
-            content_len = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(content_len).decode("utf-8")
+            body = request_body.decode("utf-8")
             payload = json.loads(body) if body else {}
 
             hash_before = _world_identity_hash()
@@ -1549,8 +1907,7 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
         # 5. P6.04: Submit a proposed effect for human approval.
         # The scope is locked at submit time; the approver cannot widen it.
         if self.path == "/api/cosmos/effect/submit":
-            content_len = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(content_len).decode("utf-8")
+            body = request_body.decode("utf-8")
             payload = json.loads(body) if body else {}
             description = payload.get("description", "")
             scope = payload.get("scope", {})
@@ -1572,8 +1929,7 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
         # T2.1: the approver is the authenticated principal from the signed
         # identity token; payload identity is ignored entirely.
         if self.path == "/api/cosmos/effect/approve":
-            content_len = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(content_len).decode("utf-8")
+            body = request_body.decode("utf-8")
             payload = json.loads(body) if body else {}
             effect_id = payload.get("effect_id", "")
             identity_error, principal = _resolve_effect_principal(self.headers)
@@ -1589,8 +1945,7 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
 
         # 7. P6.04: Deny a pending effect — authenticated principal (T2.1).
         if self.path == "/api/cosmos/effect/deny":
-            content_len = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(content_len).decode("utf-8")
+            body = request_body.decode("utf-8")
             payload = json.loads(body) if body else {}
             effect_id = payload.get("effect_id", "")
             identity_error, principal = _resolve_effect_principal(self.headers)
@@ -1606,8 +1961,7 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
 
         # 8. P6.04: Revoke an approved/executing effect — authenticated (T2.1).
         if self.path == "/api/cosmos/effect/revoke":
-            content_len = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(content_len).decode("utf-8")
+            body = request_body.decode("utf-8")
             payload = json.loads(body) if body else {}
             effect_id = payload.get("effect_id", "")
             identity_error, principal = _resolve_effect_principal(self.headers)
@@ -1623,8 +1977,7 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
 
         # 9. P6.04: Recovery action — authenticated principal (T2.1).
         if self.path == "/api/cosmos/effect/recover":
-            content_len = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(content_len).decode("utf-8")
+            body = request_body.decode("utf-8")
             payload = json.loads(body) if body else {}
             effect_id = payload.get("effect_id", "")
             action = payload.get("action", "retry")
@@ -1642,8 +1995,7 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
 
         # 10. P6.05: Admin — add member (requires members.write).
         if self.path == "/api/cosmos/admin/members/add":
-            content_len = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(content_len).decode("utf-8")
+            body = request_body.decode("utf-8")
             payload = json.loads(body) if body else {}
             identity_error, role = _resolve_admin_role(self.headers)
             if identity_error is not None:
@@ -1663,8 +2015,7 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
 
         # 11. P6.05: Admin — remove member (requires members.write).
         if self.path == "/api/cosmos/admin/members/remove":
-            content_len = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(content_len).decode("utf-8")
+            body = request_body.decode("utf-8")
             payload = json.loads(body) if body else {}
             identity_error, role = _resolve_admin_role(self.headers)
             if identity_error is not None:
@@ -1679,8 +2030,7 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
 
         # 12. P6.05: Admin — update policy (requires policies.write).
         if self.path == "/api/cosmos/admin/policies/update":
-            content_len = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(content_len).decode("utf-8")
+            body = request_body.decode("utf-8")
             payload = json.loads(body) if body else {}
             identity_error, role = _resolve_admin_role(self.headers)
             if identity_error is not None:
@@ -1697,8 +2047,7 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
 
         # 13. P6.05: Admin — update budget (requires budgets.write).
         if self.path == "/api/cosmos/admin/budgets/update":
-            content_len = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(content_len).decode("utf-8")
+            body = request_body.decode("utf-8")
             payload = json.loads(body) if body else {}
             identity_error, role = _resolve_admin_role(self.headers)
             if identity_error is not None:
@@ -1713,18 +2062,26 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(json.dumps(resp).encode("utf-8"))
             return
 
-        # 14. P6.05: Admin — update gateway config (requires gateway.write).
-        if self.path == "/api/cosmos/admin/gateway/update":
-            content_len = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(content_len).decode("utf-8")
+        # 14. P6.05 / Package E2: Admin — update gateway config (requires gateway.write).
+        if self.path in ("/api/cosmos/admin/gateway/update", "/api/cosmos/admin/gateway/config", "/api/admin/gateway/config"):
+            body = request_body.decode("utf-8")
             payload = json.loads(body) if body else {}
             identity_error, role = _resolve_admin_role(self.headers)
             if identity_error is not None:
                 status, resp = identity_error
             else:
-                status, resp = admin_update_gateway_config(
-                    role, payload.get("key", ""), payload.get("value")
-                )
+                if "key" in payload:
+                    status, resp = admin_update_gateway_config(
+                        role, payload.get("key", ""), payload.get("value")
+                    )
+                else:
+                    denied = _require_role(role, "gateway.write")
+                    if denied:
+                        status, resp = denied
+                    else:
+                        for k, v in payload.items():
+                            _GATEWAY_CONFIG[k] = v
+                        status, resp = 200, {"status": "ok", "gateway_config": dict(_GATEWAY_CONFIG)}
             self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
@@ -1733,8 +2090,7 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
 
         # 15. P6.05: Admin — update retention config (requires retention.write).
         if self.path == "/api/cosmos/admin/retention/update":
-            content_len = int(self.headers.get("Content-Length", 0))
-            body = self.rfile.read(content_len).decode("utf-8")
+            body = request_body.decode("utf-8")
             payload = json.loads(body) if body else {}
             identity_error, role = _resolve_admin_role(self.headers)
             if identity_error is not None:
@@ -1775,6 +2131,11 @@ def main() -> int:
     
     # Add debug logging
     import logging
+    from pathlib import Path
+    # LP12 OBS-1 (Class B): basicConfig does not create parent dirs — a fresh
+    # clone has no gitignored .cosmos/, so opening the log raised FileNotFoundError
+    # before the server booted. Create the directory (empty; no records seeded).
+    Path(".cosmos").mkdir(parents=True, exist_ok=True)
     logging.basicConfig(filename='.cosmos/studio_main.log', level=logging.DEBUG)
     logging.debug(f"Starting Studio with args: {args}")
     

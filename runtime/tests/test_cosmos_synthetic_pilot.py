@@ -6,11 +6,19 @@ from pathlib import Path
 
 from tools.cosmos_synthetic_pilot import SyntheticPilotQualifier
 
+try:  # unittest discover -s runtime/tests
+    from _world_isolation import isolate_world
+except ImportError:  # dotted / pytest import
+    from runtime.tests._world_isolation import isolate_world
+
 
 class CosmosSyntheticPilotTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory(prefix="cosmos-pilot-test-")
         self.project_root = Path(self.temp_dir.name)
+        # W1a.05: the remediation orchestrator's log defaults to
+        # <repo>/.cosmos/remediations/log.jsonl regardless of project_root.
+        isolate_world(self, self.project_root)
         self.qualifier = SyntheticPilotQualifier(project_root=self.project_root)
 
     def tearDown(self):

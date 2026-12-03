@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import subprocess
+from tools import cosmos_proc as subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -21,11 +21,12 @@ class CosmosClaudeDoorTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         root = Path(temp.name) / "sample"
         (root / "docs").mkdir(parents=True)
-        subprocess.run(["git", "-C", str(root), "init", "-q"], check=True)
-        subprocess.run(["git", "-C", str(root), "config", "user.name", "Cosmos Test"], check=True)
+        subprocess.run(["git", "-C", str(root), "init", "-q"], check=True, timeout=600)
+        subprocess.run(["git", "-C", str(root), "config", "user.name", "Cosmos Test"], check=True, timeout=600)
         subprocess.run(
             ["git", "-C", str(root), "config", "user.email", "cosmos@example.invalid"],
             check=True,
+            timeout=600,
         )
         (root / "README.md").write_text("# Sample\n\nFirst project.\n", encoding="utf-8")
         (root / "docs" / "STATUS.md").write_text(
@@ -34,8 +35,8 @@ class CosmosClaudeDoorTests(unittest.TestCase):
             "**Next:** Implement the next project task.\n",
             encoding="utf-8",
         )
-        subprocess.run(["git", "-C", str(root), "add", "."], check=True)
-        subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "initial"], check=True)
+        subprocess.run(["git", "-C", str(root), "add", "."], check=True, timeout=600)
+        subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "initial"], check=True, timeout=600)
         bootstrap_developer_project(root, name="Sample Project")
         return root
 
@@ -75,6 +76,7 @@ class CosmosClaudeDoorTests(unittest.TestCase):
                 check=True,
                 capture_output=True,
                 text=True,
+                timeout=600,
             ).stdout.strip()
             self.assertEqual(status, "")
 
@@ -97,7 +99,7 @@ class CosmosClaudeDoorTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         root = Path(temp.name) / "sample"
         root.mkdir()
-        subprocess.run(["git", "-C", str(root), "init", "-q"], check=True)
+        subprocess.run(["git", "-C", str(root), "init", "-q"], check=True, timeout=600)
         with self.assertRaises(FileNotFoundError):
             connect_claude_code(root)
 

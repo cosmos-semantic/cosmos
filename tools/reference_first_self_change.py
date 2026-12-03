@@ -2,7 +2,12 @@ from __future__ import annotations
 
 import argparse
 import json
-import subprocess
+import sys as _cosmos_sys
+import pathlib as _cosmos_pathlib
+_cosmos_root = str(_cosmos_pathlib.Path(__file__).resolve().parents[1])  # the file can run as a script from any folder
+if _cosmos_root not in _cosmos_sys.path:
+    _cosmos_sys.path.insert(0, _cosmos_root)
+from tools import cosmos_proc as subprocess
 from pathlib import Path
 from typing import Any
 
@@ -26,12 +31,17 @@ CAPABILITY_ID = "cap:p9.05:verification-write"
 APPROVAL_ID = "approval:p9.05:verification-write"
 
 
+# W1.02: bounded git children in the reference machinery.
+GIT_TIMEOUT = 60
+
+
 def _git(root: Path, *args: str) -> str:
     return subprocess.run(
         ["git", "-C", str(root), *args],
         check=True,
         capture_output=True,
         text=True,
+        timeout=GIT_TIMEOUT,
     ).stdout.strip()
 
 

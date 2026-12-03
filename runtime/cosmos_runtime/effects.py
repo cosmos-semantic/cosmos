@@ -4,7 +4,7 @@ import json
 import os
 import re
 import shutil
-import subprocess
+from tools import cosmos_proc as subprocess
 import urllib.error
 import urllib.parse
 import urllib.request

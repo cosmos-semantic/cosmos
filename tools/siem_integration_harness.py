@@ -2,6 +2,14 @@
 
 Validates end-to-end audit event export, receiver acknowledgement, and
 outage/retry/reconciliation behavior per docs/operations/T6.2-SIEM-INTEGRATION.md.
+
+LC1.19 ("Live Means Live"): the harness distinguishes its two modes
+honestly. ``MockSiemReceiver`` is a *protocol test double* used by unit
+tests and the outage/retry test — never presented as product-live proof.
+Product mode (``main()``) targets the **real sink contract** configured via
+``--endpoint`` or ``COSMOS_SIEM_ENDPOINT`` and performs a real emit; with no
+real sink configured it reports ``NOT_CONNECTED`` and exits non-zero instead
+of spinning up an in-process receiver and calling that a pass.
 """
 
 from __future__ import annotations
@@ -10,6 +18,7 @@ import argparse
 import hashlib
 import http.server
 import json
+import os
 import socketserver
 import sys
 import threading
@@ -19,6 +28,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.request import Request, urlopen
+
+SINK_STATE_ENV = "COSMOS_SIEM_ENDPOINT"
 
 
 @dataclass
@@ -87,14 +98,18 @@ class MockSiemReceiver:
                 pass  # Suppress console log spam
 
             def do_POST(self):
+                # Drain the body before any response: answering the 503
+                # outage path with unread POST bytes still queued lets the
+                # close race the client's read and drop the response
+                # (same defect class as the studio/control-center drains).
+                length = int(self.headers.get("Content-Length", 0))
+                body = self.rfile.read(length)
+
                 if handler_self.outage_active:
                     self.send_response(503)
                     self.end_headers()
                     self.wfile.write(b'{"status":"error","message":"SIEM collector unavailable"}')
                     return
-
-                length = int(self.headers.get("Content-Length", 0))
-                body = self.rfile.read(length)
                 try:
                     payload = json.loads(body.decode("utf-8"))
                     handler_self.received_batches.append(payload)
@@ -134,6 +149,14 @@ class SiemIntegrationHarness:
 
     def __init__(self, endpoint_url: str):
         self.endpoint_url = endpoint_url
+
+    @staticmethod
+    def resolve_endpoint(explicit: str | None = None) -> str | None:
+        """The real sink endpoint: explicit argument, then COSMOS_SIEM_ENDPOINT."""
+        if explicit and explicit.strip():
+            return explicit.strip()
+        env = os.environ.get(SINK_STATE_ENV, "")
+        return env.strip() or None
 
     def post_batch(self, batch: SiemExportBatch) -> dict[str, Any]:
         data = asdict(batch)
@@ -272,42 +295,117 @@ class SiemIntegrationHarness:
             failed_tests=failed,
             all_passed=(failed == 0),
             results=results,
-            metadata={"endpoint_url": self.endpoint_url},
+            metadata={
+                "endpoint_url": self.endpoint_url,
+                # Honest labeling: this suite runs against the in-process
+                # protocol double, never presented as product-live evidence.
+                "sink_state": "MOCK",
+                "note": ("in-process protocol test double; product-live proof "
+                         "requires a real configured sink (main() / "
+                         f"{SINK_STATE_ENV})"),
+            },
         )
 
 
-def main() -> int:
+def build_not_connected_report() -> SiemHarnessReport:
+    """Honest report when no real SIEM sink is configured (LC1.19)."""
+    started = datetime.now(timezone.utc).isoformat()
+    result = SiemVerificationResult(
+        test_id="siem:sink-01",
+        name="Real SIEM sink connection",
+        passed=False,
+        status="NOT_CONNECTED",
+        details=(
+            f"No real SIEM sink configured ({SINK_STATE_ENV} unset, no --endpoint). "
+            "The in-process mock receiver is a protocol test double and is NOT used "
+            "as product-live proof."
+        ),
+        duration_ms=0.0,
+    )
+    return SiemHarnessReport(
+        report_id=f"t6.2-siem-{int(time.time())}",
+        environment=sys.platform,
+        started_at=started,
+        completed_at=datetime.now(timezone.utc).isoformat(),
+        total_tests=1,
+        passed_tests=0,
+        failed_tests=1,
+        all_passed=False,
+        results=[result],
+        metadata={"endpoint_url": None, "sink_state": "NOT_CONNECTED"},
+    )
+
+
+def run_real_sink_suite(endpoint: str) -> SiemHarnessReport:
+    """Emit to the configured real sink (contract: JSON batch POST ->
+    ``{"status": "acknowledged", "receipt_id", "events_received",
+    "ack_digest"}``) and report only what actually happened."""
+    started = datetime.now(timezone.utc).isoformat()
+    harness = SiemIntegrationHarness(endpoint)
+    ack = harness.run_acknowledgement_test()
+    results = [ack]
+    passed = sum(1 for r in results if r.passed)
+    sink_state = "CONNECTED" if (ack.passed and ack.status == "ACKNOWLEDGED") else "EMIT_FAILED"
+    return SiemHarnessReport(
+        report_id=f"t6.2-siem-{int(time.time())}",
+        environment=sys.platform,
+        started_at=started,
+        completed_at=datetime.now(timezone.utc).isoformat(),
+        total_tests=len(results),
+        passed_tests=passed,
+        failed_tests=len(results) - passed,
+        all_passed=(passed == len(results)),
+        results=results,
+        metadata={
+            "endpoint_url": endpoint,
+            "sink_state": sink_state,
+            "note": ("real emit against the configured sink; outage/retry "
+                     "reconciliation is a protocol test that requires an "
+                     "in-process receiver (runtime/tests/"
+                     "test_siem_integration_harness.py)"),
+        },
+    )
+
+
+def _print_report(report: SiemHarnessReport) -> None:
+    print(f"SIEM Integration & Recovery Verification [{report.report_id}]")
+    print(f"Endpoint: {report.metadata.get('endpoint_url')} | "
+          f"Sink state: {report.metadata.get('sink_state')} | "
+          f"Started: {report.started_at}")
+    print("-" * 65)
+    for r in report.results:
+        status_icon = "PASS" if r.passed else "FAIL"
+        print(f"[{status_icon}] {r.test_id:<25} {r.name}")
+        print(f"       Status:   {r.status} ({r.duration_ms:.2f}ms)")
+        print(f"       Details:  {r.details}")
+    print("-" * 65)
+    print(f"Summary: {report.passed_tests}/{report.total_tests} passed. All passed: {report.all_passed}")
+
+
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="SIEM Integration Test Harness (T6.2)")
     parser.add_argument("--json-out", type=Path, help="Path to write JSON evidence report")
-    args = parser.parse_args()
+    parser.add_argument("--endpoint", type=str, default=None,
+                        help=f"Real SIEM ingest endpoint (default: ${SINK_STATE_ENV})")
+    args = parser.parse_args(argv)
 
-    receiver = MockSiemReceiver()
-    receiver.start()
-    endpoint = f"http://127.0.0.1:{receiver.port}/ingest"
-    harness = SiemIntegrationHarness(endpoint)
+    endpoint = SiemIntegrationHarness.resolve_endpoint(args.endpoint)
+    if not endpoint:
+        report = build_not_connected_report()
+        _print_report(report)
+        print(f"SIEM sink: NOT_CONNECTED - set {SINK_STATE_ENV} or --endpoint to emit "
+              "to the real sink. No mock pass is reported as product-live.")
+    else:
+        report = run_real_sink_suite(endpoint)
+        _print_report(report)
 
-    try:
-        report = harness.run_all(receiver)
-        print(f"SIEM Integration & Recovery Verification [{report.report_id}]")
-        print(f"Endpoint: {endpoint} | Started: {report.started_at}")
-        print("-" * 65)
-        for r in report.results:
-            status_icon = "PASS" if r.passed else "FAIL"
-            print(f"[{status_icon}] {r.test_id:<25} {r.name}")
-            print(f"       Status:   {r.status} ({r.duration_ms:.2f}ms)")
-            print(f"       Details:  {r.details}")
-        print("-" * 65)
-        print(f"Summary: {report.passed_tests}/{report.total_tests} passed. All passed: {report.all_passed}")
+    if args.json_out:
+        args.json_out.parent.mkdir(parents=True, exist_ok=True)
+        with open(args.json_out, "w", encoding="utf-8") as f:
+            json.dump(asdict(report), f, indent=2)
+        print(f"Evidence written to: {args.json_out}")
 
-        if args.json_out:
-            args.json_out.parent.mkdir(parents=True, exist_ok=True)
-            with open(args.json_out, "w", encoding="utf-8") as f:
-                json.dump(asdict(report), f, indent=2)
-            print(f"Evidence written to: {args.json_out}")
-
-        return 0 if report.all_passed else 1
-    finally:
-        receiver.stop()
+    return 0 if report.all_passed else 1
 
 
 if __name__ == "__main__":

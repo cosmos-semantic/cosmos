@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import sys
-import subprocess
+from tools import cosmos_proc as subprocess
 import tempfile
 import unittest
 from unittest.mock import patch

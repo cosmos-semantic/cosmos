@@ -25,9 +25,23 @@ class TestStudioBrokerIntegration(unittest.TestCase):
         os.close(fd)
         os.environ["COSMOS_STUDIO_EFFECT_LOG"] = self._log_path
         cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
+        # Isolation (LC1.24, DEC-2026-0927-01): _APPROVAL_QUEUE is
+        # process-global, and the check runner partitions at *test-method*
+        # granularity (sha256(test_id) mod N) across shard processes — so a
+        # claim test (leaves execution_status "running") can share a shard
+        # process with test_restart_recovery_marks_interrupted_effects while
+        # the recovery tests that would clean those entries land in a
+        # DIFFERENT shard. A quiet serial run is green only because
+        # alphabetical order guarantees the cleaners run first. Reset the
+        # queue (production's own test helper) so every test starts from
+        # exactly the effects it creates: recovered == 1 keeps its exact
+        # count semantics under any execution order.
+        cosmos_studio_app._reset_approval_state()
 
     def tearDown(self) -> None:
-        cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
+        # Symmetric isolation: never leak this test's queue entries into
+        # whichever tests share this shard process next.
+        cosmos_studio_app._reset_approval_state()
         os.environ.pop("COSMOS_STUDIO_EFFECT_LOG", None)
         if os.path.exists(self._log_path):
             os.remove(self._log_path)

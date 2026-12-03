@@ -60,6 +60,11 @@ def discover_graph_path(arg: str | None) -> Path:
     raise SystemExit("cosmos_invariants: no graph found (set COSMOS_GRAPH or pass a path)")
 
 
+# W1.02: bounded git children — a hung git surfaces as an exception (loud),
+# never a silently empty commit set.
+GIT_TIMEOUT = 60
+
+
 def get_recent_commit_shas(repo_root: Path, n: int = 50) -> set[str]:
     """Return the set of short SHAs reachable from HEAD, last n commits.
 
@@ -73,6 +78,7 @@ def get_recent_commit_shas(repo_root: Path, n: int = 50) -> set[str]:
             ["git", "-C", str(repo_root), "log", "-n", str(n), "--format=%H"],
             stderr=subprocess.DEVNULL,
             text=True,
+            timeout=GIT_TIMEOUT,
         )
         return {line.strip() for line in out.splitlines() if line.strip()}
     except subprocess.CalledProcessError:

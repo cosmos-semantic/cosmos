@@ -8,7 +8,7 @@ and a verifying evidence chain — then restore the environment untouched.
 from __future__ import annotations
 
 import os
-import subprocess
+from tools import cosmos_proc as subprocess
 import sys
 import tempfile
 import unittest
@@ -82,6 +82,7 @@ class TestCosmosContinuityDemo(unittest.TestCase):
         result = subprocess.run(
             [sys.executable, "-m", "tools.cosmos_continuity_demo"],
             capture_output=True, text=True, cwd=str(REPO_ROOT),
+            timeout=600,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("COSMOS CONTINUITY DEMO", result.stdout)

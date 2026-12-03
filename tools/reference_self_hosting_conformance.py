@@ -40,9 +40,10 @@ def _runtime_fork_scan(root:Path)->list[str]:
     return sorted(hits)
 
 def _stale_projection_case(root:Path)->bool:
+    # W1.02: bounded git children — a hung clone fails the probe loudly.
     with tempfile.TemporaryDirectory(prefix="cosmos-p9.09-stale-", ignore_cleanup_errors=True) as temp:
         clone=Path(temp)/"Cosmos"
-        subprocess.run(["git","clone","--quiet","--no-hardlinks",str(root),str(clone)],check=True)
+        subprocess.run(["git","clone","--quiet","--no-hardlinks",str(root),str(clone)],check=True,timeout=120)
         env=build_self_hosting_environment(clone)
         roadmap=clone/"docs/ROADMAP.md"
         roadmap.write_text(roadmap.read_text(encoding="utf-8")+"\n<!-- p9.09 uncommitted stale probe -->\n",encoding="utf-8")

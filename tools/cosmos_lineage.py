@@ -107,14 +107,26 @@ def invalidate_claim(*, claim_ref: str, reason: str,
 
 
 def impact_of_invalidation(claim_ref: str,
-                           log_path: str | Path | None = None) -> dict[str, Any]:
+                           log_path: str | Path | None = None,
+                           *,
+                           root: Path | str | None = None) -> dict[str, Any]:
     """Project the downstream impact of an invalidated claim (read-only).
 
     Returns the invalidation record (if any), every recorded decision that
     cited the claim, and the distinct set of tasks those decisions belong
     to — the root-cause repair scope.
+
+    Each real computation fires one best-effort ``effect:invalidation-impact``
+    trigger record (LC1.33 G3) through ``record_trigger`` →
+    ``.cosmos/triggers/decision-lineage-invalidation-impact.jsonl`` (schema
+    ``cosmos.trigger-record/1``: ``head_sha`` = repository HEAD at fire time,
+    ``result="impact-computed"``, detail = claim_ref + affected decision/task
+    counts). The record is a side effect only — it never raises into the
+    caller and never changes the projection shape. ``root`` is the repository
+    the record binds (the invalidation production path passes it explicitly);
+    by default it derives from the resolved effect log's location.
     """
-    events = load_effect_log(_resolve_log_path(log_path))
+    events = load_effect_log(_resolve_log_path(log_path, project_root=root))
     invalidation = None
     for event in events:
         if (event.get("action") == INVALIDATION_ACTION
@@ -132,10 +144,58 @@ def impact_of_invalidation(claim_ref: str,
         if event.get("action") == DECISION_ACTION
         and claim_ref in (event.get("scope") or {}).get("claim_refs", [])
     ]
-    return {
+    result = {
         "claim_ref": claim_ref,
         "invalidated": bool(invalidation),
         "invalidation_reason": ((invalidation or {}).get("scope") or {}).get("reason"),
         "affected_decisions": affected_decisions,
         "affected_tasks": sorted({d["task_ref"] for d in affected_decisions}),
     }
+    _record_impact_trigger(claim_ref, result, log_path=log_path, root=root)
+    return result
+
+
+def _impact_root(log_path: str | Path | None, root: Path | str | None) -> Path:
+    """Repository root for the firing record (derived, never raises)."""
+    if root is not None:
+        return Path(root)
+    resolved = Path(_resolve_log_path(log_path))
+    try:
+        resolved = resolved.resolve()
+    except OSError:
+        resolved = resolved.absolute()
+    parts = resolved.parts
+    if ".cosmos" in parts:
+        return Path(*parts[:parts.index(".cosmos")])
+    return resolved.parent
+
+
+def _record_impact_trigger(claim_ref: str, result: dict[str, Any], *,
+                           log_path: str | Path | None = None,
+                           root: Path | str | None = None) -> None:
+    """Append one firing record (LC1.33 G3 — best-effort, never raises).
+
+    Contract (LP3 handoff row "Decision lineage & invalidation impact")::
+
+        record_trigger(root, 'decision-lineage-invalidation-impact',
+                       'effect:invalidation-impact', 'impact-computed',
+                       source='tools/cosmos_lineage.py impact_of_invalidation',
+                       detail={'claim_ref': ..., 'affected_decisions': n,
+                               'affected_tasks': n})
+    """
+    try:
+        from tools.cosmos_session_start import record_trigger
+        record_trigger(
+            _impact_root(log_path, root),
+            "decision-lineage-invalidation-impact",
+            "effect:invalidation-impact",
+            "impact-computed",
+            source="tools/cosmos_lineage.py impact_of_invalidation",
+            detail={
+                "claim_ref": claim_ref,
+                "affected_decisions": len(result.get("affected_decisions") or []),
+                "affected_tasks": len(result.get("affected_tasks") or []),
+            },
+        )
+    except Exception:  # noqa: BLE001 - a firing record is best-effort by contract
+        return

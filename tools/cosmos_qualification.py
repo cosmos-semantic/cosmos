@@ -142,7 +142,8 @@ class CosmosInternalQualifier:
                 duration_ms=round(dur, 2),
                 summary=(
                     f"Availability: {report.slo_benchmark.availability_pct}% (target >= {report.slo_benchmark.availability_slo_target}%), "
-                    f"P95 Latency: {report.slo_benchmark.p95_latency_ms}ms (target <= {report.slo_benchmark.latency_slo_target_ms}ms), "
+                    f"P95 Latency: {report.slo_benchmark.p95_latency_ms}ms (target <= {report.slo_benchmark.latency_slo_target_ms}ms, "
+                    f"{'enforced' if report.slo_benchmark.latency_slo_enforced else 'advisory on non-dedicated hardware'}), "
                     f"Resilience: {'PASS' if report.resilience_passed else 'FAIL'}."
                 ),
                 details=asdict(report.slo_benchmark),

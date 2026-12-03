@@ -17,6 +17,7 @@ from tools import cosmos_studio_app
 from tools.cosmos_delta import (
     DELTA_REPORT_SCHEMA,
     build_delta_report,
+    compare_model_performance,
     load_effect_log,
     load_graph_knowledge,
     query_events,
@@ -294,6 +295,216 @@ class TestScopedVisibility(unittest.TestCase):
                        {"since": "2026-09-09", "until": "2026-09-08"}, {"order": "random"}):
             with self.subTest(params=params), self.assertRaises(ValueError):
                 query_events([], **params)
+
+
+class TestModelComparisonAuditEngine(unittest.TestCase):
+    def test_model_comparison_matrix_and_resumption_breakdown(self) -> None:
+        events = [
+            {
+                "event_id": "e1",
+                "timestamp": "2026-09-08T12:00:00Z",
+                "action": "chat.dispatch",
+                "actor": "user:alice",
+                "scope": {"model": "gpt-4o-mini", "status_code": 200, "resumption": "bound_resume"},
+            },
+            {
+                "event_id": "e2",
+                "timestamp": "2026-09-08T12:01:00Z",
+                "action": "chat.dispatch",
+                "actor": "user:bob",
+                "scope": {"model": "gpt-4o-mini", "status_code": 200, "cold_start": True},
+            },
+            {
+                "event_id": "e3",
+                "timestamp": "2026-09-08T12:02:00Z",
+                "action": "chat.dispatch",
+                "actor": "user:alice",
+                "scope": {"model": "deepseek-v3", "status_code": 200},
+            },
+            {
+                "event_id": "e4",
+                "timestamp": "2026-09-08T12:03:00Z",
+                "action": "chat.dispatch",
+                "actor": "user:alice",
+                "scope": {"model": "deepseek-v3", "status_code": 500},
+            },
+        ]
+        report = build_delta_report(effect_log=events)
+        contribution = report["actor_contribution"]
+        self.assertIn("model_comparison", contribution)
+        self.assertIn("resumption_summary", contribution)
+
+        mc = {m["model"]: m for m in contribution["model_comparison"]}
+        self.assertIn("gpt-4o-mini", mc)
+        self.assertIn("deepseek-v3", mc)
+
+        gpt = mc["gpt-4o-mini"]
+        self.assertEqual(gpt["total_dispatches"], 2)
+        self.assertEqual(gpt["successful_dispatches"], 2)
+        self.assertEqual(gpt["failed_dispatches"], 0)
+        self.assertEqual(gpt["success_rate"], 1.0)
+        self.assertEqual(gpt["error_rate"], 0.0)
+        self.assertEqual(gpt["resumption_breakdown"]["bound_resume"], 1)
+        self.assertEqual(gpt["resumption_breakdown"]["cold_start"], 1)
+        self.assertEqual(gpt["resumption_breakdown"]["unclassified"], 0)
+
+        ds = mc["deepseek-v3"]
+        self.assertEqual(ds["total_dispatches"], 2)
+        self.assertEqual(ds["successful_dispatches"], 1)
+        self.assertEqual(ds["failed_dispatches"], 1)
+        self.assertEqual(ds["success_rate"], 0.5)
+        self.assertEqual(ds["error_rate"], 0.5)
+        self.assertEqual(ds["resumption_breakdown"]["unclassified"], 2)
+
+        summary = contribution["resumption_summary"]
+        self.assertEqual(summary["bound_resume"], 1)
+        self.assertEqual(summary["cold_start"], 1)
+        self.assertEqual(summary["unclassified"], 2)
+
+    def test_observed_agent_transitions_resumption_classification(self) -> None:
+        events = [
+            {
+                "event_id": "t1",
+                "timestamp": "2026-09-08T12:00:00Z",
+                "action": "submitted",
+                "actor": "harness:codex",
+                "scope": {"task_ref": "task:resume-1"},
+            },
+            {
+                "event_id": "t2",
+                "timestamp": "2026-09-08T12:01:00Z",
+                "action": "submitted",
+                "actor": "harness:cline",
+                "scope": {"task_ref": "task:resume-1", "binding_ref": "bind:999"},
+            },
+            {
+                "event_id": "t3",
+                "timestamp": "2026-09-08T12:02:00Z",
+                "action": "submitted",
+                "actor": "harness:opencode",
+                "scope": {"task_ref": "task:resume-1", "cold_start": True},
+            },
+        ]
+        report = build_delta_report(effect_log=events)
+        transitions = report["actor_contribution"]["observed_agent_transitions"]
+        self.assertEqual(len(transitions), 2)
+        self.assertEqual(transitions[0]["from"], "harness:codex")
+        self.assertEqual(transitions[0]["to"], "harness:cline")
+        self.assertEqual(transitions[0]["resumption"], "bound_resume")
+
+        self.assertEqual(transitions[1]["from"], "harness:cline")
+        self.assertEqual(transitions[1]["to"], "harness:opencode")
+        self.assertEqual(transitions[1]["resumption"], "cold_start")
+
+    def test_compare_model_performance_audit_engine(self) -> None:
+        events = [
+            {
+                "event_id": "c1",
+                "timestamp": "2026-09-08T12:00:00Z",
+                "action": "chat.dispatch",
+                "actor": "operator:primary",
+                "scope": {"model": "gpt-4o", "status_code": 200, "resumption": "bound_resume"},
+            },
+            {
+                "event_id": "c2",
+                "timestamp": "2026-09-08T12:01:00Z",
+                "action": "chat.dispatch",
+                "actor": "operator:primary",
+                "scope": {"model": "claude-3-5-sonnet", "status_code": 500},
+            },
+        ]
+        audit = compare_model_performance(events)
+        self.assertEqual(audit["schema"], "cosmos.model-comparison-audit/1")
+        self.assertEqual(audit["models_evaluated"], 2)
+        self.assertIn("gpt-4o", audit["model_matrix"])
+        self.assertIn("claude-3-5-sonnet", audit["model_matrix"])
+        self.assertEqual(audit["constant_measuring_plane"], "Cosmos Platform")
+
+        head_to_head = audit["head_to_head"]
+        self.assertTrue(head_to_head)
+        self.assertIn("baseline_model", head_to_head)
+        self.assertIn("comparison_model", head_to_head)
+        self.assertIn("success_rate_delta", head_to_head)
+
+
+class LoadLiveEventsTests(unittest.TestCase):
+    def setUp(self):
+        from runtime.cosmos_runtime.telemetry import bus as bus_module
+        bus_module.reset_telemetry_bus()
+        self.addCleanup(bus_module.reset_telemetry_bus)
+
+    def test_combines_effect_log_and_telemetry_bus_deduplicated(self):
+        from tools.cosmos_delta import load_live_events
+        from runtime.cosmos_runtime.telemetry.bus import get_telemetry_bus
+        from runtime.cosmos_runtime.telemetry.events import CorrelationContext, TripartiteComponent
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            studio_dir = root / ".cosmos" / "studio"
+            studio_dir.mkdir(parents=True)
+            (studio_dir / "effect-log.jsonl").write_text(
+                json.dumps({"event_id": "eff:disk-1", "action": "completed", "timestamp": "2026-09-09T20:00:00Z", "actor": "harness:cline", "scope": {}}) + "\n",
+                encoding="utf-8",
+            )
+
+            bus = get_telemetry_bus(root)
+            bus.emit(
+                component=TripartiteComponent.MODEL,
+                category="dispatch",
+                action="chat.dispatch",
+                payload={},
+                correlation=CorrelationContext(session_id="s1", task_ref="task:1", harness_id="cline", model_id="gpt-4o"),
+            )
+
+            events = load_live_events(root)
+            event_ids = {e["event_id"] for e in events}
+            self.assertIn("eff:disk-1", event_ids)
+            bus_events = [e for e in events if e.get("action") == "chat.dispatch"]
+            self.assertEqual(len(bus_events), 1)
+            self.assertEqual(bus_events[0]["scope"]["harness"], "cline")
+            self.assertEqual(bus_events[0]["scope"]["model"], "gpt-4o")
+            self.assertEqual(bus_events[0]["scope"]["task_ref"], "task:1")
+
+    def test_deduplicates_by_event_id_when_present_in_both_sources(self):
+        from tools.cosmos_delta import load_live_events
+        from runtime.cosmos_runtime.telemetry.bus import get_telemetry_bus
+        from runtime.cosmos_runtime.telemetry.events import CorrelationContext, TripartiteComponent
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bus = get_telemetry_bus(root)
+            event = bus.emit(
+                component=TripartiteComponent.MODEL,
+                category="dispatch",
+                action="chat.dispatch",
+                payload={},
+                correlation=CorrelationContext(session_id="s1"),
+            )
+
+            studio_dir = root / ".cosmos" / "studio"
+            studio_dir.mkdir(parents=True)
+            (studio_dir / "effect-log.jsonl").write_text(
+                json.dumps({"event_id": event.event_id, "action": "duplicate-on-disk", "timestamp": "2026-09-09T20:00:00Z", "actor": "harness:cline", "scope": {}}) + "\n",
+                encoding="utf-8",
+            )
+
+            events = load_live_events(root)
+            matching = [e for e in events if e["event_id"] == event.event_id]
+            self.assertEqual(len(matching), 1)
+
+    def test_include_bus_false_reads_only_effect_log(self):
+        from tools.cosmos_delta import load_live_events
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            studio_dir = root / ".cosmos" / "studio"
+            studio_dir.mkdir(parents=True)
+            (studio_dir / "effect-log.jsonl").write_text(
+                json.dumps({"event_id": "eff:only", "action": "completed", "timestamp": "2026-09-09T20:00:00Z", "actor": "harness:cline", "scope": {}}) + "\n",
+                encoding="utf-8",
+            )
+            events = load_live_events(root, include_bus=False)
+            self.assertEqual([e["event_id"] for e in events], ["eff:only"])
 
 
 if __name__ == "__main__":

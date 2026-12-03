@@ -3,7 +3,12 @@ from __future__ import annotations
 import hashlib
 import os
 import shutil
-import subprocess
+import sys as _cosmos_sys
+import pathlib as _cosmos_pathlib
+_cosmos_root = str(_cosmos_pathlib.Path(__file__).resolve().parents[1])  # the file can run as a script from any folder
+if _cosmos_root not in _cosmos_sys.path:
+    _cosmos_sys.path.insert(0, _cosmos_root)
+from tools import cosmos_proc as subprocess
 import tempfile
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -238,6 +243,7 @@ class SelfHostingRuntime:
             adapters=self.adapters,
             completion_verifier=completion_verifier,
             verification_hook=verification_hook,
+            controller=self.services.controller(),
         )
 
 
@@ -268,12 +274,17 @@ class SelfHostingRuntime:
             max_turns=max_turns,
         )
 
+# W1.02: bounded git children in the self-hosting environment.
+GIT_TIMEOUT = 60
+
+
 def _git(root: Path, *args: str) -> str:
     completed = subprocess.run(
         ["git", "-C", str(root), *args],
         check=True,
         capture_output=True,
         text=True,
+        timeout=GIT_TIMEOUT,
     )
     return completed.stdout.strip()
 
@@ -298,14 +309,20 @@ def clean_worktree_environment(base_root: Path | None = None, commit: str = "HEA
             check=True,
             capture_output=True,
             text=True,
+            timeout=GIT_TIMEOUT,
         )
         yield temp_path
     finally:
         try:
+            # Best-effort cleanup (pre-existing check=False semantics): the
+            # child is bounded by W1.02 so a wedged git cannot hang the
+            # context-manager exit; a cleanup failure still falls through to
+            # the rmtree below and reports no success value to any caller.
             subprocess.run(
                 ["git", "-C", str(base_root), "worktree", "remove", "--force", str(temp_path)],
                 check=False,
                 capture_output=True,
+                timeout=GIT_TIMEOUT,
             )
         except Exception:
             pass

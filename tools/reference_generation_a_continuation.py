@@ -15,8 +15,12 @@ ACTOR_REF="cosmos:actor:p9.08-generation-a"
 CAPABILITY_ID="cap:p9.08:generation-a-write"
 APPROVAL_ID="approval:p9.08:generation-a-write"
 
+# W1.02: bounded git children in the reference machinery.
+GIT_TIMEOUT = 60
+
+
 def git(root:Path,*args:str)->str:
-    return subprocess.run(["git","-C",str(root),*args],check=True,capture_output=True,text=True).stdout.strip()
+    return subprocess.run(["git","-C",str(root),*args],check=True,capture_output=True,text=True,timeout=GIT_TIMEOUT).stdout.strip()
 
 def run_generation_a(*,database_path:Path|str,summary_path:Path|str|None=None,commit_message_path:Path|str|None=None,root:Path|None=None)->dict[str,Any]:
     state={"capabilities":[],"approvals":[],"delegations":[]}

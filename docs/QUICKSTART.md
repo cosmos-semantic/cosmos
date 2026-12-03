@@ -13,18 +13,32 @@ You bring your preferred coding agent (Cursor, Claude Code, Cline, Codex, or Aid
 
 **Linux / macOS:**
 ```bash
-curl -fsSL https://raw.githubusercontent.com/cosmos-platform/cosmos/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/cosmos-semantic/cosmos/main/install.sh | sh
 ```
 
 **Windows (PowerShell):**
 ```powershell
-irm https://raw.githubusercontent.com/cosmos-platform/cosmos/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/cosmos-semantic/cosmos/main/install.ps1 | iex
 ```
 
-**Or via pip:**
+The installer reports success only after the installed `cosmos` command has run. If it prints an error, nothing was installed.
+
+### From PyPI (Developer Preview):
+
 ```bash
-pip install cosmos-platform
+pip install --pre cosmos-platform
 ```
+
+`1.6.0.dev1` is a Developer Preview pre-release; use `--pre` so pip selects it.
+
+### From a clone:
+
+```bash
+git clone https://github.com/cosmos-semantic/cosmos.git
+cd Cosmos
+```
+
+Then run `sh install.sh` (Linux / macOS) or `.\install.ps1` (Windows PowerShell) from inside the clone. This installs your checkout in editable mode.
 
 ---
 

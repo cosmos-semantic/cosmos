@@ -25,14 +25,18 @@ P9_EVIDENCE=[
  "docs/verification/PHASE-9-CLOSEOUT.md",
 ]
 
+# W1.02: bounded git children in the reference machinery.
+GIT_TIMEOUT = 120
+
+
 def git(root:Path,*args:str,check=True)->str:
-    p=subprocess.run(["git","-C",str(root),*args],check=check,capture_output=True,text=True)
+    p=subprocess.run(["git","-C",str(root),*args],check=check,capture_output=True,text=True,timeout=GIT_TIMEOUT)
     return p.stdout.strip()
 
 def ensure_commit(root:Path,sha:str,branch_name:str)->bool:
-    if subprocess.run(["git","-C",str(root),"cat-file","-e",sha+"^{commit}"],capture_output=True).returncode!=0:
-        subprocess.run(["git","-C",str(root),"fetch","origin",branch_name,"--depth=200"],capture_output=True)
-    return subprocess.run(["git","-C",str(root),"cat-file","-e",sha+"^{commit}"],capture_output=True).returncode==0
+    if subprocess.run(["git","-C",str(root),"cat-file","-e",sha+"^{commit}"],capture_output=True,timeout=GIT_TIMEOUT).returncode!=0:
+        subprocess.run(["git","-C",str(root),"fetch","origin",branch_name,"--depth=200"],capture_output=True,timeout=GIT_TIMEOUT)
+    return subprocess.run(["git","-C",str(root),"cat-file","-e",sha+"^{commit}"],capture_output=True,timeout=GIT_TIMEOUT).returncode==0
 
 def run_phase9_closeout(*,root:Path|None=None)->dict[str,Any]:
     root=(root or repository_root()).resolve()

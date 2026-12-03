@@ -9,7 +9,7 @@ from __future__ import annotations
 import io
 import json
 import os
-import subprocess
+from tools import cosmos_proc as subprocess
 import sys
 import tempfile
 import unittest
@@ -22,6 +22,19 @@ from tools.cosmos_delta import DELTA_REPORT_SCHEMA
 
 REPO_ROOT = Path(cosmos_studio_app.REPO_ROOT)
 
+# Class B repair (2026-09-27, Repair-Exception: class-b-safe-defect-repair):
+# every subprocess in this module decodes the child's stdout as UTF-8, but a
+# spawned child inherits the *host locale* stdio encoding — on a cp1252
+# Windows session `Cosmos Delta — attribution report` is emitted as byte
+# 0x97, the strict UTF-8 decode raises inside the reader thread,
+# result.stdout becomes None, and the assertion fails as an
+# environment-dependent flake (proven: PYTHONUTF8=1 flips the test green with
+# no code change). Pin the child's stdio to UTF-8 so the contract this module
+# asserts is deterministic on every host and matches CI. The production-side
+# JSON-encoding contract is filed as a durable defect in the 2026-09-27
+# activation/speed investigation rather than changed in this repair.
+CHILD_ENV = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+
 
 class TestCosmosDeltaCli(unittest.TestCase):
     def setUp(self) -> None:
@@ -31,7 +44,7 @@ class TestCosmosDeltaCli(unittest.TestCase):
         # cmd_delta resolves project roots like every cosmos subcommand —
         # the fixture is a minimal git repo.
         subprocess.run(["git", "init", "-q", str(self.root)],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, timeout=600)
         self._log_path = self.root / ".cosmos" / "studio" / "effect-log.jsonl"
         self._graph_path = self.root / ".cosmos" / "graph.json"
         # Fixture: real chained effect-log records via the Studio appender.
@@ -117,7 +130,8 @@ class TestCosmosDeltaCli(unittest.TestCase):
             [sys.executable, "-m", "tools.cosmos", "delta", str(self.root),
              "--effect-log", str(self._log_path),
              "--graph", str(self._graph_path)],
-            capture_output=True, text=True, cwd=str(REPO_ROOT),
+            capture_output=True, text=True, encoding="utf-8", cwd=str(REPO_ROOT),
+            env=CHILD_ENV, timeout=600,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("Cosmos Delta — attribution report", result.stdout)
@@ -126,7 +140,8 @@ class TestCosmosDeltaCli(unittest.TestCase):
             [sys.executable, "-m", "tools.cosmos", "report", str(self.root),
              "--effect-log", str(self._log_path),
              "--graph", str(self._graph_path)],
-            capture_output=True, text=True, cwd=str(REPO_ROOT),
+            capture_output=True, text=True, encoding="utf-8", cwd=str(REPO_ROOT),
+            env=CHILD_ENV, timeout=600,
         )
         self.assertEqual(result_json.returncode, 0, result_json.stderr)
         report = json.loads(result_json.stdout)
@@ -156,7 +171,7 @@ class TestCosmosDeltaCli(unittest.TestCase):
                     str(self.root), "--model", "model-x", "--action", "chat.dispatch"]
             if command == "delta":
                 argv.append("--json")
-            result = subprocess.run(argv, capture_output=True, text=True, cwd=str(REPO_ROOT))
+            result = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", cwd=str(REPO_ROOT), env=CHILD_ENV, timeout=600)
             self.assertEqual(result.returncode, 0, result.stderr)
             report = json.loads(result.stdout)
             self.assertEqual(report["attribution"]["effects_submitted"]["count"], 0)
@@ -165,12 +180,12 @@ class TestCosmosDeltaCli(unittest.TestCase):
 
     def test_cli_unknown_task_does_not_match_and_bad_date_is_an_error(self) -> None:
         argv = [sys.executable, "-m", "tools.cosmos", "report", str(self.root)]
-        result = subprocess.run([*argv, "--task-ref", "missing"], capture_output=True, text=True, cwd=str(REPO_ROOT))
+        result = subprocess.run([*argv, "--task-ref", "missing"], capture_output=True, text=True, encoding="utf-8", cwd=str(REPO_ROOT), env=CHILD_ENV, timeout=600)
         self.assertEqual(result.returncode, 0, result.stderr)
         report = json.loads(result.stdout)
         self.assertEqual(report["attribution"]["effects_submitted"]["count"], 0)
         self.assertIn("studio.durable_effect_log", report["sources"])
-        result = subprocess.run([*argv, "--since", "invalid-date"], capture_output=True, text=True, cwd=str(REPO_ROOT))
+        result = subprocess.run([*argv, "--since", "invalid-date"], capture_output=True, text=True, encoding="utf-8", cwd=str(REPO_ROOT), env=CHILD_ENV, timeout=600)
         self.assertEqual(result.returncode, 2)
         self.assertEqual(result.stdout, "")
         self.assertIn("since must be an ISO", result.stderr)

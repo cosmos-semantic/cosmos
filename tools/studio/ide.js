@@ -21,7 +21,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!cmd.trim()) return;
     const pLine = document.createElement('div');
     pLine.className = 'feed-line prompt-line';
-    pLine.textContent = `PS C:\\Users\\Harvey\\Cosmos> ${cmd}`;
+    pLine.textContent = `PS C:\\path\\to\\your\\project> ${cmd}`;
     termOutput.appendChild(pLine);
     termOutput.scrollTop = termOutput.scrollHeight;
 

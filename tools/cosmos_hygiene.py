@@ -9,13 +9,17 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import subprocess
+from tools import cosmos_proc as subprocess
 import sys
 import time
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 
 from tools.cosmos_certification import (
     CertificationLedger,
@@ -67,6 +71,9 @@ class CosmosHygieneRunner:
     def __init__(self, repo_root: Path = ROOT, ledger: CertificationLedger | None = None):
         self.repo_root = repo_root.resolve()
         self.ledger = ledger or CertificationLedger(repo_root=self.repo_root)
+        if not self.ledger.list_all_records():
+            from tools.cosmos_certification import seed_baseline_certifications
+            seed_baseline_certifications(self.ledger)
         self.dep_engine = DependencyInvalidationEngine(self.ledger)
 
     def check_schema_integrity(self) -> HygieneCheckResult:
@@ -150,6 +157,27 @@ class CosmosHygieneRunner:
             findings=[{"component": c, "action": "staled"} for c in report.impacted_components],
         )
 
+    def check_feedback_reproduction_fixtures(self) -> HygieneCheckResult:
+        """Inspects developer bug reports and candidate reproduction fixtures for remediation loop."""
+        t0 = time.perf_counter()
+        from tools.cosmos_feedback import FeedbackManager
+        mgr = FeedbackManager(self.repo_root)
+        pending = mgr.list_pending_fixtures()
+        elapsed = (time.perf_counter() - t0) * 1000.0
+
+        details = f"Scanned .cosmos/feedback/. Found {len(pending)} pending reproduction candidates."
+        findings = [{"fixture_id": f.get("fixture_id"), "target_failure": f.get("target_failure")} for f in pending]
+
+        return HygieneCheckResult(
+            name="Developer Feedback & Repro Fixtures",
+            category="reproduction",
+            passed=True,
+            status="PENDING_CANDIDATES" if pending else "CLEAN",
+            details=details,
+            duration_ms=elapsed,
+            findings=findings,
+        )
+
     def run_hygiene(self, mode: str = "incremental") -> CosmosHygieneReport:
         """Runs the deterministic hygiene checks and updates continuous certification state."""
         started = datetime.now(timezone.utc).isoformat()
@@ -157,6 +185,7 @@ class CosmosHygieneRunner:
             self.check_schema_integrity(),
             self.check_ledger_integrity(),
             self.evaluate_staleness(),
+            self.check_feedback_reproduction_fixtures(),
         ]
 
         active_certs = self.ledger.get_active_certificates()

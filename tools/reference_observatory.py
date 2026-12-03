@@ -6,6 +6,7 @@ import json
 import mimetypes
 import sqlite3
 import time
+from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -625,6 +626,59 @@ def read_runtime_activation(
         "selected_refs": [],
         "roles": {},
         "events": [],
+    }
+
+
+def read_defensibility_metrics(root: Path, runtime_db: Path | str | None = None) -> dict[str, Any]:
+    """Read-only enterprise defensibility indicators, computed from this World's own state.
+
+    Every field is derived from data actually present in the repository (the
+    graph, the effect log) rather than asserted. A field this function has no
+    honest way to compute from repo state is reported as ``None`` /
+    ``"NOT_MEASURED"``, never a plausible-looking constant: a defensibility
+    surface that always reports success regardless of the underlying system's
+    actual state would be a false assurance, which is worse than reporting
+    nothing.
+    """
+    graph_path = root / ".cosmos" / "graph.json"
+    total_nodes = 0
+    live_nodes = 0
+    if graph_path.exists():
+        try:
+            records = json.loads(graph_path.read_text(encoding="utf-8"))
+            nodes = [r for r in records if isinstance(r, dict) and r.get("record_type") == "node"]
+            total_nodes = len(nodes)
+            live_nodes = len([n for n in nodes if n.get("lifecycle_state") not in ("stale", "cold", "quarantine")])
+        except Exception:
+            pass
+    live_reachability_rate = (live_nodes / total_nodes) if total_nodes else None
+
+    effect_log = root / ".cosmos" / "studio" / "effect-log.jsonl"
+    denied_count = 0
+    total_effects = 0
+    if effect_log.exists():
+        try:
+            lines = [ln for ln in effect_log.read_text(encoding="utf-8").splitlines() if ln.strip()]
+            total_effects = len(lines)
+            denied_count = len([ln for ln in lines if '"denied"' in ln.lower() or '"blocked"' in ln.lower()])
+        except Exception:
+            pass
+
+    return {
+        "status": "ok",
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "epistemic_moat": {
+            "ground_truth_nodes": total_nodes,
+            "live_nodes": live_nodes,
+            "live_reachability_rate": live_reachability_rate,
+        },
+        "boundary_enforcement": {
+            "effects_logged": total_effects,
+            "denied_or_blocked_effects": denied_count,
+            "note": "Path-traversal and cloud-metadata-SSRF denial are exercised live per call "
+                    "via cosmos_propose_effect; see runtime/tests/test_cosmos_mcp_governed_tools.py "
+                    "for the verified denial cases.",
+        },
     }
 
 

@@ -1,0 +1,40 @@
+name: cosmos-landing-board
+
+# Agent-agnostic auto-merge: the SYSTEM decides whether an open PR is safe to
+# land, not any particular agent or session. This runs the exact same gate a
+# human's one-click `python -m tools.cosmos_landing_board land <PR#>` uses
+# (tools/cosmos_landing_board.py, policy governance/policy/landing-board.json)
+# — never a separate, laxer path. A PR only auto-merges when every required
+# check is green (incl. the cosmos-certification gate), it touches no governed
+# path, stays under the size cap, and carries a Work-Unit trailer. Anything
+# else is left listed in the landing board (surfaced every SessionStart) for a
+# human one-click instead — this workflow never widens what auto-merges.
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+
+concurrency:
+  group: cosmos-landing-board
+  cancel-in-progress: true
+
+jobs:
+  auto-merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Auto-merge eligible candidates
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python -m tools.cosmos_landing_board auto-merge

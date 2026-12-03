@@ -3,6 +3,50 @@
   "version": "1.0.0",
   "name": "Cosmos Pre-Baked UI/UX Design System Catalog",
   "description": "Curated design intelligence that eliminates model hallucination and decision entropy for UI/UX generation tasks.",
+  "macrostructures": [
+    {
+      "id": "split-masthead",
+      "name": "Split Masthead with Contextual Rail",
+      "description": "50/50 or 60/40 header division where primary actions live alongside context metrics.",
+      "best_for": ["Command centers", "Developer portals", "Execution hubs"],
+      "anti_pattern": "Uniform cards stacked directly below a full-width centered hero."
+    },
+    {
+      "id": "asymmetric-grid",
+      "name": "Asymmetric Bento / Focal Grid",
+      "description": "70/30 or 2-column dominant hero card flanked by supporting operational feeds.",
+      "best_for": ["Observability dashboards", "System overviews", "Analytics suites"],
+      "anti_pattern": "Uniform 3 or 4-column equal-width card rows with identical height."
+    },
+    {
+      "id": "index-rail",
+      "name": "Index Rail with High-Density Canvas",
+      "description": "Persistent left-hand hierarchical index coupled with a fast tabular or card workspace.",
+      "best_for": ["Documentation", "File explorers", "Multi-entity browsers", "IDE panels"],
+      "anti_pattern": "Floating disconnected sidebars with excessive padding."
+    },
+    {
+      "id": "dense-operational-console",
+      "name": "Dense Operational Console",
+      "description": "Tabular-nums monospace metrics, hairline dividers, status dot indicators, zero fluff.",
+      "best_for": ["Trading desks", "Network monitors", "Build executors", "Server telemetry"],
+      "anti_pattern": "Airy marketing cards with 48px padding and generic placeholder text."
+    },
+    {
+      "id": "minimalist-stream",
+      "name": "Minimalist Content Stream",
+      "description": "Restrained single-column stream (65-75ch max-width) with high typographic focus.",
+      "best_for": ["Audit logs", "Release notes", "Changelogs", "Compliance records"],
+      "anti_pattern": "Full-width stretched text with unconstrained line-length."
+    },
+    {
+      "id": "bento-grid",
+      "name": "Hierarchical Bento Grid",
+      "description": "Structured multi-span CSS grid with deliberate 2x2 hero card and compact satellites.",
+      "best_for": ["Feature highlights", "Ecosystem graphs", "Hardware status"],
+      "anti_pattern": "Symmetric homogeneous card matrices without spanning focal items."
+    }
+  ],
   "styles": [
     {
       "id": "bento-grid",
@@ -169,5 +213,51 @@
     "Do not center long multi-line paragraph text.",
     "Do not use pure black text (#000000) on pure white backgrounds (#ffffff) \u2014 use slate (#0f172a).",
     "Do not use low-contrast gray text that fails the 4.5:1 WCAG AA standard."
-  ]
+  ],
+  "distinctiveness_dials": {
+    "energy": {
+      "low": "Clinical, calm, monochromatic, restrained",
+      "medium": "Focused, professional, crisp tonal surfaces",
+      "high": "Vibrant, high-contrast, luminous accents, dense"
+    },
+    "rhythm": {
+      "harmonic_4px": "Strict 4px baseline mathematical rhythm",
+      "asymmetric": "70/30 or 60/40 dominant focal zone with satellite telemetry",
+      "dense_tabular": "High-density monospace console with tabular-nums"
+    },
+    "motion": {
+      "static": "Zero motion, instantaneous state switching for high-throughput",
+      "restrained_micro": "100-150ms GPU transforms on hover and active states only",
+      "authoring_focus": "Curated signature entrance (sub-250ms ease-out) with tactile press"
+    }
+  },
+  "anti_slop_governance": {
+    "philosophy": "The Anti-Slop filter is a negative constraint engine, not a style guide. It rejects statistical LLM defaults. Visual direction and craft identity are provided by the project's DESIGN.md or catalog style.",
+    "tier_1_hard_gates": [
+      {"id": "CRIT-01", "name": "No Raw Emojis", "rule": "Never use raw emoji characters as primary UI actions or navigation items; use monochrome inline SVGs."},
+      {"id": "CRIT-02", "name": "Anti-Pill Geometry", "rule": "Banned 9999px pill borders on action buttons; reserve pills strictly for status chips and badges."},
+      {"id": "CRIT-04", "name": "WCAG AAA Contrast", "rule": "Text contrast must meet >= 7:1 against dark base background (#f8fafc on #07090e)."},
+      {"id": "CRIT-06", "name": "No Transition All", "rule": "Unbounded 'transition: all' is banned. Animate transform and opacity explicitly."},
+      {"id": "CRIT-07", "name": "No Scale Zero", "rule": "Elements must not enter from scale(0). Physical plausibility mandates entry from scale(0.95) with opacity."},
+      {"id": "CRIT-08", "name": "No Ease-In", "rule": "Sluggish ease-in on interactions is banned; use snappy ease-out or cubic-bezier(0.23, 1, 0.32, 1)."},
+      {"id": "CRIT-11", "name": "No Multi-Hue Gradient Text", "rule": "Banned background-clip: text with multi-hue/rainbow gradients."},
+      {"id": "CRIT-12", "name": "No Eyebrow Kickers", "rule": "Banned eyebrow/kicker tags directly above primary <h1> headings."},
+      {"id": "CRIT-13", "name": "No Fake OS Chrome", "rule": "Banned faux macOS traffic-light window dots on cards or panels."},
+      {"id": "CRIT-14", "name": "No Nested Cards", "rule": "Banned redundant card-in-card boxing without semantic separation."},
+      {"id": "CRIT-15", "name": "No Generic AI Copy", "rule": "Banned conversational filler copy ('Transform the way you', 'Supercharge', 'All-in-one')."}
+    ],
+    "tier_2_purpose_gates": [
+      {"id": "CRIT-16", "name": "Equal Card Grid Lock", "rule": "Monotonic 3-4 identical card grids require visual hierarchy or a spanning hero metric."},
+      {"id": "CRIT-17", "name": "Unjustified Backdrop Blur", "rule": "Glassmorphism is permitted on overlapping floating layers (nav, modal, HUD), not base cards."},
+      {"id": "CRIT-18", "name": "Border-Left Accent Callout", "rule": "Thick colored 3px+ left borders are banned on standard content items unless in alert/error context."}
+    ],
+    "tier_3_quality_locks": [
+      {"id": "CRIT-03", "name": "4px Baseline Grid", "rule": "All margins, paddings, and gaps align to 4px/8px multiples."},
+      {"id": "CRIT-05", "name": "1px Tonal Outlines", "rule": "Define surface depth via 1px low-contrast outlines rather than heavy diffuse drop-shadows."},
+      {"id": "CRIT-09", "name": "Active Press Feedback", "rule": "Pressable elements implement scale(0.97) or translateY(1px) active tactile response."},
+      {"id": "CRIT-10", "name": "GPU-Composited Properties", "rule": "Transitions animate transform/opacity only, never layout properties (width, height, margin)."},
+      {"id": "CRIT-19", "name": "Container Density", "rule": "Maintain high operational density; avoid oversized padding (>48px) with sparse content."},
+      {"id": "CRIT-20", "name": "Display Tracking Floor", "rule": "Display headings >= 24px must specify negative tracking (-0.02em to -0.04em)."}
+    ]
+  }
 }

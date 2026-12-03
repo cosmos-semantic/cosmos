@@ -3,7 +3,12 @@ from __future__ import annotations
 import hashlib
 import json
 import re
-import subprocess
+import sys as _cosmos_sys
+import pathlib as _cosmos_pathlib
+_cosmos_root = str(_cosmos_pathlib.Path(__file__).resolve().parents[1])  # the file can run as a script from any folder
+if _cosmos_root not in _cosmos_sys.path:
+    _cosmos_sys.path.insert(0, _cosmos_root)
+from tools import cosmos_proc as subprocess
 import tempfile
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -42,12 +47,17 @@ class RepositoryProjection:
         return hashlib.sha256(raw).hexdigest()
 
 
+# W1.02: bounded git children in the reference machinery.
+GIT_TIMEOUT = 60
+
+
 def _run_git(root: Path, *args: str) -> str:
     completed = subprocess.run(
         ["git", "-C", str(root), *args],
         check=True,
         capture_output=True,
         text=True,
+        timeout=GIT_TIMEOUT,
     )
     return completed.stdout.strip()
 

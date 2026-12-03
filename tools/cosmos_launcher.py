@@ -22,7 +22,7 @@ from __future__ import annotations
 import argparse
 import os
 import socket
-import subprocess
+from tools import cosmos_proc as subprocess
 import sys
 import time
 import urllib.request
@@ -32,6 +32,11 @@ from pathlib import Path
 import webview
 
 COSMOS_ROOT = Path(__file__).resolve().parent.parent
+if str(COSMOS_ROOT) not in sys.path:
+    sys.path.insert(0, str(COSMOS_ROOT))
+
+from tools import cosmos_background as bg  # noqa: E402
+
 OBSERVATORY_TOOL = COSMOS_ROOT / "tools" / "reference_observatory.py"
 LAUNCHER_LOG = COSMOS_ROOT / "logs" / "cosmos_launcher.log"
 
@@ -94,6 +99,10 @@ def _spawn_observatory(
             "PYTHONUNBUFFERED": "1",
             "PYTHONPATH": str(COSMOS_ROOT),
         },
+        # W3.04: the Observatory HTTP server is a background child — it must
+        # not open a console. The desktop UI the launcher opens afterwards is
+        # a separate, user-visible launch and is deliberately untouched.
+        **bg.spawn_kwargs(background=True),
     )
 
 

@@ -9,7 +9,7 @@ from __future__ import annotations
 import ast
 import os
 import re
-import subprocess
+from tools import cosmos_proc as subprocess
 from collections import defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -47,19 +47,40 @@ class RepositoryDependencyGraph:
                 return str(p).replace("\\", "/")
         return str(p).replace("\\", "/")
 
+    SKIP_DIRS = {".git", "node_modules", "__pycache__", ".pytest_cache", ".cosmos", ".venv", "venv", "dist", "build", ".agents", ".copilot", ".roo", ".claude"}
+
+    def _candidate_files(self) -> list[str]:
+        """Source files as git sees them: tracked plus untracked-but-not-ignored.
+
+        Respects .gitignore and .git/info/exclude, so ignored trees (other worktrees, research
+        corpora, dependency folders) are never parsed. This took a pre-commit hygiene run from
+        ~10.5 minutes to seconds (Assurance Kernel program, 2026-09-17). Falls back to a
+        filtered directory walk only when the root is not a git repository.
+        """
+        try:
+            completed = subprocess.run(
+                ["git", "-C", str(self.repo_root), "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+                capture_output=True, timeout=60,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            completed = None
+        if completed is not None and completed.returncode == 0:
+            names = [n for n in completed.stdout.decode("utf-8", errors="replace").split("\0") if n]
+            return [n for n in names if not (set(Path(n).parts) & self.SKIP_DIRS)]
+        found = []
+        for root, dirs, files in os.walk(self.repo_root):
+            dirs[:] = [d for d in dirs if d not in self.SKIP_DIRS]
+            for f in files:
+                found.append(self._normalize_path(Path(root) / f))
+        return found
+
     def build_graph(self):
         """Scans python and typescript files and indexes import statements."""
-        for root, _, files in os.walk(self.repo_root):
-            # Skip noise / transient dirs
-            if any(part in root for part in [".git", "node_modules", "__pycache__", ".pytest_cache", ".cosmos"]):
-                continue
-            for f in files:
-                full_path = Path(root) / f
-                rel_path = self._normalize_path(full_path)
-                if f.endswith(".py"):
-                    self._scan_python_file(full_path, rel_path)
-                elif f.endswith((".ts", ".js")):
-                    self._scan_ts_file(full_path, rel_path)
+        for rel_path in self._candidate_files():
+            if rel_path.endswith(".py"):
+                self._scan_python_file(self.repo_root / rel_path, rel_path)
+            elif rel_path.endswith((".ts", ".js")):
+                self._scan_ts_file(self.repo_root / rel_path, rel_path)
 
     def _scan_python_file(self, full_path: Path, rel_path: str):
         try:
@@ -188,12 +209,17 @@ class DependencyInvalidationEngine:
         )
 
 
+# W1.02: bounded git children — a hung git must never read as an empty
+# "nothing modified" result (loud failure, never empty-success).
+GIT_TIMEOUT = 60
+
+
 def detect_git_modified_files(repo_root: Path = ROOT) -> list[str]:
     """Queries git status and git diff for modified or staged files."""
     try:
         res = subprocess.run(
             ["git", "-C", str(repo_root), "status", "--porcelain", "--untracked-files=no"],
-            check=True, capture_output=True, text=True,
+            check=True, capture_output=True, text=True, timeout=GIT_TIMEOUT,
         )
         files = []
         for line in res.stdout.splitlines():
@@ -203,5 +229,7 @@ def detect_git_modified_files(repo_root: Path = ROOT) -> list[str]:
                 if len(parts) == 2:
                     files.append(parts[1])
         return files
+    except subprocess.TimeoutExpired:
+        raise
     except Exception:
         return []

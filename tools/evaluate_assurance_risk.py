@@ -18,7 +18,12 @@ from enum import Enum
 import json
 from pathlib import Path
 import re
-import subprocess
+import sys as _cosmos_sys
+import pathlib as _cosmos_pathlib
+_cosmos_root = str(_cosmos_pathlib.Path(__file__).resolve().parents[1])  # the file can run as a script from any folder
+if _cosmos_root not in _cosmos_sys.path:
+    _cosmos_sys.path.insert(0, _cosmos_root)
+from tools import cosmos_proc as subprocess
 import sys
 from typing import Any, Sequence
 
@@ -236,6 +241,11 @@ def evaluate_risk(
     )
 
 
+# W1.02: bounded git children — a hung git surfaces as an exception (loud),
+# never a silently empty modified-file list.
+GIT_TIMEOUT = 60
+
+
 def get_git_modified_files() -> list[str]:
     """Returns list of currently modified files in working directory."""
     res = subprocess.run(
@@ -244,6 +254,7 @@ def get_git_modified_files() -> list[str]:
         capture_output=True,
         text=True,
         check=False,
+        timeout=GIT_TIMEOUT,
     )
     files: list[str] = []
     for line in res.stdout.splitlines():

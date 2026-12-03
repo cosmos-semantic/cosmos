@@ -1,5 +1,10 @@
 # Cosmos Roadmap
 
+
+> **Product-first reset — 2026-10-10 (ACTIVE):** The operator paused the Launch-Convergence programme below and made [the Product-First Plan](plans/2026-10-10-PRODUCT-FIRST-PLAN.md) the active execution plan: make the core loop (install → attach → bind real context → remember → continue in a new session) work end to end before any further certification work. Reasons and verified defects: [Product Reality Audit](audits/2026-10-10-PRODUCT-REALITY-AUDIT.md). Historical roadmap status below is unchanged.
+
+> **Execution freeze — 2026-09-22 (PAUSED 2026-10-10):** The operator has activated the [Cosmos Launch-Convergence Master Plan](plans/2026-09-22-LAUNCH-CONVERGENCE-MASTER-PLAN.md) and [DEC-2026-0922-01](../governance/decisions/DEC-2026-0922-01-LAUNCH-CONVERGENCE-FREEZE.md). Until that programme is closed, it governs execution order and freezes new feature/capability development. This notice does not rewrite historical roadmap status.
+
 The approved original plan is preserved verbatim in `ORIGINAL-PLAN.md`. This file is the living execution map.
 
 ## Status vocabulary
@@ -120,8 +125,6 @@ Approved task sequence:
 
 **Phase 4 is closed.**
 
-**Phase 4 is closed.**
-
 ## Phase 5 — Build the maintenance loop
 
 **Status: COMPLETE**
@@ -147,8 +150,6 @@ Approved task sequence:
 
 **Phase 5 is closed.**
 
-**Phase 5 is closed.**
-
 ## Phase 6 — Separate intelligence from authority
 
 **Status: COMPLETE**
@@ -171,8 +172,6 @@ Approved task sequence:
 - [x] P6.10 — Phase 6 cold-start and Phase 7 readiness closeout
 
 **Phase 6 closeout evidence:** `docs/verification/PHASE-6-CLOSEOUT.md`
-
-**Phase 6 is closed.**
 
 **Phase 6 is closed. Phase 7 decomposition is approved.**
 
@@ -469,6 +468,22 @@ Subsequent workstreams (approved at plan level, decomposed in the canonical plan
 - Workstream C — Delta-first visibility (read-only Cosmos Delta projection contract; `cosmos delta`/`cosmos report` CLI; read-only web Control Center with the Delta dashboard; cross-harness continuity flagship demo; actor contribution and model-performance report). End-state: unified web + desktop from one codebase.
 - Workstream D — epistemic integrity MVP (failed-hypothesis memory; evidence classes A–D; decision lineage projection; Reliability Delta metric surface)
 - Workstream H — Cosmos Hygiene & Continuous Certification (`cosmos.certification/1` contract; append-only hash-chained certification ledger; AST/import dependency-invalidation engine; `cosmos hygiene` runner; Control Center integration; subatomic remediation packet generator & 3-attempt convergence loop guardrail). Specification: `spec/hygiene/COSMOS-CERTIFICATION-CONTRACT.md`.
+
+## ACTIVE PROGRAM — Assurance Kernel (audit & enforcement), started 2026-09-16
+
+**Status: IN PROGRESS — this is the current line of work.** Approved by the operator in session 2026-09-16 (attestation: `governance/decisions/DEC-2026-0916-08.md`).
+
+Every change after 2026-09-16 traces to this program. Start any audit, resume, or cold handoff here:
+- Canonical program (audit findings, decisions D1–D26, workstreams, recurrence-prevention rule R-0): `docs/plans/2026-09-16-ASSURANCE-KERNEL-PROGRAM.md`
+- Operator requirement specs (verbatim, hashed): `docs/specs/2026-09-16/MANIFEST.md`
+- Live execution tracker (current and next task): `docs/plans/2026-09-16-ASSURANCE-KERNEL-TRACKER.md`
+- Decision records: `governance/decisions/README.md`
+
+Sequence: W0 (governance bootstrap) → W1a (enforcement prerequisites) → W0.5 (bootstrap enforcement spine, detect mode first) → W1b → W2 kernel → W3 detection & harness integration → W4 certification → W5 investigation & tool governance → W6 assurance hardening → W7 Observatory → W8 2.0 integration & launch.
+
+Merge rule until `main` is fully green (DEC-2026-0916-11, ratchet): a PR may not introduce new test failures relative to `main`. Pre-existing failure on `main` at this point: `test_cosmos15_claude_door.test_connect_exposes_current_cosmos_world_without_changing_claude_tools`. Approved-but-uncommitted work from before 2026-09-16 is preserved on branch `preserve/2026-09-16-working-tree` and lands via PR #261 once green.
+
+**Current next Task:** see `docs/plans/2026-09-16-ASSURANCE-KERNEL-TRACKER.md`
 
 ## Roadmap rule
 

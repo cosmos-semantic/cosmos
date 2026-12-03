@@ -5,7 +5,12 @@ from __future__ import annotations
 import hashlib
 import json
 from pathlib import Path
-import subprocess
+import sys as _cosmos_sys
+import pathlib as _cosmos_pathlib
+_cosmos_root = str(_cosmos_pathlib.Path(__file__).resolve().parents[1])  # the file can run as a script from any folder
+if _cosmos_root not in _cosmos_sys.path:
+    _cosmos_sys.path.insert(0, _cosmos_root)
+from tools import cosmos_proc as subprocess
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,8 +19,13 @@ MANIFEST = RELEASE / "manifest.json"
 ASSETS = RELEASE / "assets"
 
 
+# W1.02: bounded git children in the release packager (bulk local ops).
+GIT_TIMEOUT = 120
+
+
 def _run(args: list[str], *, binary: bool = False) -> bytes | str:
-    completed = subprocess.run(args, cwd=ROOT, check=True, capture_output=True, text=not binary)
+    completed = subprocess.run(args, cwd=ROOT, check=True, capture_output=True,
+                               text=not binary, timeout=GIT_TIMEOUT)
     return completed.stdout
 
 
@@ -42,11 +52,13 @@ def main() -> int:
         if generated.exists():
             generated.unlink()
 
-    subprocess.run(["git", "bundle", "create", str(bundle), tag], cwd=ROOT, check=True)
+    subprocess.run(["git", "bundle", "create", str(bundle), tag], cwd=ROOT, check=True,
+                   timeout=GIT_TIMEOUT)
     subprocess.run(
         ["git", "archive", "--format=tar.gz", f"--prefix=cosmos-1.5.0/", "-o", str(source), commit],
         cwd=ROOT,
         check=True,
+        timeout=GIT_TIMEOUT,
     )
 
     inventory_path = ROOT / manifest["release_assets"]["source_inventory"]

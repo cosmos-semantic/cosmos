@@ -54,3 +54,8 @@ Reverting commercial packaging does not remove the Community product. Users who 
 ## 6. Approval
 
 This monetization decision is approved as part of Cosmos 1.6 Workstream 7. It may be revised by a future owner-approved decision without invalidating existing Worlds.
+## 7. Amendment (owner decision, 2026-10-11)
+
+1. **Committed direction:** hosted Cosmos for teams (Team Cloud) is a committed direction. It is built after the local product (core loop, merge gate, vault) is proven, behind one trust-backend interface (local | cloud), so the hosted tier is a backend and not a rewrite.
+2. **Trust is never paywalled:** gates, vault, watchdog and scorecard are free locally in every tier. See PACKAGING-MATRIX §7.
+3. **Supersedes** the 1.5 posture's "not a SaaS / no current commitment" wording in `docs/monetization-posture.md`, which is now marked as history.

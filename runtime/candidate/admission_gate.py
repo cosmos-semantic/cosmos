@@ -53,7 +53,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-import subprocess
+from tools import cosmos_proc as subprocess
 import uuid
 from dataclasses import dataclass, field
 from pathlib import Path

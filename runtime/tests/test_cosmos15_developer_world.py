@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-import subprocess
+from tools import cosmos_proc as subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -17,18 +17,19 @@ from tools.cosmos_developer_world import (
 
 
 class CosmosDeveloperWorldTests(unittest.TestCase):
-    def make_project(self) -> Path:
+    def make_project(self, bootstrap: bool = True) -> Path:
         temp = tempfile.TemporaryDirectory(prefix="cosmos-developer-world-")
         self.addCleanup(temp.cleanup)
         root = Path(temp.name) / "sample"
         (root / "docs").mkdir(parents=True)
         (root / "src").mkdir(parents=True)
 
-        subprocess.run(["git", "-C", str(root), "init", "-q"], check=True)
-        subprocess.run(["git", "-C", str(root), "config", "user.name", "Cosmos Test"], check=True)
+        subprocess.run(["git", "-C", str(root), "init", "-q"], check=True, timeout=600)
+        subprocess.run(["git", "-C", str(root), "config", "user.name", "Cosmos Test"], check=True, timeout=600)
         subprocess.run(
             ["git", "-C", str(root), "config", "user.email", "cosmos@example.invalid"],
             check=True,
+            timeout=600,
         )
 
         (root / "README.md").write_text("# Sample\n\nA sample project.\n", encoding="utf-8")
@@ -46,10 +47,11 @@ class CosmosDeveloperWorldTests(unittest.TestCase):
             "STOP. Do not begin Feature B until a fresh independent audit returns PASS.\n",
             encoding="utf-8",
         )
-        subprocess.run(["git", "-C", str(root), "add", "."], check=True)
-        subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "initial"], check=True)
+        subprocess.run(["git", "-C", str(root), "add", "."], check=True, timeout=600)
+        subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "initial"], check=True, timeout=600)
 
-        bootstrap_developer_project(root, name="Sample Project")
+        if bootstrap:
+            bootstrap_developer_project(root, name="Sample Project")
         return root
 
     def test_projection_builds_current_task_and_navigable_world(self):
@@ -141,6 +143,51 @@ class CosmosDeveloperWorldTests(unittest.TestCase):
             "Run the independent audit before Feature B.",
             (root / ".cosmos" / "CURRENT.md").read_text(encoding="utf-8"),
         )
+
+
+    def test_generated_backlog_task_beats_markdown_in_current_md(self) -> None:
+        import os
+        import shutil
+        from unittest import mock
+        from tools import cosmos_next as nxt
+
+        claims = Path(tempfile.mkdtemp(prefix="cosmos-world-claims-"))
+        self.addCleanup(shutil.rmtree, claims, True)
+        root = self.make_project(bootstrap=False)
+        (root / "docs" / "plans").mkdir(parents=True, exist_ok=True)
+        (root / "docs" / "plans" / "2026-09-16-ASSURANCE-KERNEL-TRACKER.md").write_text(
+            "# Tracker\n\n<!-- cosmos:current-task: STALE TRACKER LINE -->\n", encoding="utf-8"
+        )
+        backlog_path = root / "docs" / "backlog.json"
+        backlog_path.write_text(
+            json.dumps({
+                "schema": "cosmos.backlog/1",
+                "items": [
+                    {"id": "F-001", "kind": "feature", "status": "open", "title": "First open feature",
+                     "now_possible": "A user runs it", "proof": "python -m unittest tests.f1"},
+                    {"id": "F-002", "kind": "feature", "status": "open", "title": "Second open feature",
+                     "now_possible": "Next one", "proof": "python -m unittest tests.f2"},
+                ],
+            }),
+            encoding="utf-8",
+        )
+        subprocess.run(["git", "-C", str(root), "add", "-A"], check=True, timeout=60)
+        subprocess.run(["git", "-C", str(root), "commit", "-qm", "add backlog"], check=True, timeout=60)
+        with mock.patch.dict(os.environ, {nxt.HOME_ENV: str(claims)}):
+            bootstrap_developer_project(root)
+            refresh_project_world(root)
+            current = (root / ".cosmos" / "CURRENT.md").read_text(encoding="utf-8")
+            self.assertIn("F-001 — First open feature", current)
+            self.assertNotIn("STALE TRACKER LINE", current)
+
+            data = json.loads(backlog_path.read_text(encoding="utf-8"))
+            data["items"][0]["status"] = "done"
+            backlog_path.write_text(json.dumps(data), encoding="utf-8")
+            refreshed = refresh_project_world(root)
+            self.assertTrue(refreshed["refreshed"])
+            current2 = (root / ".cosmos" / "CURRENT.md").read_text(encoding="utf-8")
+            self.assertIn("F-002 — Second open feature", current2)
+            self.assertNotIn("F-001 — First open feature", current2)
 
 
 if __name__ == "__main__":

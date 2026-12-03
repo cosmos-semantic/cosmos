@@ -117,6 +117,13 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+# Canonical event type recording that an episode's result was observed (Invariant
+# 1, LOOP-1 / DEC-2026-0920-07). An episode may not transition to COMPLETED
+# without at least one such event: "no meaningful action is complete until its
+# result has been observed."
+RESULT_OBSERVED_EVENT = "runtime.result.observed"
+
+
 @dataclass(slots=True)
 class RuntimeErrorInfo:
     code: str

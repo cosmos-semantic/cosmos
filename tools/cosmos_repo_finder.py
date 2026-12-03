@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 import os
 import re
-import subprocess
+from tools import cosmos_proc as subprocess
 from pathlib import Path
 from typing import Any
 
@@ -153,7 +153,15 @@ def resolve_or_clone_repo(
             cmd.extend(["--branch", branch])
         cmd.extend([url, str(target_dir)])
         try:
-            subprocess.run(cmd, capture_output=True, text=True, check=True)
+            subprocess.run(cmd, capture_output=True, text=True, check=True, timeout=120)
+        except subprocess.TimeoutExpired as exc:
+            # W1.02: bounded, loud — a hung clone is an explicit error result,
+            # never an infinite wait and never a silent "cloned" success.
+            return {
+                "is_error": True,
+                "error": f"git clone timed out after 120s: {exc}",
+                "url": url,
+            }
         except subprocess.CalledProcessError as exc:
             return {
                 "is_error": True,

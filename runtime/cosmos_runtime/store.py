@@ -1,14 +1,17 @@
 from __future__ import annotations
 
+from contextlib import contextmanager
 import json
 import sqlite3
+import threading
+from typing import Any, Iterator, Protocol, runtime_checkable
 from pathlib import Path
-from typing import Any
 
 from .model import (
     ExecutionEpisode,
     ExecutionPackage,
     ExecutionState,
+    RESULT_OBSERVED_EVENT,
     RuntimeErrorInfo,
     RuntimeEvent,
     TaskRecord,
@@ -18,24 +21,95 @@ from .model import (
 )
 
 
+class ResultObservationRequired(ValueError):
+    """Raised when an episode is completed without a recorded result observation.
+
+    Enforces Invariant 1 (LOOP-1 / DEC-2026-0920-07): "no meaningful action is
+    complete until its result has been observed." Subclasses ValueError so
+    existing ``except ValueError`` transition-guard handling still catches it.
+    """
+
+
+@runtime_checkable
+class StorageBackend(Protocol):
+    """Protocol defining the Storage Service Provider Interface (SPI).
+
+    Permits pluggable storage engines (e.g. SQLiteRuntimeStore, PostgresRuntimeStore)
+    to back Cosmos Runtime without altering semantic business logic.
+    """
+
+    def create_task(self, task: TaskRecord) -> TaskRecord: ...
+    def get_task(self, task_ref: str) -> TaskRecord | None: ...
+    def list_tasks(self) -> list[TaskRecord]: ...
+    def create_episode(self, episode: ExecutionEpisode) -> ExecutionEpisode: ...
+    def get_episode(self, episode_id: str) -> ExecutionEpisode | None: ...
+    def append_event(self, event: RuntimeEvent) -> RuntimeEvent: ...
+    def list_events(self, episode_id: str) -> list[RuntimeEvent]: ...
+
+
 class SQLiteRuntimeStore:
     """Durable Phase 7 continuity store.
 
     SQLite is the baseline implementation, not a Cosmos semantic invariant.
     Runtime callers consume this interface rather than SQLite directly.
+    Concurrency-hardened (DEF-4.2): busy_timeout, WAL checkpointing, and a
+    reentrant lock serializing every connection (readers and writers alike)
+    so concurrent callers retry via the lock instead of racing SQLite's own
+    busy-timeout under high thread contention.
     """
 
-    def __init__(self, path: Path | str):
+    def __init__(self, path: Path | str, timeout: float = 30.0):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.timeout = timeout
+        self._closed = False
+        # RLock (not Lock): a plain Lock would deadlock if any method ever
+        # calls another store method (and so re-enters _connect()) from the
+        # same thread while already holding it. No such case exists today,
+        # but RLock costs nothing and closes off that whole class of bug
+        # rather than relying on every future change to avoid it.
+        self._write_lock = threading.RLock()
         self._initialize()
 
-    def _connect(self) -> sqlite3.Connection:
-        conn = sqlite3.connect(self.path)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA foreign_keys = ON")
-        conn.execute("PRAGMA journal_mode = WAL")
-        return conn
+    def close(self) -> None:
+        """Mark the store closed. Idempotent.
+
+        Connections are opened and closed around each operation, so no SQLite
+        file handle is held between calls. Closing therefore only forbids further
+        use; callers that discard a store (for example a temporary proof workspace)
+        should close it before removing the database file.
+        """
+        with self._write_lock:
+            self._closed = True
+
+    def __enter__(self) -> "SQLiteRuntimeStore":
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        self.close()
+
+    @contextmanager
+    def _connect(self) -> Iterator[sqlite3.Connection]:
+        with self._write_lock:
+            if self._closed:
+                raise RuntimeError(f"runtime store is closed: {self.path}")
+            conn = sqlite3.connect(self.path, timeout=self.timeout)
+            conn.row_factory = sqlite3.Row
+            conn.execute("PRAGMA foreign_keys = ON")
+            conn.execute("PRAGMA journal_mode = WAL")
+            conn.execute(f"PRAGMA busy_timeout = {int(self.timeout * 1000)}")
+            conn.execute("PRAGMA synchronous = NORMAL")
+            try:
+                with conn:
+                    yield conn
+            finally:
+                conn.close()
+
+    def checkpoint(self, mode: str = "PASSIVE") -> tuple[int, int, int]:
+        """Executes PRAGMA wal_checkpoint with specified mode (PASSIVE, FULL, RESTART, TRUNCATE)."""
+        with self._connect() as conn:
+            row = conn.execute(f"PRAGMA wal_checkpoint({mode})").fetchone()
+            return (row[0], row[1], row[2]) if row else (0, 0, 0)
 
     def _initialize(self) -> None:
         with self._connect() as conn:
@@ -281,6 +355,29 @@ class SQLiteRuntimeStore:
         assert result is not None
         return result
 
+    def link_obligation(self, task_ref: str, obligation_id: str) -> TaskRecord:
+        """Back-reference the obligation this runtime task executes (LOOP-2).
+
+        Converge "what to do" behind the obligation spine (DEC-2026-0920-08): a
+        runtime task becomes an *execution projection* of an obligation, stored
+        in the task's metadata so no schema migration is needed. The convergence
+        checker (tools/cosmos_objective_convergence.py) uses this link to detect
+        drift between a task's execution state and its obligation's state.
+        """
+        task = self.get_task(task_ref)
+        if task is None:
+            raise KeyError(f"unknown task: {task_ref}")
+        metadata = dict(task.metadata)
+        metadata["obligation_ref"] = obligation_id
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE runtime_tasks SET metadata_json = ?, updated_at = ? WHERE task_ref = ?",
+                (json.dumps(metadata, sort_keys=True), utc_now(), task_ref),
+            )
+        result = self.get_task(task_ref)
+        assert result is not None
+        return result
+
     # ---- Execution packages ---------------------------------------------
 
     def create_execution_package(self, package: ExecutionPackage) -> ExecutionPackage:
@@ -441,6 +538,15 @@ class SQLiteRuntimeStore:
                     f"runtime state conflict: expected {expected_state.value}, got {current.value}"
                 )
             validate_transition(current, target)
+            # Invariant 1 (LOOP-1 / DEC-2026-0920-07): an episode may not be
+            # completed until its result has been observed. Success (COMPLETED)
+            # requires a recorded result-observation event; FAILED/CANCELLED are
+            # exempt (failure is itself the observed result; Invariant 9).
+            if target == ExecutionState.COMPLETED and not self._has_result_observation(conn, episode_id):
+                raise ResultObservationRequired(
+                    f"episode {episode_id} cannot transition to COMPLETED without a recorded "
+                    f"result observation (Invariant 1); call record_result_observation() first"
+                )
             updated_at = utc_now()
             conn.execute(
                 """UPDATE runtime_episodes
@@ -643,6 +749,39 @@ class SQLiteRuntimeStore:
             )
             event.event_id = int(cur.lastrowid)
         return event
+
+    def record_result_observation(
+        self,
+        episode_id: str,
+        *,
+        correlation_id: str,
+        summary: str = "",
+        evidence_refs: list[str] | None = None,
+        verified: bool | None = None,
+    ) -> RuntimeEvent:
+        """Record that this episode's result was observed (Invariant 1, LOOP-1).
+
+        The canonical, single way to satisfy the completion precondition enforced
+        by ``transition_episode``. Carries the observed result summary and any
+        evidence refs so the observation is auditable, not a bare flag.
+        """
+        payload: dict[str, Any] = {"summary": summary, "evidence_refs": list(evidence_refs or [])}
+        if verified is not None:
+            payload["verified"] = verified
+        return self.append_event(RuntimeEvent(
+            episode_id=episode_id,
+            event_type=RESULT_OBSERVED_EVENT,
+            occurred_at=utc_now(),
+            correlation_id=correlation_id,
+            payload=payload,
+        ))
+
+    def _has_result_observation(self, conn: sqlite3.Connection, episode_id: str) -> bool:
+        row = conn.execute(
+            "SELECT 1 FROM runtime_events WHERE episode_id = ? AND event_type = ? LIMIT 1",
+            (episode_id, RESULT_OBSERVED_EVENT),
+        ).fetchone()
+        return row is not None
 
     def list_events(self, episode_id: str) -> list[RuntimeEvent]:
         with self._connect() as conn:

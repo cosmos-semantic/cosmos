@@ -1,18 +1,15 @@
 name: Authorization Validation
 
 on:
-  push:
-    paths:
-      - "fixtures/**/authorization-cases.json"
-      - "fixtures/**/graph.json"
-      - "tools/reference_authorization.py"
-      - "spec/capability/**"
   pull_request:
     paths:
       - "fixtures/**/authorization-cases.json"
       - "fixtures/**/graph.json"
       - "tools/reference_authorization.py"
       - "spec/capability/**"
+
+  workflow_dispatch:
+  workflow_dispatch:
 
 jobs:
   validate:

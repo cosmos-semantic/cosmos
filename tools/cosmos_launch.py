@@ -25,7 +25,7 @@ import argparse
 import json
 import os
 import shlex
-import subprocess
+from tools import cosmos_proc as subprocess
 import sys
 import textwrap
 from pathlib import Path
@@ -35,9 +35,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from tools.cosmos_session_brief import build_brief, render_markdown  # noqa: E402
-from tools.cosmos_project_adapters import ADAPTERS, attach_adapter  # noqa: E402
-
+from tools import cosmos_background as bg  # noqa: E402
+from tools.cosmos_project_adapters import ADAPTERS, attach_adapter
+from tools.cosmos_session_brief import build_brief, render_markdown
 
 # Per-actor command templates. {prompt} is replaced with the (possibly
 # world-augmented) prompt. Use {project} for the project root. Use
@@ -60,7 +60,7 @@ INVOCATIONS: dict[str, str] = {
 PREFER_ATTACH: set[str] = set(ADAPTERS.keys())
 
 
-def _load_pack(project_root: Path, override: Path | None = None) -> dict[str, Any] | None:
+def _load_pack(project_root: Path, override: Path | None = None) -> Any | None:
     """Load the live environment pack for the project, or None if absent.
 
     If ``override`` is given and points at a real file, that file is read
@@ -79,14 +79,18 @@ def _load_pack(project_root: Path, override: Path | None = None) -> dict[str, An
     for path in candidates:
         if path.is_file():
             try:
-                return json.loads(path.read_text(encoding="utf-8"))
-            except json.JSONDecodeError as exc:
-                print(f"[cosmos-launch] malformed pack at {path}: {exc}", file=sys.stderr)
-                return None
+                from tools.reference_environment_harness import load_environment_pack
+                return load_environment_pack(path)
+            except Exception:
+                try:
+                    return json.loads(path.read_text(encoding="utf-8"))
+                except json.JSONDecodeError as exc:
+                    print(f"[cosmos-launch] malformed pack at {path}: {exc}", file=sys.stderr)
+                    return None
     return None
 
 
-def _render_summary(pack: dict[str, Any]) -> str:
+def _render_summary(pack: Any) -> str:
     """Render a compact markdown world snapshot (default mode)."""
     try:
         brief = build_brief(pack, window_days=14, recent_activity_days=7, top_n=5)
@@ -95,16 +99,17 @@ def _render_summary(pack: dict[str, Any]) -> str:
     return render_markdown(brief)
 
 
-def _render_full_world(pack: dict[str, Any]) -> str:
+def _render_full_world(pack: Any) -> str:
     """Render the full graph as compact JSON (heavier mode)."""
     try:
-        return json.dumps(pack, indent=2, sort_keys=True, ensure_ascii=False)
+        data = pack.graph if hasattr(pack, "graph") else pack
+        return json.dumps(data, indent=2, sort_keys=True, ensure_ascii=False)
     except Exception as exc:  # noqa: BLE001
         return f"[cosmos-launch] full world dump failed: {exc}\n"
 
 
 def _apply_admission_flags(
-    pack: dict[str, Any] | None,
+    pack: Any | None,
     *,
     no_lint: bool,
     treat_warnings_as_fail: bool,
@@ -126,7 +131,8 @@ def _apply_admission_flags(
         # No pack is a soft miss — caller handles the "no world" message.
         return False, errors, warnings
 
-    tests = pack.get("tests")
+    manifest = pack.manifest if hasattr(pack, "manifest") else pack
+    tests = manifest.get("tests") if isinstance(manifest, dict) else None
     if tests is not None and isinstance(tests, dict):
         buckets = tests.get("buckets") or {}
         lint = buckets.get("lint") or {}
@@ -224,10 +230,13 @@ def _open_observatory(project_root: Path) -> None:
         print(f"[cosmos-launch] observatory not found at {obs}", file=sys.stderr)
         return
     try:
-        subprocess.Popen(  # noqa: S603 — intentional fire-and-forget
+        subprocess.Popen(
             [sys.executable, str(obs), "--project-root", str(project_root)],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
+            # W3.04: background helper — windowless. The actor CLI below is an
+            # explicit user invocation and keeps its normal visible console.
+            **bg.spawn_kwargs(background=True),
         )
     except OSError as exc:
         print(f"[cosmos-launch] could not open observatory: {exc}", file=sys.stderr)
@@ -383,10 +392,14 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"[cosmos-launch] invoking {args.actor} ...", file=sys.stderr)
     try:
-        completed = subprocess.run(  # noqa: S603 — list constructed by us
+        completed = subprocess.run(
             command,
             cwd=str(project_root),
             timeout=args.timeout,
+            # W3.04 negative control: this is the explicitly invoked actor CLI,
+            # a user-visible surface. It explicitly opts OUT of the background
+            # policy so its console stays visible.
+            **bg.spawn_kwargs(background=False),
         )
     except FileNotFoundError as exc:
         print(

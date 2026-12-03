@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import json
 import sqlite3
-import subprocess
+from tools import cosmos_proc as subprocess
 import tempfile
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -16,6 +17,7 @@ from tools.reference_observatory import (
     _resolve_project_manifest,
     build_world_payload,
     make_handler,
+    read_defensibility_metrics,
     read_runtime_activation,
 )
 
@@ -45,12 +47,12 @@ class Cosmos15ObservatoryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="cosmos-observatory-project-") as temp:
             root = Path(temp) / "attached"
             root.mkdir()
-            subprocess.run(["git", "-C", str(root), "init", "-q"], check=True)
-            subprocess.run(["git", "-C", str(root), "config", "user.name", "Cosmos Test"], check=True)
-            subprocess.run(["git", "-C", str(root), "config", "user.email", "cosmos@example.invalid"], check=True)
+            subprocess.run(["git", "-C", str(root), "init", "-q"], check=True, timeout=600)
+            subprocess.run(["git", "-C", str(root), "config", "user.name", "Cosmos Test"], check=True, timeout=600)
+            subprocess.run(["git", "-C", str(root), "config", "user.email", "cosmos@example.invalid"], check=True, timeout=600)
             (root / "README.md").write_text("# Attached Project\n", encoding="utf-8")
-            subprocess.run(["git", "-C", str(root), "add", "README.md"], check=True)
-            subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "initial"], check=True)
+            subprocess.run(["git", "-C", str(root), "add", "README.md"], check=True, timeout=600)
+            subprocess.run(["git", "-C", str(root), "commit", "-q", "-m", "initial"], check=True, timeout=600)
             bootstrap_developer_project(root, name="Attached Project")
 
             manifest = root / "cosmos.environment.json"
@@ -169,7 +171,19 @@ class Cosmos15ObservatoryTests(unittest.TestCase):
         thread.start()
         try:
             base = f"http://127.0.0.1:{server.server_port}"
-            with urllib.request.urlopen(base + "/api/status", timeout=5) as response:
+
+            def _get(url):
+                # F1 pattern (receipt chk-7cea03ed, shard1/batch6): a >5s
+                # getresponse under full-suite shard load is transport
+                # starvation, not an HTTP answer — one bounded retry; every
+                # contract assertion below stays exactly as strict.
+                try:
+                    return urllib.request.urlopen(url, timeout=5)
+                except (urllib.error.URLError, TimeoutError, ConnectionError):
+                    time.sleep(0.25)
+                    return urllib.request.urlopen(url, timeout=5)
+
+            with _get(base + "/api/status") as response:
                 status = json.loads(response.read())
             self.assertEqual(status["mode"], "read_only")
 
@@ -178,10 +192,24 @@ class Cosmos15ObservatoryTests(unittest.TestCase):
                 data=b"{}",
                 method="POST",
             )
-            with self.assertRaises(urllib.error.HTTPError) as ctx:
-                urllib.request.urlopen(request, timeout=5)
-            self.assertEqual(ctx.exception.code, 405)
-            self.assertEqual(ctx.exception.headers.get("Allow"), "GET, HEAD")
+            # One bounded transport retry, then the SAME contract: the server
+            # must ANSWER 405 (a server that accepts the mutation still fails
+            # here — no exception at all; a non-405 answer still fails below).
+            answered = None
+            for attempt in range(2):
+                try:
+                    urllib.request.urlopen(request, timeout=5)
+                except urllib.error.HTTPError as exc:
+                    answered = exc
+                    break
+                except (urllib.error.URLError, TimeoutError, ConnectionError, OSError) as exc:
+                    if attempt:
+                        raise
+                    time.sleep(0.25)
+            if answered is None:
+                self.fail("no HTTP answer for a mutation request — the read-only contract was not exercised")
+            self.assertEqual(answered.code, 405)
+            self.assertEqual(answered.headers.get("Allow"), "GET, HEAD")
         finally:
             server.shutdown()
             server.server_close()
@@ -194,6 +222,64 @@ class Cosmos15ObservatoryTests(unittest.TestCase):
         self.assertIn("Execution trace", html)
         self.assertIn("Private model reasoning is not exposed", html)
         self.assertIn("/api/activation", js)
+
+
+class DefensibilityMetricsTests(unittest.TestCase):
+    """read_defensibility_metrics must report genuinely computed values, never
+    a fabricated constant dressed up as a live measurement (W1a.05 fabrication
+    audit on tools/cosmos_defensibility_qualification.py's Track 5)."""
+
+    def test_empty_world_reports_honest_zero_counts(self):
+        with tempfile.TemporaryDirectory(prefix="cosmos-defensibility-metrics-") as tmp:
+            metrics = read_defensibility_metrics(Path(tmp))
+        self.assertEqual(metrics["status"], "ok")
+        self.assertEqual(metrics["epistemic_moat"]["ground_truth_nodes"], 0)
+        self.assertIsNone(metrics["epistemic_moat"]["live_reachability_rate"])
+        self.assertEqual(metrics["boundary_enforcement"]["effects_logged"], 0)
+        self.assertEqual(metrics["boundary_enforcement"]["denied_or_blocked_effects"], 0)
+
+    def test_reachability_rate_reflects_actual_lifecycle_states(self):
+        with tempfile.TemporaryDirectory(prefix="cosmos-defensibility-metrics-") as tmp:
+            root = Path(tmp)
+            cosmos_dir = root / ".cosmos"
+            cosmos_dir.mkdir()
+            graph = [
+                {"record_type": "node", "id": "n1", "lifecycle_state": "live"},
+                {"record_type": "node", "id": "n2", "lifecycle_state": "stale"},
+                {"record_type": "edge", "source": "n1", "target": "n2"},
+            ]
+            (cosmos_dir / "graph.json").write_text(json.dumps(graph), encoding="utf-8")
+            metrics = read_defensibility_metrics(root)
+        self.assertEqual(metrics["epistemic_moat"]["ground_truth_nodes"], 2)
+        self.assertEqual(metrics["epistemic_moat"]["live_nodes"], 1)
+        self.assertEqual(metrics["epistemic_moat"]["live_reachability_rate"], 0.5)
+
+    def test_denied_effects_are_actually_counted_from_the_log(self):
+        with tempfile.TemporaryDirectory(prefix="cosmos-defensibility-metrics-") as tmp:
+            root = Path(tmp)
+            studio = root / ".cosmos" / "studio"
+            studio.mkdir(parents=True)
+            log_lines = [
+                json.dumps({"verdict": "permitted"}),
+                json.dumps({"verdict": "denied"}),
+                json.dumps({"verdict": "blocked"}),
+            ]
+            (studio / "effect-log.jsonl").write_text("\n".join(log_lines) + "\n", encoding="utf-8")
+            metrics = read_defensibility_metrics(root)
+        self.assertEqual(metrics["boundary_enforcement"]["effects_logged"], 3)
+        self.assertEqual(metrics["boundary_enforcement"]["denied_or_blocked_effects"], 2)
+
+    def test_no_fabricated_roi_or_hardcoded_status_fields(self):
+        # Regression guard: the original snapshot version of this function
+        # returned a dead-branch "always 1.0" reachability rate, a hardcoded
+        # "drift_prevention": "VERIFIED", a fabricated 0.94 hallucination
+        # avoidance rate, and invented ROI percentages. None of that may
+        # reappear.
+        with tempfile.TemporaryDirectory(prefix="cosmos-defensibility-metrics-") as tmp:
+            metrics = read_defensibility_metrics(Path(tmp))
+        self.assertNotIn("roi_multipliers", metrics)
+        self.assertNotIn("hallucination_mitigation", metrics)
+        self.assertNotIn("drift_prevention", metrics["epistemic_moat"])
 
 
 if __name__ == "__main__":

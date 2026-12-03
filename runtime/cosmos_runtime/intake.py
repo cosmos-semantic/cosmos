@@ -23,6 +23,10 @@ class ObjectiveRequest:
     evidence_criteria: list[str] = field(default_factory=list)
     idempotency_key: str | None = None
     metadata: dict = field(default_factory=dict)
+    # LOOP-2 / DEC-2026-0920-08: the obligation this objective executes. When set,
+    # intake auto-links the runtime task to the obligation spine so "what to do"
+    # and "what is done" cannot silently diverge (convergence checker keys on it).
+    obligation_ref: str | None = None
     # Authorized dependency edges: this task becomes actionable only after every
     # referenced task is completed-and-verified (spec §7, §24). Deferred to
     # intake time so continuation can compute unlock without manufacturing scope.
@@ -83,6 +87,8 @@ class TaskIntakeService:
         task_meta = dict(request.metadata)
         task_meta["deliberation_tier"] = int(risk_breakdown.assigned_tier)
         task_meta["total_risk"] = risk_breakdown.total_risk
+        if request.obligation_ref:  # LOOP-2: auto-link to the obligation spine at intake
+            task_meta["obligation_ref"] = request.obligation_ref
 
         task = TaskRecord(
             task_ref=new_cosmos_id(),
@@ -144,6 +150,7 @@ class TaskIntakeService:
                 "environment_ref": request.environment_ref,
                 "scope_refs": task.scope_refs,
                 "idempotency_key": key,
+                "obligation_ref": request.obligation_ref,
                 "deliberation_tier": int(risk_breakdown.assigned_tier),
                 "deliberation_budget": risk_breakdown.budget.to_dict(),
             },

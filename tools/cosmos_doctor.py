@@ -21,13 +21,17 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import subprocess
+from tools import cosmos_proc as subprocess
 import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+if str(Path(__file__).resolve().parents[1]) not in sys.path:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from tools import cosmos_background as bg  # noqa: E402
 
 # --- Exit codes ---------------------------------------------------------------
 EX_OK = 0
@@ -152,6 +156,7 @@ def _check_cosmos_contents(project_root: Path, cosmos_dir: Path) -> dict[str, An
             capture_output=True,
             text=True,
             timeout=10,
+            **bg.spawn_kwargs(background=True),
         )
         for line in completed.stdout.splitlines():
             if line.startswith("?? "):
@@ -202,6 +207,10 @@ def _check_gate(label: str, cmd: list[str], cwd: Path, timeout: int) -> dict[str
             text=True,
             timeout=timeout,
             shell=use_shell,
+            # W3.04: the cmd.exe intermediary `shell=True` requires on Windows
+            # stays, but headless — output capture, exit code and timeout
+            # semantics are unchanged.
+            **bg.spawn_kwargs(background=True, shell=use_shell),
         )
         duration = time.monotonic() - started
         passed = completed.returncode == 0
@@ -253,6 +262,61 @@ def _check_all_gates(project_root: Path, quick: bool) -> list[dict[str, Any]]:
     ]
 
 
+# --- Command shadowing (audit incident 2026-09-16) ---------------------------
+# A stray extensionless text file named "powershell" in C:\Windows\System32 made
+# every `powershell ...` call from Git Bash execute a markdown document as a shell
+# script. Critical commands must resolve to real executables.
+CRITICAL_COMMANDS = ("powershell", "pwsh", "python", "py", "git", "cosmos", "node", "npm", "claude", "codex")
+
+
+def _looks_executable(path: Path) -> bool:
+    """True for PE binaries, shebang scripts, or files with an executable Windows extension."""
+    pathext = [e.lower() for e in os.environ.get("PATHEXT", ".COM;.EXE;.BAT;.CMD").split(";") if e]
+    if os.name == "nt" and path.suffix.lower() in pathext:
+        return True
+    try:
+        with path.open("rb") as handle:
+            head = handle.read(2)
+    except OSError:
+        return False
+    if head in (b"MZ", b"#!"):
+        return True
+    return os.name != "nt" and os.access(path, os.X_OK) and head[:1] in (b"\x7f",)
+
+
+def _check_command_shadowing(path_env: str | None = None, commands: tuple[str, ...] = CRITICAL_COMMANDS) -> dict[str, Any]:
+    """Fail when a non-executable file would be resolved before the real command.
+
+    Shell resolution differs (Git Bash accepts extensionless files; cmd/PowerShell use
+    PATHEXT), so any extensionless, non-executable file with a critical command's
+    name that appears on PATH before the real executable is reported.
+    """
+    search_path = path_env if path_env is not None else os.environ.get("PATH", "")
+    shadowed = []
+    for name in commands:
+        for directory in [d for d in search_path.split(os.pathsep) if d]:
+            candidate = Path(directory) / name
+            try:
+                is_file = candidate.is_file()
+            except OSError:
+                is_file = False
+            if is_file and not _looks_executable(candidate):
+                shadowed.append({"command": name, "path": str(candidate)})
+                break
+            real = [Path(directory) / f"{name}{ext}" for ext in (".exe", ".cmd", ".bat", ".ps1")]
+            if is_file or any(r.is_file() for r in real):
+                break
+    if shadowed:
+        return {
+            "check": "command-shadowing",
+            "passed": False,
+            "reason": "non-executable file shadows critical command(s): "
+            + ", ".join(f"{s['command']} -> {s['path']}" for s in shadowed),
+            "shadowed": shadowed,
+        }
+    return {"check": "command-shadowing", "passed": True, "reason": "critical commands resolve to executables", "shadowed": []}
+
+
 # --- Top-level doctor --------------------------------------------------------
 def run_doctor(
     project_root: str | Path,
@@ -260,12 +324,16 @@ def run_doctor(
     hook_stale_secs: int = _DEFAULT_HOOK_STALE_SECS,
     quick: bool = False,
     no_gates: bool = False,
+    path_env: str | None = None,
 ) -> dict[str, Any]:
     """Run the full doctor check set against a project root.
 
     Returns a structured dict; the operator's main() formats it for stdout.
     The single-line OK: / FAIL: verdict is the first line of stdout, so any
     host tool can ingest without parsing prose.
+
+    `path_env` overrides PATH for the command-shadowing check (tests pass an isolated
+    value so host PATH problems cannot leak into unrelated assertions).
 
     When `no_gates=True`, the 4 constitutional gates are not run at all
     (use this when pnpm is not on PATH, or for a fast pre-flight check).
@@ -276,6 +344,7 @@ def run_doctor(
     checks: list[dict[str, Any]] = []
     checks.append(_check_hook_status(cosmos_dir, hook_stale_secs))
     checks.append(_check_cosmos_contents(root, cosmos_dir))
+    checks.append(_check_command_shadowing(path_env))
     if not no_gates:
         checks.extend(_check_all_gates(root, quick=quick))
 

@@ -7,6 +7,17 @@ node_modules/
 .cosmos/
 cosmos.environment.json
 
+# Claude Code isolated-worktree scratch space for background subagents
+# (harness-managed, ephemeral, never part of the durable project record)
+.claude/worktrees/
+
+# Per-machine Claude Code settings, including the guard hook wiring written
+# by `tools/cosmos_guard.py install`. Deliberately never committed (D29):
+# the guard's tamper-resistance depends on branch-switching being unable to
+# alter or disable it, which only holds if this file stays outside the repo
+# history entirely, not merely un-added by convention.
+.claude/settings.local.json
+
 # Build, cache, and log noise
 __pycache__/
 *.pyc
@@ -42,4 +53,9 @@ tools/live_repository_scanner.py
 obs.err.log
 obs.out.log
 studio_debug.log
+
+.cosmos-demo/
+
+# Upstream workbench fork (local-only harness reference clone; never committed)
+integrations/deepseek-harness/workbench-fork/
 

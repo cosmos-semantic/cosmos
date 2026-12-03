@@ -19,6 +19,7 @@ import threading
 import time
 import urllib.parse
 from collections import Counter
+from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -221,6 +222,31 @@ class ControlCenterHandler(http.server.BaseHTTPRequestHandler):
         origin = self.headers.get("Origin")
         return origin is None or origin.lower() in {f"http://{host}" for host in hosts}
 
+    def parse_request(self) -> bool:
+        """Consume any request body before the handler dispatches it.
+
+        This handler intentionally defines NO do_POST: the capability probe
+        proves the read-only contract structurally (no mutating verb exists),
+        and BaseHTTPRequestHandler's fallback then answers the exact stdlib
+        501. But that fallback responds while the POST body is still unread,
+        so the close races the client's read and Windows can drop the queued
+        rejection (ConnectionAbortedError — reproduced 2-in-2000 unfixed,
+        surfacing as an ERROR in test_no_mutation_endpoints_exist during the
+        LC0.3 ratchet). Draining after a successful parse and before
+        dispatch keeps the response byte-identical (stdlib-generated) while
+        guaranteeing its delivery. Bodies are discarded, never interpreted:
+        read-only surface.
+        """
+        if not super().parse_request():
+            return False
+        try:
+            content_len = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            content_len = 0
+        if content_len > 0:
+            self.rfile.read(content_len)
+        return True
+
     def do_GET(self) -> None:
         if not self._local_request():
             self._send_json(403, {"error": "Local same-origin access only."})
@@ -308,7 +334,7 @@ class ControlCenterHandler(http.server.BaseHTTPRequestHandler):
                     })
             elif route == "/api/hygiene/status":
                 from tools.cosmos_hygiene import CosmosHygieneRunner
-                proj_root = Path(self.server.control_center_sources.get("project_root") or ROOT)
+                proj_root = Path(self.server.control_center_sources.get("project_root") or REPO_ROOT)
                 runner = CosmosHygieneRunner(repo_root=proj_root)
                 report = runner.run_hygiene(mode="incremental")
                 active_certs = [c.to_dict() for c in runner.ledger.get_active_certificates().values()]
