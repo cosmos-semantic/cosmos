@@ -3,16 +3,21 @@
 ## Quick Start (Cosmos 1.6 — P6.01)
 
 Cosmos 1.6 provides a unified CLI that takes you from "I have a Git repo" to
-"Cosmos is active and I can open the Studio" in one command:
+"Cosmos is active and I can open the Studio" in a few commands:
 
 ```bash
+cosmos setup
 python -m tools.cosmos init ~/code/my-project
 python -m tools.cosmos open ~/code/my-project
 ```
 
+`cosmos setup` is the once-per-machine activation: it registers the MCP server
+with Claude Code, OpenCode, and Codex and installs the Guard and Watchdog hooks.
+
 | Command | What it does |
 |---|---|
-| `cosmos init <path>` | Bootstrap a World, install githooks, activate the runtime DB, print URLs. Idempotent. |
+| `cosmos setup` | Register Cosmos once per machine and install the Guard/Watchdog hooks. |
+| `cosmos init <path>` | Bootstrap a World, retire legacy Cosmos hooks, build the retrieval index, print URLs. Idempotent. |
 | `cosmos open <path>` | Launch Cosmos Studio (default) or the Observatory (`--observatory`). |
 | `cosmos status <path>` | Show World health, activation state, and frozen-core drift. |
 | `cosmos validate <path>` | Validate the environment pack. |
@@ -27,12 +32,15 @@ cosmos.environment.json
 ├── first-inspection.json
 ├── actor-scripts.json
 ├── learning.json
-└── runtime.sqlite3
-.githooks/
-├── post-commit
-├── post-checkout
-└── post-merge
+└── retrieval/
+    └── index.sqlite3
 ```
+
+Cosmos installs **no Git hooks**: `init` retires hooks written by earlier
+Cosmos versions and does not replace them. Plain `init` also writes no
+per-project tool configuration. Use `cosmos init <path> --pin` when you want
+project-local `.mcp.json`, `CLAUDE.local.md`, `opencode.json`,
+`.codex/config.toml`, `.cosmos/CURRENT.md`, and `.cosmos/AGENT-RULES.md`.
 
 No specialist agents are created. The project world is durable; Actors/models
 enter it for a Task and may later be replaced.
@@ -65,7 +73,7 @@ The project world holds the durable graph, governing Knowledge, resource identit
 Requirements:
 
 - Git
-- Python 3.12
+- Python 3.10–3.14
 - `jsonschema`
 
 From the Cosmos repository:
@@ -273,9 +281,10 @@ The command refuses:
 
 So it is suitable as the first live operating step.
 
-### 6. Watch it in the Observatory
+### 6. Watch it in the legacy 1.5 Observatory
 
-In another terminal:
+The certified 1.5 baseline used the read-only `reference_observatory`. Start it
+in another terminal:
 
 ```bash
 python -m tools.reference_observatory \
@@ -287,6 +296,11 @@ Open:
 ```text
 http://127.0.0.1:8765
 ```
+
+> **Cosmos 1.6 uses a different Observatory.** The current viewer is
+> `cosmos open <path> --observatory`, served on `http://127.0.0.1:7777`
+> (see the Quick Start above). The 1.5 command and port below are retained for
+> the certified 1.5 baseline only.
 
 The graph rotates as a night-sky constellation.
 
@@ -420,9 +434,9 @@ The model may disappear. The project world must remain intelligible.
 
 ## Where empirical results go
 
-During the Cosmos 1.5 test period, record observations under the empirical test program defined in:
-
-`docs/EMPIRICAL-TEST-PROGRAM.md`
+During the Cosmos 1.5 test period, record observations in your issue tracker or
+in the project's `.cosmos/` state until they are strong enough to justify a
+version decision.
 
 Do not turn every observation into an architecture change.
 

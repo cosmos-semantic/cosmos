@@ -2,6 +2,10 @@
 # Normalize the source tree by default.
 * text=auto
 
+# The Apache-2.0 LICENSE is a byte-exact publication artifact. Keep the
+# canonical LF form on every platform, including Windows core.autocrlf=true.
+LICENSE text eol=lf
+
 # The certified release archives are byte-exact cryptographic baselines.
 # Mark them -text so Git never applies EOL conversion (which would corrupt
 # the recorded SHA-256 checksums on Windows autocrlf checkouts).

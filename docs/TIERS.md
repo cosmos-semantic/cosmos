@@ -6,7 +6,7 @@ exists today.
 **Sources, and nothing else:** the tier placement comes only from
 [the P7.04 Packaging Matrix](verification/COSMOS-1.6-P7.04-PACKAGING-MATRIX.md) (sections 1 to 6) and its
 [section 7 amendment](verification/COSMOS-1.6-P7.04-PACKAGING-MATRIX.md#7-amendment-trust-features-owner-decision-2026-10-11)
-(trust features, owner decision 2026-10-11). The "today" column comes only from `docs/backlog.json` in this repository.
+(trust features, owner decision 2026-10-11). The "today" column describes what this Community distribution actually ships, not a promise about future work.
 
 **The promise that does not change:** the Community tier is free and open source (Apache-2.0), and **trust is never
 paywalled**: the merge gate, the vault, the progress watchdog and the scorecard are free, locally, in every tier. Paid
@@ -21,12 +21,11 @@ it is not a price list or a launch.
 
 | Word | Meaning |
 |------|---------|
-| **Shipped** | A backlog item for it is `done` in `docs/backlog.json` (its proof passed on the merged code). |
-| **Planned** | A backlog item for it is `open`. It may be partly built, but the project has not marked it done. |
-| **Not tracked** | No item in `docs/backlog.json` covers it. We make no claim that it exists or works today. |
+| **Shipped** | Available in the current Community distribution. |
+| **Planned** | Designed and scheduled, but not available yet. |
+| **Not tracked** | No committed work item covers it. We make no claim that it exists or works today. |
 
-The same facts, read from the backlog at the moment you ask, are available at the command line: `cosmos progress` prints what is
-done, what is open, what is being worked on and what waits for you, and `cosmos next` names the next backlog item to build.
+**Shipped** means the feature is present in this Community distribution. A feature marked **Planned** or **Not tracked** is not a commitment to a date or a price.
 
 ## Community: free, open source, runs on your machine
 
@@ -42,9 +41,9 @@ done, what is open, what is being worked on and what waits for you, and `cosmos 
 | Vault: tamper-proof local home for the gate's rules and approvals | Shipped | F-009 |
 | Progress watchdog (catches futile agent loops) | Shipped | F-007 |
 | Trust-readiness checklist (attacks Cosmos item by item; reports READY only when every attack is refused) | Shipped | F-022 |
-| Scorecard (proves each feature improves the product) | Not tracked | none (a milestone-scorecard command exists; no backlog item marks it done) |
+| Scorecard (proves each feature improves the product) | Not tracked | none (a milestone-scorecard command exists; no committed item marks it done) |
 | Observatory: see the world (read-only) | Shipped | F-011 |
-| Local world creation, reading, writing; local Studio and CLI | Not tracked | none (the current backlog is about the install-once flow) |
+| Local world creation, reading, writing; local Studio and CLI | Not tracked | none (current work is about the install-once flow) |
 | Local model gateway with your own keys (BYOM); DeepSeek reference plugin pack | Not tracked | none |
 | Export, conformance tooling, cold-start reconstruction, local provenance inspection, smoke and regression tests | Not tracked | none |
 
@@ -53,8 +52,7 @@ Source for every row in this section: P7.04 section 1 (Community table), section
 
 ## Team Cloud: paid, for teams
 
-Everything here is something Cosmos hosts or coordinates for a team. None of it exists yet, and `docs/backlog.json` has no
-item for any of it, so all of it is **Not tracked** (not started as far as the backlog shows).
+Everything here is something Cosmos hosts or coordinates for a team. None of it exists yet, and no committed work item covers any of it, so all of it is **Not tracked** (not started as far as the project's durable state shows).
 
 | Feature | What it adds over Community | Source |
 |---------|----------------------------|--------|
@@ -75,7 +73,7 @@ item for any of it, so all of it is **Not tracked** (not started as far as the b
 
 ## Enterprise: paid, annual contract
 
-Not started as far as the backlog shows; every row is **Not tracked**.
+Not started as far as the project's durable state shows; every row is **Not tracked**.
 
 | Feature | Source |
 |---------|--------|
@@ -98,6 +96,6 @@ policy packs, and paid implementation and training services (section 1). All **N
 
 ## Also planned, and not tied to a tier by the matrix
 
-These backlog items are open and the matrix does not place them in a tier, so this page does not either:
+These planned items are not placed in a tier by the matrix, so this page does not either:
 end-of-session learning (F-010), memory maintenance (F-012), Cosmos dispatching the next task itself (F-013), Cosmos
 repairing its own install (F-014), a gate that is fast (F-015), Cosmos staying fast for users (F-016), agents waking on events instead of timers (F-017), nobody overriding Cosmos (F-018), decision cards (F-019), catching a wrong direction early (F-020), several features proven in one PR (F-021), unattended safety, meaning pause and budget caps (F-031), talking to Cosmos directly (F-032), task packets and contract verification (F-033), and this page itself (F-030).

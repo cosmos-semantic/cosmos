@@ -93,7 +93,7 @@ Every later version must run its relevant regression and conformance evidence ag
 
 Cosmos 1.6 closed on 2026-09-06 at commit `81596bb` (tag `cosmos-v1.6.0-preview`) with release label **Developer Preview**. Its canonical plan remains at [versions/COSMOS-1.6.md](versions/COSMOS-1.6.md); closeout evidence is in `docs/verification/COSMOS-1.6-P7.06-VERSION-CLOSEOUT.md`.
 
-The owner approved **Cosmos 1.6.x — Productization & Visibility** on 2026-09-07 as the active additive workstream: making the implemented architecture visible and attributable (Cosmos Delta, read-only Control Center, epistemic integrity MVP) and repairing verified preview-period defects. Its canonical plan is [versions/COSMOS-1.6.x-PRODUCTIZATION.md](versions/COSMOS-1.6.x-PRODUCTIZATION.md). The live status and exact next Task remain authoritative in [ROADMAP.md](ROADMAP.md).
+The owner approved **Cosmos 1.6.x — Productization & Visibility** on 2026-09-07 as the active additive workstream: making the implemented architecture visible and attributable (Cosmos Delta, read-only Control Center, epistemic integrity MVP) and repairing verified preview-period defects. Its canonical plan is [versions/COSMOS-1.6.x-PRODUCTIZATION.md](versions/COSMOS-1.6.x-PRODUCTIZATION.md). The live status and exact next Task remain authoritative in the project roadmap.
 
 Once a later version intentionally changes or adds content inside a 1.5 frozen path, the evolving checkout is expected to differ from the 1.5 core. The 1.5 regression authority is then the immutable `cosmos-v1.5.0` release reconstructed through `tools/verify_cosmos15_release_archive.py`, not a claim that the active checkout still is 1.5. A passing live-tree 1.5 verifier must never be achieved by ignoring committed later-version changes.
 
@@ -101,7 +101,7 @@ Once a later version intentionally changes or adds content inside a 1.5 frozen p
 
 Real-world operation may reveal useful architectural clarifications or operator behaviors that do not independently justify a new version.
 
-Record those items in [ARCHITECTURE-CANDIDATES.md](ARCHITECTURE-CANDIDATES.md) rather than editing the frozen 1.5 core.
+Record those items in the architecture candidate register rather than editing the frozen 1.5 core.
 
 An Architecture Candidate is not approved future scope and does not authorize a version bump. It is a review queue for the next version that is independently justified under the evidence-before-version rule.
 
