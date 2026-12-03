@@ -38,10 +38,10 @@ irm https://raw.githubusercontent.com/cosmos-semantic/cosmos/main/install.ps1 | 
 
 The installer installs from the `main` branch of this repository, runs `cosmos setup` for you, and only reports success after the installed `cosmos` command has run. If it prints an error, nothing was installed. Set `COSMOS_PYTHON` to choose a specific interpreter (for example `C:\Python312\python.exe`).
 
-### Option B: PyPI Developer Preview (pinned)
+### Option B: PyPI Developer Preview
 
 ```bash
-pip install --pre cosmos-platform==1.6.0.dev1
+pip install --pre cosmos-platform
 cosmos setup
 ```
 
