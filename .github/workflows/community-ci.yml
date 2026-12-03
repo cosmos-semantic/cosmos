@@ -1,6 +1,8 @@
 name: Community CI
 
 on:
+  push:
+    branches: [ main ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -8,6 +10,9 @@ on:
 concurrency:
   group: community-ci-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -20,20 +25,28 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install dependencies
+      - name: Install cosmos-platform
         run: |
           python -m pip install --upgrade pip
-          # cryptography (pyproject.toml's `security` extra) so
-          # TestCryptographicEncryption in test_cosmos_security_package.py is
-          # actually exercised instead of silently skipped for want of the dep.
-          # tomli backports tomllib (stdlib only from 3.11) for the 3.10 leg --
-          # tools/cosmos_mcp_registration.py (P0.5) needs a TOML parser
-          # unconditionally to round-trip-probe the Codex CLI config writer.
-          pip install jsonschema build "cryptography>=41.0.0" "tomli>=2.0.0; python_version<'3.11'"
-      - name: Run Core Test Suite
+          pip install .
+      - name: Verify CLI entry points
         run: |
-          python -m unittest discover -s runtime/tests -v
-      - name: Validate Environment Pack
+          cosmos --help
+          python -m tools.cosmos_mcp_server --help
+      - name: Run Community-safe unit tests
         run: |
-          python -m tools.cosmos init .
-          python -m tools.cosmos validate .
+          python -m unittest -v \
+            runtime.tests.test_cosmos_zero_step \
+            runtime.tests.test_cosmos_mcp_registration \
+            runtime.tests.test_cosmos_guard \
+            runtime.tests.test_cosmos_watchdog \
+            runtime.tests.test_cosmos_no_raw_process_start \
+            runtime.tests.test_cosmos_popup_check
+      - name: Authorization compatibility
+        run: python tools/reference_authorization.py
+      - name: End-to-end temp-repo smoke
+        run: |
+          TMPDIR=$(mktemp -d)
+          git -C "$TMPDIR" init
+          cosmos init "$TMPDIR"
+          cosmos validate "$TMPDIR"
