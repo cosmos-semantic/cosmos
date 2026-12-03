@@ -17,6 +17,16 @@ from tools import cosmos_setup, cosmos_watchdog as wd
 POLICY = dict(wd.DEFAULT_POLICY)
 
 
+def _wait_healthy(port: int, timeout: float = 5.0) -> bool:
+    """serve() runs in a thread: the first connect can arrive before it has bound the port (Linux CI)."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        if wd._healthy(port, timeout=0.25):
+            return True
+        time.sleep(0.05)
+    return wd._healthy(port, timeout=0.25)
+
+
 def _judge(**overrides):
     args = dict(progress=False, waiting=False, streak=1, budget_elapsed_s=0.0, budget_s=5400.0,
                 top_rerun=None, top_failure=None, policy=POLICY)
@@ -337,7 +347,7 @@ class DaemonTests(unittest.TestCase):
         self.addCleanup(notifier.stop)
         server = threading.Thread(target=wd.serve, args=(self.port,), daemon=True)
         server.start()
-        self.assertTrue(wd._healthy(self.port, timeout=5.0), "the daemon did not start")
+        self.assertTrue(_wait_healthy(self.port), "the daemon did not start")
 
     def _post(self, payload):
         import http.client
@@ -601,7 +611,7 @@ class EnforcementGapRegressionTests(unittest.TestCase):
 
         server = threading.Thread(target=wd.serve, args=(self.port,), daemon=True)
         server.start()
-        self.assertTrue(wd._healthy(self.port, timeout=5.0), "watchdog daemon did not start")
+        self.assertTrue(_wait_healthy(self.port), "watchdog daemon did not start")
 
     def _git(self, repo: Path, *args: str):
         subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True, timeout=120)

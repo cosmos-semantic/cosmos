@@ -39,6 +39,7 @@ class PopupRuleTests(unittest.TestCase):
 
 
 class LauncherFlagTests(unittest.TestCase):
+    @unittest.skipUnless(os.name == "nt", "STARTUPINFO is Windows-only")
     def test_every_windows_launch_gets_create_no_window_and_never_a_detached_process(self):
         with mock.patch.object(os, "name", "nt"):
             kwargs = proc._hidden({"creationflags": proc.DETACHED_PROCESS | proc.CREATE_NEW_CONSOLE})
@@ -47,6 +48,7 @@ class LauncherFlagTests(unittest.TestCase):
         self.assertFalse(flags & proc.DETACHED_PROCESS)
         self.assertFalse(flags & proc.CREATE_NEW_CONSOLE)
 
+    @unittest.skipUnless(os.name == "nt", "STARTUPINFO is Windows-only")
     def test_a_windows_launch_hides_its_window_for_gui_capable_programs_too(self):
         with mock.patch.object(os, "name", "nt"):
             kwargs = proc._hidden({})

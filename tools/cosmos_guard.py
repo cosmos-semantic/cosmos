@@ -44,6 +44,7 @@ import re
 import shlex
 import shutil
 import sys as _cosmos_sys
+import tempfile
 import pathlib as _cosmos_pathlib
 _cosmos_root = str(_cosmos_pathlib.Path(__file__).resolve().parents[1])  # the file can run as a script from any folder
 if _cosmos_root not in _cosmos_sys.path:
@@ -298,13 +299,22 @@ def workspace_roots(project_root: Path | None, extra: list[str] | None = None) -
     roots: list[Path] = []
     if project_root:
         roots.append(project_root)
-    for var in ("TEMP", "TMP", "TMPDIR"):
-        if os.environ.get(var):
-            roots.append(Path(os.environ[var]))
+    temp_vars = [os.environ[var] for var in ("TEMP", "TMP", "TMPDIR") if os.environ.get(var)]
+    for value in temp_vars:
+        roots.append(Path(value))
+    if not temp_vars:
+        # POSIX runners often set none of TEMP/TMP/TMPDIR; tempfile then answers /tmp. It is still a temp folder
+        # ("allows ... temp" is a promise of this guard), so it must not read as an unregistered external write.
+        roots.append(Path(tempfile.gettempdir()))
     for item in extra or []:
         if item:
             roots.append(Path(item))
-    return [Path(os.path.realpath(r)) for r in roots]
+    unique: list[Path] = []
+    for root in roots:
+        resolved = Path(os.path.realpath(root))
+        if resolved not in unique:
+            unique.append(resolved)
+    return unique
 
 
 def matches_globs(path: Path, root: Path | None, globs: list[str]) -> str | None:

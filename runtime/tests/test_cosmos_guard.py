@@ -822,6 +822,15 @@ class TaskContractGuardTests(GuardTestBase):
         temp_file = Path(self._tmp.name) / "outside-repo.txt"
         self.assertEqual(self.tool("Write", file_path=str(temp_file)).decision, "silent")
 
+    def test_default_temp_directory_is_a_workspace_root_without_temp_environment(self):
+        # GitHub's Ubuntu runner sets none of TEMP/TMP/TMPDIR; the default /tmp is still a temp folder (X-150).
+        expected = Path(os.path.realpath(tempfile.gettempdir()))
+        with mock.patch.dict(os.environ, {}, clear=False):
+            for var in ("TEMP", "TMP", "TMPDIR"):
+                os.environ.pop(var, None)
+            roots = [Path(os.path.realpath(root)) for root in guard.workspace_roots(self.root)]
+        self.assertIn(expected, roots)
+
     def test_worker_contract_allowlist_and_out_of_scope_override(self):
         self._write_contract("worker.json", {
             "schema": "cosmos.task-contract/1",
