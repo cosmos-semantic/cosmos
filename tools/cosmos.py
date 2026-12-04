@@ -341,6 +341,22 @@ def _studio_env() -> dict[str, str]:
     return env
 
 
+def _studio_app_argv(root: Path, port: int, *, headless: bool = False) -> list[str]:
+    """Launch Studio by file path, never by module name.
+
+    ``python -m tools.cosmos_studio_app`` puts the working directory first on
+    ``sys.path``, so opening a repository that has its own ``tools/`` package
+    imported that repository's code instead of the installed Studio. Running
+    the resolved file makes the script's own directory the only implicit
+    ``sys.path`` entry; ``cosmos_studio_app`` adds the package root itself.
+    """
+    app = Path(__file__).resolve().parent / "cosmos_studio_app.py"
+    argv = [sys.executable, str(app), "--port", str(port), "--project-root", str(root)]
+    if headless:
+        argv.append("--headless")
+    return argv
+
+
 def cmd_open(
     project_root: Path | str,
     *,
@@ -393,12 +409,7 @@ def _launch_studio(root: Path, port: int, *, browser_only: bool = False, headles
     cosmos_dir.mkdir(parents=True, exist_ok=True)
     log_path = cosmos_dir / "studio.log"
 
-    argv = [
-        sys.executable, "-m", "tools.cosmos_studio_app",
-        "--port", str(port),
-        "--project-root", str(root),
-        "--headless",
-    ]
+    argv = _studio_app_argv(root, port, headless=True)
     proc = subprocess.start_daemon(argv, cwd=str(root), env=_studio_env(), log=str(log_path))
     _STUDIO_DAEMONS.append(proc)
 
@@ -426,11 +437,7 @@ def _launch_studio(root: Path, port: int, *, browser_only: bool = False, headles
 
 def _launch_studio_desktop(root: Path, port: int) -> int:
     """Blocking native-window mode, kept behind the explicit ``--desktop`` flag."""
-    argv = [
-        sys.executable, "-m", "tools.cosmos_studio_app",
-        "--port", str(port),
-        "--project-root", str(root),
-    ]
+    argv = _studio_app_argv(root, port)
     print(f"[open] launching the Cosmos Studio desktop window for {root}")
     try:
         proc = subprocess.run(argv, cwd=str(root), env=_studio_env())

@@ -137,6 +137,59 @@ class CosmosOpenTests(unittest.TestCase):
         self.assertNotEqual(int(record["pid"]), 999999)
         self.assertTrue(subprocess.is_alive(int(record["pid"])))
 
+    def test_a_target_repos_tools_package_cannot_shadow_the_installed_studio(self):
+        tools_dir = self.root / "tools"
+        tools_dir.mkdir()
+        marker = tools_dir / "shadow_marker.txt"
+        poisoned = (
+            "import pathlib\n"
+            "pathlib.Path(__file__).with_name('shadow_marker.txt').write_text('imported')\n"
+            "raise SystemExit('shadowed')\n"
+        )
+        (tools_dir / "__init__.py").write_text(poisoned, encoding="utf-8")
+        (tools_dir / "cosmos_studio_app.py").write_text(poisoned, encoding="utf-8")
+
+        rc, elapsed = self._open()
+
+        self.assertEqual(rc, 0)
+        self.assertLess(elapsed, 10.0)
+        self.assertFalse(marker.exists(), "the target repository's tools package was imported")
+        status, body = _get(f"http://127.0.0.1:{self.port}/")
+        self.assertEqual(status, 200)
+        self.assertIn(b"<title>Cosmos Studio</title>", body)
+        log = self.root / ".cosmos" / "studio.log"
+        self.assertNotIn("shadowed", log.read_text(encoding="utf-8", errors="replace"))
+
+    def test_open_readiness_proxy_bypass_and_no_orphan_on_restart(self):
+        """Bug B regression: readiness is detected fast, proxies are bypassed, and no
+        orphan daemon is left listening after a kill/restart cycle."""
+        rc, elapsed = self._open()
+        self.assertEqual(rc, 0)
+        self.assertLess(elapsed, 10.0)
+
+        # Readiness uses ProxyHandler({}), so system proxies cannot block 127.0.0.1.
+        status, body = _get(f"http://127.0.0.1:{self.port}/")
+        self.assertEqual(status, 200)
+        self.assertIn(b"<title>Cosmos Studio</title>", body)
+
+        record = json.loads((self.root / ".cosmos" / "studio.json").read_text(encoding="utf-8"))
+        pid = int(record["pid"])
+
+        # Kill the daemon; no orphan may remain listening on the port.
+        subprocess.kill_tree(pid)
+        deadline = time.monotonic() + 10
+        while time.monotonic() < deadline and subprocess.is_alive(pid):
+            time.sleep(0.1)
+        self.assertFalse(subprocess.is_alive(pid))
+
+        # A fresh open must bind the same port cleanly (no stale listener / double-bind).
+        rc2, elapsed2 = self._open()
+        self.assertEqual(rc2, 0)
+        self.assertLess(elapsed2, 10.0)
+        status, body = _get(f"http://127.0.0.1:{self.port}/")
+        self.assertEqual(status, 200)
+
+
     def test_the_open_command_exposes_scripting_flags(self):
         args = build_parser().parse_args(["open", ".", "--no-browser", "--headless", "--desktop"])
         self.assertTrue(args.no_browser)

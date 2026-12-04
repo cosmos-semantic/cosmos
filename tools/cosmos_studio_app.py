@@ -2121,9 +2121,26 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
 
 
 class _StudioTCPServer(socketserver.TCPServer):
-    """A Studio listener that can rebind promptly after a restart."""
+    """A Studio listener that can rebind promptly after a restart.
 
-    allow_reuse_address = True
+    On Windows, SO_EXCLUSIVEADDRUSE makes a second bind to an already-listening
+    port fail loudly instead of silently sharing the socket, so a target repo
+    that runs its own listener can never accidentally double-bind port 8766.
+    SO_REUSEADDR and SO_EXCLUSIVEADDRUSE are mutually exclusive on Windows, so
+    SO_REUSEADDR is disabled there.
+    """
+
+    allow_reuse_address = not sys.platform.startswith("win")
+
+    if sys.platform.startswith("win"):
+
+        def server_bind(self):  # type: ignore[override]
+            import socket as _socket
+
+            self.socket.setsockopt(
+                _socket.SOL_SOCKET, _socket.SO_EXCLUSIVEADDRUSE, 1
+            )
+            return super().server_bind()
 
 
 def run_studio_server(port: int = 8766, project_root: Path | str | None = None) -> socketserver.TCPServer:
