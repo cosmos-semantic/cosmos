@@ -28,7 +28,7 @@
 This decision leaves every approved Cosmos principle (`docs/PRINCIPLES.md`), `COSMOS-1.6-P7.04-MONETIZATION-DECISION.md`, and `COSMOS-1.6-P7.04-PACKAGING-MATRIX.md` (§3, §5, §6, §7) intact:
 
 - **Trust is never paywalled (§7):** The deterministic merge gate, OS-protected local vault, progress watchdog, and scorecard remain free locally under Apache-2.0 in every tier forever.
-- **Core local freedoms (§3):** Local World creation/reading/writing, local Studio and CLI, BYOM local model gateways, cold-start reconstruction from local durable state, local conformance and smoke tests, audit inspection of local provenance records, and full World export/portability are never billed or restricted.
+- **Core local freedoms (§3):** Local World creation/reading/writing, local CLI and tooling, BYOM local model gateways, cold-start reconstruction from local durable state, local conformance and smoke tests, audit inspection of local provenance records, and full World export/portability are never billed or restricted.
 - **Non-coercive tier boundaries (§5, §6):** Nothing is removed or degraded in Community to force upgrades, and cancelling Team Cloud or Enterprise retains all local Worlds, data portability, and Community capabilities.
 
 ## 4. Repository Boundary Enforcement

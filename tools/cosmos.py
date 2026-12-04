@@ -108,8 +108,8 @@ def _init_retrieval_index(root: Path) -> str:
             f"{report['indexed_files']} file(s), {report['chunks']} chunk(s)")
 
 
-def cmd_init(project_root: Path | str, *, studio_port: int = DEFAULT_STUDIO_PORT, pin: bool = False) -> int:
-    """One-command onboarding: bootstrap, retire old hooks, index, harness connections, Claude Code, URLs.
+def cmd_init(project_root: Path | str, *, pin: bool = False) -> int:
+    """One-command onboarding: bootstrap, retire old hooks, index, harness connections, Claude Code.
 
     Idempotent: if ``cosmos.environment.json`` already exists, bootstrap is skipped and the rest is
     refreshed. The scripted 1.5 live-read is not part of init (``cosmos15_operator live-read`` runs it).
@@ -184,13 +184,9 @@ def cmd_init(project_root: Path | str, *, studio_port: int = DEFAULT_STUDIO_PORT
         if connected["user_scope_cosmos_server_shadows_project"]:
             print(f"[warn] {shadow_warning()}")
 
-    studio_url = f"http://127.0.0.1:{studio_port}/"
-    observatory_url = f"http://127.0.0.1:{DEFAULT_OBSERVATORY_PORT}/"
-
     print()
     print(f"[OK] Cosmos is active for {root.name}")
-    print(f"     Studio:      {studio_url}  (cosmos open {root})")
-    print(f"     Observatory:  {observatory_url}  (cosmos open {root} --observatory)")
+    print("     Next: open the project in your coding tool. The Guard and Watchdog hooks are registered.")
     print()
     return 0
 
@@ -808,7 +804,6 @@ def build_parser() -> argparse.ArgumentParser:
     # init
     init = sub.add_parser("init", help="bootstrap a World around an existing Git repo")
     init.add_argument("project_root", type=Path, help="path to the project to attach")
-    init.add_argument("--studio-port", type=int, default=DEFAULT_STUDIO_PORT)
     init.add_argument("--pin", action="store_true",
                       help="also write this project's own tool configs (.mcp.json, CLAUDE.local.md, opencode.json, "
                            ".codex) instead of relying on the global registration")
@@ -1058,7 +1053,7 @@ def main() -> int:
         if args.command in ("delta", "report") else None)
 
     if args.command == "init":
-        return cmd_init(args.project_root, studio_port=args.studio_port, pin=args.pin)
+        return cmd_init(args.project_root, pin=args.pin)
     elif args.command == "setup":
         return cmd_setup(print_only=args.print_only, remove=args.remove, home=args.home, with_push=args.with_push)
     elif args.command == "open":

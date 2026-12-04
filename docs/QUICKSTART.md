@@ -1,13 +1,44 @@
-# Cosmos Platform — 5-Minute Quickstart
+# Cosmos Platform — Quickstart
 
-**Give your coding agent a World.**
+**Keep AI coding agents inside the files you approved — enforced by local hooks, not prompts.**
 
-Cosmos is not another agent. It is a **Semantic Operating Environment for Interchangeable Intelligence**.
-You bring your preferred coding agent (Claude Code, OpenCode, Codex, Cursor, Cline, or Aider) and your preferred model (Claude, Gemini, DeepSeek, or a local model). Cosmos provides the durable World, graph memory, safety boundaries, and cross-model continuity.
+Cosmos runs on your machine beside the coding agent you already use. It blocks edits you did not approve, and it checks the real diff and test output before you merge. It does not replace Claude Code, OpenCode, or Codex, it does not ask you to switch IDE, and it does not send your code through a cloud proxy.
 
 ---
 
-## 1. Install
+## 1. The 30-second version
+
+```bash
+pip install --pre cosmos-platform
+cosmos setup
+cd your-repo && cosmos init .
+cosmos packet contract --id task-1 --mode worker --allow src/auth.py
+cosmos packet verify --contract .cosmos/contracts/task-1.json
+cosmos status .
+```
+
+| Command | What it does |
+|---|---|
+| `pip install --pre cosmos-platform` | Installs the `cosmos` command. It changes nothing else. |
+| `cosmos setup` | Connects the hooks to the coding tools installed on this machine. Run it once. |
+| `cd your-repo && cosmos init .` | Creates the `.cosmos/` state inside your repository. |
+| `cosmos packet contract --id task-1 --mode worker --allow src/auth.py` | Records one task and the only file it may change. |
+| `cosmos packet verify --contract .cosmos/contracts/task-1.json` | Checks the real diff against that record. |
+| `cosmos status .` | Shows whether Cosmos is active and what it is enforcing. |
+
+`src/auth.py` is an example. Put the file your task actually touches in `--allow`. It accepts a comma-separated list of paths and globs, and `cosmos packet contract` also takes `--verify "python -m pytest tests/api"` when you want the merge check to run a command.
+
+---
+
+## 2. Install
+
+### From PyPI (Developer Preview)
+
+```bash
+pip install --pre cosmos-platform
+```
+
+`pip install` only installs the `cosmos` CLI. It does not modify your repositories, agent settings, hooks, or MCP configuration. `cosmos setup` (section 3) is the separate, one-time activation step.
 
 ### One-line installer (tracks `main`)
 
@@ -23,15 +54,6 @@ irm https://raw.githubusercontent.com/cosmos-semantic/cosmos/main/install.ps1 | 
 
 The installer installs from the `main` branch of this repository, runs `cosmos setup`, and reports success only after the installed `cosmos` command has run. If it prints an error, nothing was installed.
 
-### From PyPI (Developer Preview)
-
-```bash
-pip install --pre cosmos-platform
-cosmos setup
-```
-
-`pip install` only installs the `cosmos` CLI. It does not modify your repositories, agent settings, hooks, or MCP configuration. `cosmos setup` is the separate, one-time activation step (section 2).
-
 ### From a clone
 
 ```bash
@@ -43,7 +65,7 @@ Then run `sh install.sh` (Linux / macOS) or `.\install.ps1` (Windows PowerShell)
 
 ---
 
-## 2. Activate Cosmos once per machine
+## 3. Activate Cosmos once per machine
 
 ```bash
 cosmos setup
@@ -51,7 +73,7 @@ cosmos setup
 
 `cosmos setup` writes one user-level registration per installed tool:
 
-- **Claude Code:** the Cosmos MCP server plus the Guard and Watchdog hooks.
+- **Claude Code:** the Cosmos MCP server plus the Guard (file boundary) and Watchdog (stuck-agent) hooks.
 - **OpenCode:** the Cosmos MCP server plus the watchdog plugin.
 - **Codex:** the Cosmos MCP server in `~/.codex/config.toml`.
 
@@ -67,7 +89,7 @@ Remove the registration later with `cosmos setup --remove`.
 
 ---
 
-## 3. Attach a World to your repository
+## 4. Add Cosmos to your repository
 
 Navigate to any existing Git repository and run:
 
@@ -81,7 +103,7 @@ cd C:\code\my-project
 cosmos init .
 ```
 
-Plain `cosmos init` creates the World:
+Plain `cosmos init` creates the project state Cosmos works from:
 
 ```text
 cosmos.environment.json
@@ -107,17 +129,32 @@ opencode.json
 .cosmos/AGENT-RULES.md
 ```
 
-Launch the local workbench at any time:
+---
+
+## 5. Run your first guarded task
+
+Declare the task, the files it may change, and the command that proves it worked:
 
 ```bash
-cosmos open .
+cd /path/to/your-project
+cosmos packet contract --repo . --id rate-limit --mode worker \
+  --allow "src/api/**,tests/api/**" \
+  --verify "python -m pytest tests/api"
 ```
+
+Now run your coding agent as usual. When it tries to edit a file outside `src/api/**` or `tests/api/**`, the installed hook blocks the edit before it reaches disk and explains why, so the agent can correct course instead of drifting further.
+
+When the agent says it is finished, check its work:
+
+```bash
+cosmos packet verify --repo . --contract .cosmos/contracts/rate-limit.json
+```
+
+`cosmos packet verify` reads the real git diff, lists every file that changed, and runs the verification command recorded in the contract. Merge only when it passes.
 
 ---
 
-## 4. Work with your agent
-
-Cosmos works with the tools you already use. The connection method differs by tool.
+## 6. Work with your coding tool
 
 ### Claude Code
 
@@ -133,79 +170,23 @@ Run `cosmos setup` once to register the MCP server in `~/.codex/config.toml`. Co
 
 ### Cursor, Cline, Roo, VS Code, Aider
 
-These are file-based consumers. Point them at the project's `AGENTS.md` when it has one, plus the World files `cosmos.environment.json` and `.cosmos/graph.json`. They do not receive an automatic MCP registration from `cosmos setup`.
+These are file-based consumers. Point them at the project's `AGENTS.md` when it has one, plus the project state files `cosmos.environment.json` and `.cosmos/graph.json`. They do not receive an automatic MCP registration from `cosmos setup`.
 
 ---
 
-## 5. First win: a brief, a contract, and a health check
-
-**bash (macOS / Linux):**
+## 7. Check status, health, and attribution
 
 ```bash
-cd /path/to/your-project
-cosmos packet brief --repo . --task "Add rate limiting to the API"
-cosmos packet contract --repo . --id rate-limit --mode worker \
-  --allow "src/api/**,tests/api/**" \
-  --verify "python -m pytest tests/api"
 cosmos status .
-```
-
-**PowerShell (Windows):**
-
-```powershell
-cd C:\code\my-project
-cosmos packet brief --repo . --task "Add rate limiting to the API"
-cosmos packet contract --repo . --id rate-limit --mode worker `
-  --allow "src/api/**,tests/api/**" `
-  --verify "python -m pytest tests/api"
-cosmos status .
-```
-
-- `cosmos packet brief` builds a dependency-aware execution brief from the World.
-- `cosmos packet contract` locks the write allowlist and verification command for a task.
-- `cosmos packet verify --repo . --contract .cosmos/contracts/rate-limit.json` checks the real diff against that contract.
-- `cosmos status .` reports World health and activation state.
-
-`cosmos doctor .` is the deeper self-check for hooks, gates, and `.cosmos/` contents. On a brand-new project it can report that no hook-status record exists yet, because Cosmos installs no Git hooks; that check is intended for projects whose harness hooks have already run.
-
----
-
-## 6. Explore your World
-
-```bash
-# Launch Cosmos Studio
-cosmos open .
-
-# Or launch the read-only Cosmos Observatory
-cosmos open . --observatory
-```
-
-- **Cosmos Studio (localhost:8766):** interactive workbench with harness/model selection, effect logs, and approval recovery.
-- **Cosmos Observatory (localhost:7777):** read-only visualizer for graph nodes, dependency edges, and reachability signals.
-
----
-
-## 7. Check attribution with Cosmos Delta
-
-```bash
+cosmos doctor .
 cosmos delta
 ```
 
-Cosmos outputs an auditable, evidence-backed receipt:
+- `cosmos status .` reports whether Cosmos is active and what it is enforcing.
+- `cosmos doctor .` is the deeper self-check for hooks, gates, and `.cosmos/` contents. On a brand-new project it can report that no hook-status record exists yet, because Cosmos installs no Git hooks; that check is intended for projects whose harness hooks have already run.
+- `cosmos delta` prints a receipt of what the agent did and what Cosmos blocked.
 
-```text
-Cosmos Delta — attribution report
-  effects: 14 submitted | 1 denied | 13 executed | 0 failed
-  model dispatches attributed: 12 (anthropic/claude-3.7-sonnet: 12)
-  tripartite attribution:
-    environment (Cosmos): 1 rogue effects denied | 2 stale facts isolated
-    harnesses: opencode (14 events)
-    models: anthropic/claude-3.7-sonnet (12 dispatches)
-```
-
----
-
-## 8. Report feedback and bugs
+Report a bug with:
 
 ```bash
 cosmos bug "Brief description of the issue"
@@ -215,10 +196,10 @@ Cosmos generates a scrubbed reproduction candidate in `.cosmos/feedback/` with s
 
 ---
 
-## 9. Your data stays yours
+## 8. Your data stays yours
 
-- **Your World is yours:** project code and World data stay on your machine.
-- **No lock-in:** switch models or harnesses whenever you want. The World persists.
+- **Your project stays yours:** code and Cosmos state stay on your machine.
+- **No lock-in:** switch models or coding tools whenever you want. The project state persists.
 - **Plain files, not a vault:** the durable state is `cosmos.environment.json` and the `.cosmos/` directory inside your repository. Back it up, move it, or version it with the normal Git and file tools you already use. There is no separate export step and no cloud upload.
 
-For the deeper first-project workflow, see the [Operator Guide](OPERATOR-GUIDE.md).
+For the deeper first-project workflow, see the [Operator Guide](OPERATOR-GUIDE.md). For the release policy, see [Versioning](VERSIONING.md).

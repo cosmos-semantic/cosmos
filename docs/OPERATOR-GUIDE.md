@@ -1,14 +1,13 @@
 # Cosmos Operator Guide
 
-## Quick Start (Cosmos 1.6 — P6.01)
+## Quick Start
 
-Cosmos 1.6 provides a unified CLI that takes you from "I have a Git repo" to
-"Cosmos is active and I can open the Studio" in a few commands:
+Cosmos takes you from "I have a Git repo" to "Cosmos is checking what my agent is allowed to change" in a few commands:
 
 ```bash
 cosmos setup
-python -m tools.cosmos init ~/code/my-project
-python -m tools.cosmos open ~/code/my-project
+cosmos init ~/code/my-project
+cosmos status ~/code/my-project
 ```
 
 `cosmos setup` is the once-per-machine activation: it registers the MCP server
@@ -17,9 +16,8 @@ with Claude Code, OpenCode, and Codex and installs the Guard and Watchdog hooks.
 | Command | What it does |
 |---|---|
 | `cosmos setup` | Register Cosmos once per machine and install the Guard/Watchdog hooks. |
-| `cosmos init <path>` | Bootstrap a World, retire legacy Cosmos hooks, build the retrieval index, print URLs. Idempotent. |
-| `cosmos open <path>` | Launch Cosmos Studio (default) or the Observatory (`--observatory`). |
-| `cosmos status <path>` | Show World health, activation state, and frozen-core drift. |
+| `cosmos init <path>` | Create the project state, retire legacy Cosmos hooks, and build the retrieval index. Idempotent. |
+| `cosmos status <path>` | Show project health, activation state, and frozen-core drift. |
 | `cosmos validate <path>` | Validate the environment pack. |
 | `cosmos doctor <path>` | Self-check hooks, gates, and `.cosmos/` contents. |
 
@@ -281,33 +279,6 @@ The command refuses:
 
 So it is suitable as the first live operating step.
 
-### 6. Watch it in the legacy 1.5 Observatory
-
-The certified 1.5 baseline used the read-only `reference_observatory`. Start it
-in another terminal:
-
-```bash
-python -m tools.reference_observatory \
-  --runtime-db ~/code/my-project/.cosmos/runtime.sqlite3
-```
-
-Open:
-
-```text
-http://127.0.0.1:8765
-```
-
-> **Cosmos 1.6 uses a different Observatory.** The current viewer is
-> `cosmos open <path> --observatory`, served on `http://127.0.0.1:7777`
-> (see the Quick Start above). The 1.5 command and port below are retained for
-> the certified 1.5 baseline only.
-
-The graph rotates as a night-sky constellation.
-
-The latest bound ContextBundle lights up.
-
-The execution drawer shows observable binding, authorization and effect events. It does not expose model-private chain-of-thought.
-
 ## Personal and Company worlds
 
 The same architecture is already proven for all three reference environments.
@@ -389,7 +360,6 @@ Do not:
 - put secrets into ordinary semantic Knowledge;
 - bypass the Capability/AttemptedEffect/PerformedEffect path;
 - treat model self-report as completion proof;
-- make Observatory a write/control surface.
 
 ## Moving from read-only to real bounded changes
 

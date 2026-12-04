@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cosmos-platform"
-version = "1.6.0.dev5"
-description = "Semantic Operating Environment for Interchangeable Intelligence"
+version = "1.6.0.dev6"
+description = "Enforce file boundaries and test proof on AI coding agents (Claude Code, Codex, OpenCode)."
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "Apache-2.0" }

@@ -42,8 +42,8 @@ it is not a price list or a launch.
 | Progress watchdog (catches futile agent loops) | Shipped | F-007 |
 | Trust-readiness checklist (attacks Cosmos item by item; reports READY only when every attack is refused) | Shipped | F-022 |
 | Scorecard (proves each feature improves the product) | Not tracked | none (a milestone-scorecard command exists; no committed item marks it done) |
-| Observatory: see the world (read-only) | Shipped | F-011 |
-| Local world creation, reading, writing; local Studio and CLI | Not tracked | none (current work is about the install-once flow) |
+| Read-only graph and reachability view of the project | Shipped | F-011 |
+| Local project creation, reading, writing, and CLI | Not tracked | none (current work is about the install-once flow) |
 | Local model gateway with your own keys (BYOM); DeepSeek reference plugin pack | Not tracked | none |
 | Export, conformance tooling, cold-start reconstruction, local provenance inspection, smoke and regression tests | Not tracked | none |
 
@@ -99,3 +99,7 @@ policy packs, and paid implementation and training services (section 1). All **N
 These planned items are not placed in a tier by the matrix, so this page does not either:
 end-of-session learning (F-010), memory maintenance (F-012), Cosmos dispatching the next task itself (F-013), Cosmos
 repairing its own install (F-014), a gate that is fast (F-015), Cosmos staying fast for users (F-016), agents waking on events instead of timers (F-017), nobody overriding Cosmos (F-018), decision cards (F-019), catching a wrong direction early (F-020), several features proven in one PR (F-021), unattended safety, meaning pause and budget caps (F-031), talking to Cosmos directly (F-032), task packets and contract verification (F-033), and this page itself (F-030).
+
+## Documentation work outside the tier matrix
+
+The plain-English public launch documentation rewrite and the removal of the experimental workbench commands from public onboarding are tracked as X-156.
