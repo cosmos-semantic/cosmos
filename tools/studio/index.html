@@ -4,18 +4,64 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cosmos Studio</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/studio.css?v=vibe">
 </head>
-<body class="cosmos-vibe-shell">
-  <!-- Pure Edge-to-Edge Conversational Canvas (Claude Web / ChatGPT Web Model) -->
-  <main class="cosmos-vibe-main">
-    <iframe id="dshFrame" 
-            src="about:blank" 
-            title="Cosmos Studio" 
-            sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals"></iframe>
+<body class="cosmos-shell">
+  <header class="cosmos-header">
+    <div class="cosmos-brand">
+      <div class="cosmos-mark"></div>
+      <span class="cosmos-word">Cosmos Studio</span>
+    </div>
+    <div class="cosmos-world">
+      <span class="cosmos-label">World</span>
+      <span class="cosmos-value" id="worldRoot">loading…</span>
+    </div>
+    <button class="cosmos-btn cosmos-btn-refresh" id="refreshBtn" title="Refresh">&#8635;</button>
+    <span class="cosmos-chip" id="invariantsChip" title="Invariants verified">&#10003; invariants</span>
+    <span class="cosmos-chip cosmos-chip-offline" id="dshChip" title="DSH workbench">DSH offline</span>
+  </header>
+
+  <main class="cosmos-main">
+    <section class="cosmos-panel cosmos-panel-identity">
+      <h2>World Identity</h2>
+      <dl class="cosmos-kv">
+        <dt>Environment</dt><dd class="cosmos-mono" id="env">loading…</dd>
+        <dt>World hash</dt><dd class="cosmos-mono" id="worldHash">loading…</dd>
+        <dt>Active model</dt><dd id="activeModel">loading…</dd>
+        <dt>Active harness</dt><dd id="activeHarness">loading…</dd>
+        <dt>Live nodes</dt><dd id="liveNodes">loading…</dd>
+        <dt>Edges</dt><dd id="edges">loading…</dd>
+      </dl>
+    </section>
+
+    <section class="cosmos-panel cosmos-panel-defensibility">
+      <h2>Defensibility &amp; Governance</h2>
+      <div id="defensibility">loading…</div>
+    </section>
+
+    <section class="cosmos-panel cosmos-panel-selection">
+      <h2>Model / Harness</h2>
+      <div id="selection">loading…</div>
+      <div class="cosmos-swap">
+        <button class="cosmos-btn cosmos-btn-swap" id="swapBtn" disabled>Swap model/harness</button>
+        <span id="swapResult" class="cosmos-note"></span>
+      </div>
+    </section>
+
+    <section class="cosmos-panel cosmos-panel-effects">
+      <h2>Effect &amp; Guard Log</h2>
+      <div id="effectLog">loading…</div>
+      <p class="cosmos-note">Quick next steps: <code>cosmos packet contract</code> &middot; <code>cosmos status</code></p>
+    </section>
+
+    <section class="cosmos-panel cosmos-panel-dsh">
+      <h2>DSH Workbench</h2>
+      <div id="dshArea">
+        <p class="cosmos-note">DSH workbench not reachable at <span id="dshUrl">loading…</span>. Open DSH separately to enable this view.</p>
+        <iframe id="dshFrame" src="about:blank" title="DSH workbench" style="display:none;"></iframe>
+        <button class="cosmos-btn cosmos-btn-dsh" id="dshRetryBtn" style="display:none;">Retry DSH</button>
+      </div>
+    </section>
   </main>
 
   <script src="/studio.js?v=vibe"></script>

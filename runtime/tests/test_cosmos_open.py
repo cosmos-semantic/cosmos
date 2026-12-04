@@ -196,6 +196,80 @@ class CosmosOpenTests(unittest.TestCase):
         self.assertTrue(args.headless)
         self.assertTrue(args.desktop)
 
+    def test_root_serves_self_contained_dashboard_not_dead_dsh_iframe(self):
+        """Bug C: GET / returns the real self-contained Studio Dashboard and never
+        unconditionally loads the dead DSH port-3080 iframe."""
+        rc, elapsed = self._open()
+        self.assertEqual(rc, 0)
+        self.assertLess(elapsed, 10.0)
+        status, body = _get(f"http://127.0.0.1:{self.port}/")
+        self.assertEqual(status, 200)
+        self.assertIn(b"Cosmos Studio", body)
+        self.assertIn(b"World Identity", body)
+        self.assertIn(b"Defensibility", body)
+        self.assertIn(b"Model / Harness", body)
+        self.assertIn(b"Guard Log", body)
+        # The DSH iframe must NOT be force-loaded to the dead port-3080 URL.
+        self.assertNotIn(b"http://127.0.0.1:3080/", body)
+        dsh_frame = b'<iframe id="dshFrame"'
+        # dshFrame may be present but only as display:none/about:blank until DSH is reachable
+        self.assertNotIn(b'dshFrame.src = "http://127.0.0.1:3080/', body)
+
+    def test_info_ports_and_endpoints_are_live_for_opened_repo(self):
+        """Bug D: /api/cosmos/info reports dsh_available False when port 3080 is
+        closed, and the real /api/* endpoints return 200 JSON for the opened repo."""
+        rc, _ = self._open()
+        self.assertEqual(rc, 0)
+
+        # /api/cosmos/info
+        status, body = _get(f"http://127.0.0.1:{self.port}/api/cosmos/info")
+        self.assertEqual(status, 200)
+        info = json.loads(body.decode("utf-8"))
+        self.assertEqual(info["dsh_available"], False)
+        self.assertEqual(info["dsh_url"], "http://127.0.0.1:3080/")
+        self.assertEqual(info["environment"], "cosmos:environment:developer:cosmos")
+
+        # /api/cosmos/world-identity
+        status, body = _get(f"http://127.0.0.1:{self.port}/api/cosmos/world-identity")
+        self.assertEqual(status, 200)
+        identity = json.loads(body.decode("utf-8"))
+        self.assertEqual(Path(identity["project_root"]).resolve(), self.root)
+
+        # /api/cosmos/defensibility
+        status, body = _get(f"http://127.0.0.1:{self.port}/api/cosmos/defensibility")
+        self.assertEqual(status, 200)
+        json.loads(body.decode("utf-8"))
+
+        # /api/cosmos/selection
+        status, body = _get(f"http://127.0.0.1:{self.port}/api/cosmos/selection")
+        self.assertEqual(status, 200)
+        json.loads(body.decode("utf-8"))
+
+        # /api/cosmos/effect-log
+        status, body = _get(f"http://127.0.0.1:{self.port}/api/cosmos/effect-log")
+        self.assertEqual(status, 200)
+        json.loads(body.decode("utf-8"))
+
+    def test_ide_html_has_zero_stale_stubs(self):
+        """Bug E: GET /ide.html contains zero Cosmos 1.5 / C:\\path\\to\\your\\project
+        / verify_cosmos15_baseline.py stubs."""
+        rc, _ = self._open()
+        self.assertEqual(rc, 0)
+        status, body = _get(f"http://127.0.0.1:{self.port}/ide.html")
+        self.assertEqual(status, 200)
+        text = body.decode("utf-8", errors="replace")
+        self.assertNotIn("Cosmos 1.5", text)
+        self.assertNotIn("C:\\path\\to\\your\\project", text)
+        self.assertNotIn("verify_cosmos15_baseline.py", text)
+        self.assertNotIn("architecture-draft.ts", text)
+        self.assertNotIn("@cosmos/core", text)
+
+    def test_the_open_command_exposes_scripting_flags(self):
+        args = build_parser().parse_args(["open", ".", "--no-browser", "--headless", "--desktop"])
+        self.assertTrue(args.no_browser)
+        self.assertTrue(args.headless)
+        self.assertTrue(args.desktop)
+
 
 if __name__ == "__main__":
     unittest.main()

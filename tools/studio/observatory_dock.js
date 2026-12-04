@@ -5,7 +5,7 @@
  */
 
 export class ObservatoryDock {
-  constructor(containerElement, observatoryUrl = 'http://127.0.0.1:8765/') {
+  constructor(containerElement, observatoryUrl = 'http://127.0.0.1:7777/') {
     this.container = containerElement;
     this.observatoryUrl = observatoryUrl;
     this.isExpanded = false;
@@ -28,7 +28,7 @@ export class ObservatoryDock {
         </div>
       </div>
       <div class="dock-viewport">
-        <iframe id="observatoryIframe" src="${this.observatoryUrl}" title="Cosmos 1.5 Semantic Graph" sandbox="allow-scripts allow-same-origin"></iframe>
+        <iframe id="observatoryIframe" src="${this.observatoryUrl}" title="Cosmos Observatory" sandbox="allow-scripts allow-same-origin"></iframe>
       </div>
     `;
 

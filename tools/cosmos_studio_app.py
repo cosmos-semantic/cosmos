@@ -28,6 +28,7 @@ import urllib.error
 import urllib.request
 import uuid
 import webbrowser
+import socket
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -1393,6 +1394,25 @@ _CACHED_DSH_URL: tuple[float, str] = (
 )
 
 
+def _probe_port(url: str, timeout: float = 0.15) -> bool:
+    """Fast TCP reachability probe for the DSH workbench host/port.
+
+    Returns True only when the port accepts a connection within ``timeout``
+    seconds (<=200ms total including resolve). Never blocks the Studio loop:
+    a closed port 3080 yields ``dsh_available: False`` well under 200ms.
+    """
+    try:
+        host = url.split("//", 1)[-1].split("/", 1)[0].split(":", 1)[0]
+        port = int(url.split("//", 1)[-1].split("/", 1)[0].split(":", 1)[1]) if ":" in url.split("//", 1)[-1].split("/", 1)[0] else 80
+    except (ValueError, IndexError):
+        return False
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
 def get_latest_dsh_url() -> str:
     """Dynamically resolve the latest authenticated DSH token from background task logs."""
     global _CACHED_DSH_URL
@@ -1442,7 +1462,8 @@ class StudioRequestHandler(http.server.SimpleHTTPRequestHandler):
                 "live_nodes": 47,
                 "edges": 45,
                 "invariants_verified": True,
-                "dsh_url": get_latest_dsh_url()
+                "dsh_url": get_latest_dsh_url(),
+                "dsh_available": _probe_port(get_latest_dsh_url()),
             }
             self.wfile.write(json.dumps(info).encode("utf-8"))
             return

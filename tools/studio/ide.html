@@ -4,46 +4,23 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cosmos Studio · IDE Workbench</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/studio.css?v=vibe">
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
 </head>
 <body class="cosmos-ide-shell">
-  <!-- IDE Header with Back-to-Vibe navigation -->
+  <!-- IDE Header -->
   <header class="cosmos-ide-header">
     <div class="ide-header-left">
-      <a href="/" class="ide-back-to-vibe-btn" title="Back to Vibe Chat (Claude Web Mode)">
+      <a href="/" class="ide-back-to-dashboard-btn" title="Back to Cosmos Studio Dashboard">
         <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor">
-          <path fill-rule="evenodd" d="M15 8a.5.5 0 0 0-.5-.5H2.707l3.147-3.146a.5.5 0 1 0-.708-.708l-4 4a.5.5 0 0 0 0 .708l4 4a.5.5 0 0 0 .708-.708L2.707 8.5H14.5A.5.5 0 0 0 15 8z"/>
+          <path d="M11.17 4.17a.5.5 0 0 1 0 .707L6.343 8l4.828 4.829a.5.5 0 0 1-.707.707L5 8.586l-.646-.647a.5.5 0 1 1 .707-.707L6.05 8l.646-.647a.5.5 0 0 1 .707 0z"/>
         </svg>
-        <span>Vibe Chat</span>
+        <span>Dashboard</span>
       </a>
       <span class="ide-sep">/</span>
-      <div class="cosmos-brand-mark">
-        <svg viewBox="0 0 64 64" width="16" height="16" fill="none" style="color: currentColor;">
-          <circle cx="32" cy="32" r="22" stroke="currentColor" stroke-width="2" opacity="0.4"/>
-          <ellipse cx="32" cy="32" rx="22" ry="6" stroke="currentColor" stroke-width="2.2" opacity="0.8" transform="rotate(35 32 32)">
-            <animateTransform attributeName="transform" type="rotate" from="35 32 32" to="395 32 32" dur="10s" repeatCount="indefinite"/>
-          </ellipse>
-          <ellipse cx="32" cy="32" rx="22" ry="6" stroke="currentColor" stroke-width="2" opacity="0.5" transform="rotate(-25 32 32)">
-            <animateTransform attributeName="transform" type="rotate" from="-25 32 32" to="-385 32 32" dur="12s" repeatCount="indefinite"/>
-          </ellipse>
-          <circle cx="32" cy="32" r="3" fill="currentColor"/>
-        </svg>
-      </div>
+      <div class="cosmos-brand-mark" title="World"></div>
       <span class="ide-brand-title">COSMOS IDE</span>
-      <span class="ide-env-tag">developer:cosmos</span>
-    </div>
-
-    <div class="ide-header-center">
-      <div class="ide-file-tab active">
-        <span>architecture-draft.ts</span>
-      </div>
-      <div class="ide-file-tab">
-        <span>AGENTS.md</span>
-      </div>
+      <span class="ide-env-tag" id="ideEnvTag">loading…</span>
+      <span class="ide-world" id="ideWorld">loading…</span>
     </div>
 
     <div class="ide-header-right">
@@ -53,7 +30,7 @@
         </svg>
         <span>Terminal (pwsh)</span>
       </button>
-      <a href="http://127.0.0.1:8765/" target="_blank" class="ide-tool-btn" title="Open 3D Universe Observatory">
+      <a href="http://127.0.0.1:7777/" target="_blank" class="ide-tool-btn" title="Open 3D Universe Observatory">
         <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor">
           <circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.2"/>
           <circle cx="8" cy="8" r="2" fill="currentColor"/>
@@ -66,39 +43,34 @@
   <!-- Main Split: Editor Area + Terminal Drawer -->
   <div class="cosmos-ide-body">
     <div class="cosmos-editor-pane">
-      <textarea id="ideCodeTextarea" spellcheck="false">/**
- * Cosmos Studio Sovereign IDE Workbench
- * Focused developer workspace for code editing & terminal execution.
- */
-
-import { CosmosEngine } from "@cosmos/core";
+      <textarea id="ideCodeTextarea" spellcheck="false">// Cosmos Studio IDE Workbench
+// Focused developer workspace for code editing & terminal execution.
 
 export const environment = {
-  world: "cosmos:environment:developer:cosmos",
-  nodes: 47,
-  edges: 45,
-  invariants: "100% verified"
+  world: "loading…",
+  nodes: 0,
+  edges: 0,
+  invariants: "loading…"
 };
 
-console.log("Sovereign IDE Workbench ready.");
+console.log("Cosmos Studio IDE Workbench ready.");
 </textarea>
     </div>
 
     <!-- Integrated Bottom Terminal -->
     <div class="cosmos-ide-terminal-panel" id="ideTerminalPanel">
       <div class="ide-terminal-bar">
-        <span class="term-title">POWERSHELL TERMINAL · C:\path\to\your\project</span>
+        <span class="term-title" id="ideTermTitle">COSMOS IDE TERMINAL</span>
         <button id="ideCollapseTermBtn" class="ide-close-icon">⌄</button>
       </div>
       <div class="ide-terminal-output" id="ideTermOutput">
         <div class="feed-line header">Windows PowerShell (Cosmos IDE Sovereign Terminal)</div>
-        <div class="feed-line header">Environment: cosmos:environment:developer:cosmos</div>
-        <div class="feed-line prompt-line">PS C:\path\to\your\project&gt; py -3.12 tools/verify_cosmos15_baseline.py</div>
-        <div class="feed-line output-line success">{"frozen_core_intact": true, "changed_frozen_paths": [], "product": "Cosmos 1.5"}</div>
+        <div class="feed-line header" id="ideEnvLine">Environment: loading…</div>
+        <div class="feed-line prompt-line" id="idePromptLine">PS &gt;</div>
       </div>
       <div class="ide-terminal-input-bar">
-        <span class="ide-prompt">PS&gt;</span>
-        <input type="text" id="ideTerminalInput" placeholder="Enter PowerShell command (e.g. git status, py tools/verify_cosmos15_baseline.py)..." autocomplete="off" spellcheck="false" />
+        <span class="ide-prompt" id="idePrompt">PS &gt;</span>
+        <input type="text" id="ideTerminalInput" placeholder="Enter a command..." autocomplete="off" spellcheck="false" />
         <button id="ideRunBtn" class="ide-run-btn">Run</button>
       </div>
     </div>
