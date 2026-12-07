@@ -1,0 +1,49 @@
+{
+  "pack_version": "cosmos.phase8.environment-pack/1",
+  "environment_id": "agent-web-graph.skills.impeccable",
+  "environment_kind": "developer",
+  "graph": "phase8-proof-graph.json",
+  "cases": ["skills/impeccable/register"],
+  "actor_scripts": "phase8-proof-actor-scripts.json",
+  "learning": "phase8-proof-learning.json",
+  "tests": {
+    "test_runner": {
+      "kind": "custom",
+      "command": "node -e \"require('fs').accessSync('C:/Users/Harvey/AppData/Roaming/com.github.githubapp/app-skills/impeccable/scripts/detector/registry/antipatterns.mjs')\"",
+      "timeout_seconds": 10
+    },
+    "buckets": {
+      "typecheck": {"command": "TBD", "expects": "skip", "note": "Skill registration pack does not invoke project typecheck."},
+      "lint":      {"command": "TBD", "expects": "skip", "note": "Skill registration pack does not invoke lint."},
+      "tests":     {"command": "node -e \"require('fs').accessSync('C:/Users/Harvey/AppData/Roaming/com.github.githubapp/app-skills/impeccable/scripts/detector/registry/antipatterns.mjs')\"", "expects": "pass", "note": "Verifies impeccable on-disk evidence path exists."},
+      "build":     {"command": "TBD", "expects": "skip", "note": "No build step for skill registration."}
+    },
+    "evidence": {
+      "required": true,
+      "source": "command_output"
+    },
+    "citations": [
+      {"kind": "code", "ref": "agent-web-graph/package.json#scripts"}
+    ]
+  },
+  "resources": [],
+  "skills": [
+    {
+      "skill_id": "impeccable",
+      "source_uri": "file://C:/Users/Harvey/AppData/Roaming/com.github.githubapp/app-skills/impeccable",
+      "authority_rank": "primary",
+      "fetch_strategy": "filesystem+node",
+      "evidence": [
+        {"kind": "anti-pattern-catalog", "path": "scripts/detector/registry/antipatterns.mjs", "notes": "60-entry ESM registry"},
+        {"kind": "craft-floor",          "path": "reference/craft-floor.md",                   "notes": "8 verify axes + refuse defaults"},
+        {"kind": "command-manifest",     "path": "scripts/command-metadata.json",              "notes": "21 commands"},
+        {"kind": "context-entry",        "path": "scripts/context.mjs",                        "notes": "4-tier path resolution"}
+      ],
+      "artifacts_emitted": ["PRODUCT.md", "DESIGN.md", ".impeccable/design.json"],
+      "commands_registered": 21,
+      "license": "Apache-2.0",
+      "upstream": "https://impeccable.style",
+      "version": "app-bundled"
+    }
+  ]
+}

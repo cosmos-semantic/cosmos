@@ -1,0 +1,110 @@
+[
+  {
+    "case_id": "company.maintenance_cycle",
+    "task_ref": "cosmos:01990000-0003-7000-8000-000000000008",
+    "learning_inputs": [
+      {
+        "key": "pipeline-source-observation",
+        "statement": "The quarterly forecast source must use the current CRM pipeline snapshot.",
+        "knowledge_class": "claim",
+        "scope_refs": [
+          "cosmos:01990000-0003-7000-8000-000000000003"
+        ],
+        "source_kind": "authoritative_observation",
+        "source_refs": [
+          "cosmos:01990000-0003-7000-8000-000000000005"
+        ],
+        "evidence_refs": [
+          "cosmos:01990000-0003-7000-8000-000000000005"
+        ],
+        "authority_claim": "external",
+        "provenance_entries": [
+          {
+            "relation": "observed_from",
+            "source": "cosmos:01990000-0003-7000-8000-000000000005"
+          }
+        ],
+        "durable_future_utility": true
+      }
+    ],
+    "lifecycle_checks": [
+      {
+        "case_id": "company.external_claim_promote",
+        "subject": {
+          "knowledge_ref": "company:maintenance:claim",
+          "state": "candidate",
+          "knowledge_class": "claim",
+          "scope_refs": [
+            "cosmos:01990000-0003-7000-8000-000000000003"
+          ],
+          "authority_class": "external"
+        },
+        "steps": [
+          {
+            "op": "validate",
+            "evidence": [
+              {
+                "class": "authoritative_source_observation",
+                "source_ref": "cosmos:01990000-0003-7000-8000-000000000005",
+                "current": true
+              }
+            ]
+          },
+          {
+            "op": "activate",
+            "authority_ok": true
+          }
+        ]
+      }
+    ],
+    "scan_pairs": [
+      {
+        "scan_kind": "implementation_policy_scan",
+        "relationship": "implementation_policy",
+        "left_ref": "cosmos:01990000-0003-7000-8000-000000000004",
+        "right_ref": "company:observed:forecast-behavior",
+        "left": {
+          "statement": "Forecast uses the approved finance assumptions.",
+          "scope_refs": [
+            "cosmos:01990000-0003-7000-8000-000000000003"
+          ]
+        },
+        "right": {
+          "statement": "Observed forecast omitted an approved finance assumption.",
+          "scope_refs": [
+            "cosmos:01990000-0003-7000-8000-000000000003"
+          ]
+        }
+      }
+    ],
+    "protected_plans": [
+      {
+        "plan_id": "company:protected:supersede-finance-policy",
+        "operation": "request_lifecycle_transition",
+        "target_ref": "cosmos:01990000-0003-7000-8000-000000000004"
+      }
+    ],
+    "changed_refs": [
+      "cosmos:01990000-0003-7000-8000-000000000005"
+    ],
+    "reachability_change": {
+      "mode": "preserve"
+    },
+    "expected": {
+      "extracted_candidates": 1,
+      "no_learning": false,
+      "protected_unapplied": 1,
+      "scan_findings": 1,
+      "reachability_regression": false,
+      "index_parity": true,
+      "derived_authority": "derived",
+      "health": "healthy",
+      "required_scan_results": [
+        "implementation_discrepancy"
+      ],
+      "required_lifecycle_final_states": [
+        "active"
+      ]
+    }
+  }
+]

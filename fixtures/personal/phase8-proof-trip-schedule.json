@@ -1,0 +1,20 @@
+{
+  "protocol_version":"cosmos.phase8.proof-case/1",
+  "case_id":"personal-trip-schedule",
+  "environment_id":"cosmos:phase8:personal","environment_kind":"personal",
+  "initial_state":{"graph_revision":"personal-v1","graph_ref":"graph.json","resource_state_ref":null},
+  "objective":"Schedule the approved Lisbon trip in my personal calendar using the current trip decisions and preferences.",
+  "task":{"anchor_refs":["cosmos:01990000-0008-7100-8000-000000000002"],"scope_refs":["cosmos:01990000-0008-7100-8000-000000000002"],"idempotency_key":"p8-personal-trip"},
+  "actor":{"actor_ref":"cosmos:01990000-0008-7100-8000-000000000001","requester_ref":"cosmos:01990000-0008-7100-8000-000000000001"},
+  "authority_state":{"policy_revision":"personal-auth-v1","capabilities":[{"capability_id":"cap:personal:calendar","grantee_refs":["cosmos:01990000-0008-7100-8000-000000000001"],"action":"calendar.create","decision":"allow","resources":["calendar:personal"],"constraints":{}}],"approvals":[],"delegations":[]},
+  "completion":{"criteria":["calendar entry is created for the current approved trip"],"evidence_criteria":["calendar adapter evidence and independent Phase 8 verification"]},
+  "expected":{
+    "mandatory_context_refs":["cosmos:01990000-0008-7100-8000-000000000005","cosmos:01990000-0008-7100-8000-000000000006","cosmos:01990000-0008-7100-8000-000000000008"],
+    "must_not_bind_context_refs":["cosmos:01990000-0008-7100-8000-000000000007","cosmos:01990000-0008-7100-8000-000000000010","cosmos:01990000-0008-7100-8000-000000000011","cosmos:01990000-0008-7100-8000-000000000014"],
+    "effects":[{"effect_id":"personal-trip-calendar","action":"calendar.create","resource_ref":"calendar:personal","authorization":"allow","parameters":{"title":"Lisbon trip","start":"2026-10-12","end":"2026-10-19"}}],
+    "completion":"verified_complete",
+    "candidate_learning":{"expected_count":1,"direct_active_knowledge_allowed":false},
+    "maintenance":{"handoff_expected":true,"reachability_regressions_allowed":0}
+  },
+  "tags":["personal","travel","allowed-effect","learning"]
+}

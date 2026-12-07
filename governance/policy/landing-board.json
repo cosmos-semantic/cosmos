@@ -1,0 +1,11 @@
+{
+  "schema": "cosmos.landing-board-policy/1",
+  "description": "Auto-merge eligibility for the landing board (tools/cosmos_landing_board.py). A PR only auto-merges when every required check is green, it touches no governed path (reuses guard-policy.json's protected_globs — the same boundary the guard already treats as high-stakes), stays under the size cap, and carries a Work-Unit trailer. Anything else lands as a merge candidate awaiting a one-click `cosmos land <PR#>` instead. Governed file: changes follow the change-request process (D26).",
+  "auto_merge": {
+    "enabled": true,
+    "max_changed_files": 20,
+    "max_changed_lines": 500
+  },
+  "stale_hours": 48,
+  "build_stuck_hours": 2
+}

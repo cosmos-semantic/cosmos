@@ -1,0 +1,184 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cosmos.local/schemas/environment-pack.schema.json",
+  "$defs": {
+    "test_bucket": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["command", "expects"],
+      "properties": {
+        "command": {"type": "string", "minLength": 1},
+        "expects": {"enum": ["pass", "fail", "skip"]},
+        "note": {"type": "string", "minLength": 1}
+      }
+    },
+    "skill_source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["skill_id", "source_uri", "authority_rank", "fetch_strategy", "evidence"],
+      "properties": {
+        "skill_id": {"type": "string", "minLength": 1},
+        "source_uri": {"type": "string", "minLength": 1},
+        "authority_rank": {
+          "enum": ["primary", "secondary", "tertiary", "reference"]
+        },
+        "fetch_strategy": {
+          "enum": ["filesystem", "filesystem+node", "network", "network+node", "unavailable"]
+        },
+        "evidence": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/skill_evidence"},
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "artifacts_emitted": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        },
+        "commands_registered": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "license": {"type": "string", "minLength": 1},
+        "upstream": {"type": "string", "minLength": 1},
+        "version": {"type": "string", "minLength": 1}
+      }
+    },
+    "skill_evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "path"],
+      "properties": {
+        "kind": {
+          "enum": [
+            "anti-pattern-catalog",
+            "craft-floor",
+            "design-playbook",
+            "testing-harness",
+            "command-manifest",
+            "context-entry"
+          ]
+        },
+        "path": {"type": "string", "minLength": 1},
+        "schema_version": {"type": "string", "minLength": 1},
+        "stamp": {"type": "string", "minLength": 1},
+        "notes": {"type": "string", "minLength": 1}
+      }
+    }
+  },
+  "title": "Cosmos Phase 8 Environment Pack",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "pack_version",
+    "environment_id",
+    "environment_kind",
+    "graph",
+    "cases",
+    "actor_scripts",
+    "learning",
+    "resources"
+  ],
+  "properties": {
+    "pack_version": {"const": "cosmos.phase8.environment-pack/1"},
+    "environment_id": {"type": "string", "minLength": 1},
+    "environment_kind": {"enum": ["smoke", "personal", "developer", "company", "self_hosting"]},
+    "graph": {"type": "string", "minLength": 1},
+    "cases": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "actor_scripts": {"type": "string", "minLength": 1},
+    "learning": {"type": "string", "minLength": 1},
+    "tests": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["test_runner", "buckets"],
+      "properties": {
+        "test_runner": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "command"],
+          "properties": {
+            "kind": {
+              "enum": ["npm", "pnpm", "yarn", "python", "custom"]
+            },
+            "command": {"type": "string", "minLength": 1},
+            "cwd": {"type": "string", "minLength": 1},
+            "timeout_seconds": {"type": "integer", "minimum": 1}
+          }
+        },
+        "buckets": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["typecheck", "lint", "tests", "build"],
+          "properties": {
+            "typecheck": {"$ref": "#/$defs/test_bucket"},
+            "lint":      {"$ref": "#/$defs/test_bucket"},
+            "tests":     {"$ref": "#/$defs/test_bucket"},
+            "build":     {"$ref": "#/$defs/test_bucket"}
+          }
+        },
+        "evidence": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["required", "source"],
+          "properties": {
+            "required": {"type": "boolean"},
+            "source": {
+              "enum": ["command_output", "log_file", "ci_url"]
+            }
+          }
+        },
+        "citations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "ref"],
+            "properties": {
+              "kind": {"enum": ["doc", "code"]},
+              "ref": {"type": "string", "minLength": 1}
+            }
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["resource_ref", "adapter"],
+        "properties": {
+          "resource_ref": {"type": "string", "minLength": 1},
+          "adapter": {
+            "enum": ["tool.echo", "external.record", "repository", "filesystem", "network.mock"]
+          },
+          "path": {"type": "string", "minLength": 1},
+          "action": {"type": "string", "minLength": 1},
+          "actions": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "host": {"type": "string", "minLength": 1},
+          "methods": {"type": "array", "items": {"type": "string"}, "uniqueItems": true},
+          "response": {
+            "type": "object",
+            "properties": {
+              "status": {"type": "integer"},
+              "body": {"type": "string"},
+              "headers": {"type": "object"}
+            }
+          }
+        }
+      }
+    },
+    "skills": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/skill_source"},
+      "uniqueItems": true
+    }
+  }
+}

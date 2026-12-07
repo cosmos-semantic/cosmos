@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cosmos.invalid/schemas/release-manifest.schema.json",
+  "title": "Cosmos release manifest",
+  "type": "object",
+  "required": [
+    "schema",
+    "product",
+    "version",
+    "status",
+    "release_tag",
+    "release_commit",
+    "release_tree",
+    "architecture_freeze_commit",
+    "architecture_freeze_tree",
+    "source_archive",
+    "release_assets",
+    "runtime",
+    "dependency_lock",
+    "sbom",
+    "certification",
+    "recovery_runbook",
+    "signature"
+  ],
+  "properties": {
+    "schema": {"const": "cosmos.release-manifest/1"},
+    "product": {"const": "Cosmos"},
+    "version": {"type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"},
+    "status": {"enum": ["certified", "superseded", "withdrawn"]},
+    "release_tag": {"type": "string", "minLength": 1},
+    "release_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "release_tree": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "architecture_freeze_commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "architecture_freeze_tree": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "source_archive": {
+      "type": "object",
+      "required": ["command", "sha256"],
+      "properties": {
+        "command": {"type": "string"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      },
+      "additionalProperties": false
+    },
+    "release_assets": {
+      "type": "object",
+      "required": ["git_bundle", "source_tar_gz", "checksums", "source_inventory"],
+      "additionalProperties": {"type": "string", "minLength": 1}
+    },
+    "runtime": {"type": "object"},
+    "dependency_lock": {"type": "string"},
+    "sbom": {"type": "string"},
+    "certification": {"type": "string"},
+    "empirical_baseline": {"type": "string"},
+    "recovery_runbook": {"type": "string"},
+    "signature": {"type": "object"}
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cosmos:schema:relation-type:1",
+  "title": "Cosmos Relation Type Definition v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "relation_type",
+    "description",
+    "source_node_types",
+    "target_node_types",
+    "symmetric",
+    "transitive",
+    "unique_active_pair"
+  ],
+  "properties": {
+    "relation_type": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_node_types": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "*",
+          "entity",
+          "actor",
+          "artifact",
+          "knowledge",
+          "task",
+          "capability",
+          "context_bundle",
+          "session",
+          "event"
+        ]
+      }
+    },
+    "target_node_types": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "*",
+          "entity",
+          "actor",
+          "artifact",
+          "knowledge",
+          "task",
+          "capability",
+          "context_bundle",
+          "session",
+          "event"
+        ]
+      }
+    },
+    "symmetric": {
+      "type": "boolean"
+    },
+    "inverse_display": {
+      "type": "string"
+    },
+    "transitive": {
+      "type": "boolean"
+    },
+    "unique_active_pair": {
+      "type": "boolean"
+    }
+  }
+}

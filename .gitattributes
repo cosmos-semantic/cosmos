@@ -1,0 +1,115 @@
+# Cosmos repository line-ending policy
+# Normalize the source tree by default.
+* text=auto
+
+# The Apache-2.0 LICENSE is a byte-exact publication artifact. Keep the
+# canonical LF form on every platform, including Windows core.autocrlf=true.
+LICENSE text eol=lf
+
+# The certified release archives are byte-exact cryptographic baselines.
+# Mark them -text so Git never applies EOL conversion (which would corrupt
+# the recorded SHA-256 checksums on Windows autocrlf checkouts).
+# This rule MUST follow * text=auto so it takes precedence.
+releases/** -text
+
+# Hook scripts must keep LF endings on Windows checkouts (W1a.04 follow-up)
+.githooks/* text eol=lf
+governance/obligations/ledger.jsonl text eol=lf
+
+# --- P0-01: hash-bound evidence byte stability --------------------------
+# Every path below is hash-bound by a signed obligation attestation
+# (activation.bound_paths / dependencies / observed_live_result.evidence).
+# Its recorded digest is a digest of the pinned checkout form; the pin
+# makes that form reproduce identically on every platform and under every
+# core.autocrlf/core.eol configuration. Do not remove without re-running
+# runtime/tests/test_eol_byte_stability_p001.py.
+.claude/agents/cosmos.md text eol=crlf
+.claude/settings.json text eol=crlf
+.github/workflows/cosmos-assurance.yml text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/actor-routing-modality-guard.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/approval-gated-material-effects.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/approval-lifecycle-scope-locked.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/audit-compliance.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/binding-continuity.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/candidate-learning-admission-gate.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/capability-assurance-register.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/capability-envelope-authorizationgateway.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/certification-receipts.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/check-runner.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/continuation.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/continuous-daemon.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/control-center.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/cosmos-delta.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/cross-harness-continuity-demo.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/cross-harness-continuity.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/decision-autonomy.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/deepseek-harness-reference-kernel.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/delta-cli.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/durability-recovery.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/effect-broker.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/filesystem-watcher.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/git-capture-bridge.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/git-hooks.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/guard.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/harness-adapters.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/harness-compatibility-profiles.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/hypothesis-briefing-api.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/live-streaming-queryable-audit-console.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/loop-controller.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/mcp-tools.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/minimum-sufficient-context-binding.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/model-gateway-adapters.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/multi-tenant-identity-policy.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/objective-convergence.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/obligation-ledger.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/operational-sandbox-harness.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/packaging-billing-policy.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/pilot-program-telemetry-toolkit.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/real-clock-route-receipts.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/reliability-delta-metrics.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/runtime-loop.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/session-hooks.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/siem-integration-harness.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/subagent-binding.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/supply-chain-security.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/task-intake-cancellation.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/team-enterprise-administration.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/unified-operator-cli.json text eol=crlf
+docs/verification/evidence/2026-09-27-lc1-reopen/lc135-attest-evidence/world-identity-preservation.json text eol=crlf
+docs/verification/evidence/2026-10-04-w3.04-final-live-state.json text eol=lf
+enterprise/durability/src/index.ts text eol=crlf
+enterprise/supply-chain/src/index.ts text eol=crlf
+governance/policy/decision-autonomy.json text eol=crlf
+integrations/deepseek-harness/plugins/cosmos-effects/src/client.ts text eol=crlf
+integrations/harnesses/claude-code/src/index.ts text eol=crlf
+integrations/model-gateways/core/src/index.ts text eol=crlf
+integrations/model-gateways/direct/src/mapping.ts text eol=crlf
+runtime/candidate/admission_gate.py text eol=crlf
+runtime/cosmos_runtime/authorization.py text eol=crlf
+runtime/cosmos_runtime/context.py text eol=crlf
+runtime/cosmos_runtime/continuation.py text eol=crlf
+runtime/cosmos_runtime/controller.py text eol=crlf
+runtime/cosmos_runtime/effects.py text eol=crlf
+runtime/cosmos_runtime/execution_shim.py text eol=crlf
+runtime/cosmos_runtime/governance/gates.py text eol=crlf
+runtime/cosmos_runtime/telemetry/bus.py text eol=crlf
+spec/enterprise/AUDIT-AND-COMPLIANCE-CONTRACT.md text eol=crlf
+spec/enterprise/IDENTITY-AND-POLICY-CONTRACT.md text eol=crlf
+tools/cosmos.py text eol=crlf
+tools/cosmos_capability_health.py text eol=crlf
+tools/cosmos_check_runner.py text eol=crlf
+tools/cosmos_continuity_demo.py text eol=crlf
+tools/cosmos_control_center.py text eol=crlf
+tools/cosmos_fs_watcher.py text eol=crlf
+tools/cosmos_mcp_server.py text eol=crlf
+tools/cosmos_objective_convergence.py text eol=crlf
+tools/cosmos_obligations.py text eol=crlf
+tools/cosmos_packaging_billing_gate.py text eol=crlf
+tools/cosmos_pilot.py text eol=crlf
+tools/cosmos_studio_app.py text eol=crlf
+tools/operational_sandbox_harness.py text eol=crlf
+tools/siem_integration_harness.py text eol=crlf
+
+# Shell scripts and Dockerfiles run on Linux (the F-009 Docker leg): a CRLF copy fails there.
+*.sh text eol=lf
+Dockerfile* text eol=lf

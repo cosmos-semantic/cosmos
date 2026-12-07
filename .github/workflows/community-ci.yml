@@ -1,0 +1,56 @@
+name: Community CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: community-ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install cosmos-platform
+        run: |
+          python -m pip install --upgrade pip
+          pip install .
+      - name: Verify CLI entry points
+        run: |
+          cosmos --help
+          python -m tools.cosmos_mcp_server --help
+      - name: Run Community-safe unit tests
+        run: |
+          python -m unittest -v \
+            runtime.tests.test_cosmos_zero_step \
+            runtime.tests.test_cosmos_mcp_registration \
+            runtime.tests.test_cosmos_mcp_telemetry \
+            runtime.tests.test_cosmos_guard \
+            runtime.tests.test_cosmos_watchdog \
+            runtime.tests.test_cosmos_no_raw_process_start \
+            runtime.tests.test_cosmos_popup_check \
+            runtime.tests.test_cosmos_open \
+            runtime.tests.test_cosmos_receipts \
+            runtime.tests.test_cosmos_merge_policy
+      - name: Authorization compatibility
+        run: python tools/reference_authorization.py
+      - name: End-to-end temp-repo smoke
+        run: |
+          TMPDIR=$(mktemp -d)
+          git -C "$TMPDIR" init
+          cosmos init "$TMPDIR"
+          cosmos validate "$TMPDIR"

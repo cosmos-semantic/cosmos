@@ -1,0 +1,61 @@
+{
+  "pack_version": "cosmos.phase8.environment-pack/1",
+  "environment_id": "agent-web-graph.skills.awesome-design",
+  "environment_kind": "developer",
+  "graph": "phase8-proof-graph.json",
+  "cases": ["skills/awesome-design/register"],
+  "actor_scripts": "phase8-proof-actor-scripts.json",
+  "learning": "phase8-proof-learning.json",
+  "tests": {
+    "test_runner": {
+      "kind": "custom",
+      "command": "py -3.12 -c \"import os; p='docs/awesome-design-sidecar.md'; assert os.path.exists(p), p; assert os.path.getsize(p) > 200, 'sidecar too small'\""
+    },
+    "buckets": {
+      "typecheck": {"command": "TBD", "expects": "skip", "note": "Skill registration pack does not invoke project typecheck."},
+      "lint":      {"command": "TBD", "expects": "skip", "note": "Skill registration pack does not invoke lint."},
+      "tests":     {"command": "py -3.12 -c \"import os; p='docs/awesome-design-sidecar.md'; assert os.path.exists(p), p; assert os.path.getsize(p) > 200, 'sidecar too small'\"", "expects": "pass", "note": "Verifies awesome-design sidecar evidence path exists."},
+      "build":     {"command": "TBD", "expects": "skip", "note": "No build step for skill registration."}
+    },
+    "evidence": {"required": true, "source": "command_output"},
+    "citations": [
+      {"kind": "doc", "ref": "docs/awesome-design-sidecar.md#how-agents-should-use-it"}
+    ]
+  },
+  "resources": [],
+  "skills": [
+    {
+      "skill_id": "awesome-design",
+      "source_uri": "https://github.com/VoltAgent/awesome-design-md",
+      "authority_rank": "secondary",
+      "fetch_strategy": "network+node",
+      "evidence": [
+        {
+          "kind": "design-playbook",
+          "path": "docs/awesome-design-sidecar.md",
+          "schema_version": "1.0",
+          "stamp": "2026-02-20",
+          "notes": "Curated design.md catalogue sidecar — used when Impeccable is not authoritative on the brief."
+        },
+        {
+          "kind": "context-entry",
+          "path": "docs/awesome-design-sidecar.md#how-agents-should-use-it",
+          "schema_version": "1.0",
+          "stamp": "2026-02-20",
+          "notes": "Routed after Impeccable, before Playwright in the front-end triad."
+        },
+        {
+          "kind": "design-playbook",
+          "path": "skills-local/awesome-design-md/README.md",
+          "schema_version": "1.0",
+          "stamp": "2026-02-20",
+          "notes": "On-disk snapshot of VoltAgent/awesome-design-md (commit 8147538b) — curated DESIGN.md files used as authoritative raw blocks when Impeccable is not authoritative on the brief."
+        }
+      ],
+      "artifacts_emitted": ["docs/awesome-design-sidecar.md", "skills-local/awesome-design-md/README.md"],
+      "license": "MIT",
+      "upstream": "https://github.com/VoltAgent/awesome-design-md",
+      "version": "snapshot-1.0"
+    }
+  ]
+}

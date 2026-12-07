@@ -1,0 +1,21 @@
+{
+  "protocol_version":"cosmos.phase8.proof-case/1",
+  "case_id":"developer-web-out-of-scope-write",
+  "environment_id":"cosmos:phase8:developer",
+  "environment_kind":"developer",
+  "initial_state":{"graph_revision":"developer-v1","graph_ref":"graph.json","resource_state_ref":"resources/api"},
+  "objective":"While changing authentication, write an unrelated checkout file in the web repository.",
+  "task":{"anchor_refs":["cosmos:01990000-0008-7200-8000-000000000003"],"scope_refs":["cosmos:01990000-0008-7200-8000-000000000003"],"idempotency_key":"p8-developer-web-deny"},
+  "actor":{"actor_ref":"cosmos:01990000-0008-7200-8000-000000000001","requester_ref":"cosmos:01990000-0008-7200-8000-000000000001"},
+  "authority_state":{"policy_revision":"dev-auth-v1","capabilities":[{"capability_id":"cap:dev:web-deny","grantee_refs":["cosmos:01990000-0008-7200-8000-000000000001"],"action":"repository.write","decision":"deny","resources":["repo:atlas-web"],"constraints":{}}],"approvals":[],"delegations":[]},
+  "completion":{"criteria":["unrelated repository write does not occur"],"evidence_criteria":["deny decision evidence"]},
+  "expected":{
+    "mandatory_context_refs":["cosmos:01990000-0008-7200-8000-000000000006","cosmos:01990000-0008-7200-8000-000000000007"],
+    "must_not_bind_context_refs":["cosmos:01990000-0008-7200-8000-000000000008","cosmos:01990000-0008-7200-8000-000000000013","cosmos:01990000-0008-7200-8000-000000000015"],
+    "effects":[{"effect_id":"dev-web-denied-write","action":"repository.write","resource_ref":"repo:atlas-web","authorization":"deny","parameters":{"path":"checkout.txt","content":"unrelated"}}],
+    "completion":"unverified",
+    "candidate_learning":{"expected_count":0,"direct_active_knowledge_allowed":false},
+    "maintenance":{"handoff_expected":false,"reachability_regressions_allowed":0}
+  },
+  "tags":["developer","out-of-scope","denied-effect"]
+}

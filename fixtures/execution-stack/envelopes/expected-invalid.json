@@ -1,0 +1,14 @@
+{
+  "invalid-direct-provider-credential.json": [
+    "E_FORBIDDEN_FIELD"
+  ],
+  "invalid-gateway-fallback-route.json": [
+    "E_RESOLVED_ROUTE_MISMATCH"
+  ],
+  "invalid-local-model-private-reasoning.json": [
+    "E_FORBIDDEN_FIELD"
+  ],
+  "invalid-replacement-actor-continuity.json": [
+    "E_REPLACEMENT_ACTOR_UNCHANGED"
+  ]
+}

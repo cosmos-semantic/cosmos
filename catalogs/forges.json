@@ -1,0 +1,34 @@
+{
+  "__schema": "cosmos.forge-catalog/1",
+  "version": "1.0.0",
+  "catalog_description": "Registry of git hosts (forges) whose SERVER-SIDE enforcement Cosmos wires per host. The enforced checks are identical across hosts (the existing cosmos_enforce/check-runner); only the wiring mechanism differs (spec R5). Used by tools/cosmos_forge_adapters.py to generate each host's enforcement artifact.",
+  "last_verified": "2026-09-18",
+  "required_check_name": "cosmos-certification",
+  "protected_branch": "main",
+  "forges": {
+    "github": {
+      "label": "GitHub",
+      "wiring": "actions-workflow + branch-protection",
+      "artifact": ".github/workflows/cosmos-enforce.yml",
+      "mechanism": "GitHub Actions job runs cosmos_enforce; added as a required status check via branch protection. Existing workflows are NOT replaced.",
+      "server_side_hook": false,
+      "notes": "Branch protection (required check + PRs) is applied by the operator's admin account; the adapter documents the exact ruleset."
+    },
+    "gitlab": {
+      "label": "GitLab",
+      "wiring": "gitlab-ci + push-rules",
+      "artifact": ".gitlab-ci.yml (cosmos-enforce stage)",
+      "mechanism": "A .gitlab-ci.yml enforcement stage runs cosmos_enforce; project push rules require the Work-Unit trailer and protect the branch.",
+      "server_side_hook": false,
+      "notes": "Push rules + protected branches applied by the maintainer."
+    },
+    "generic-git": {
+      "label": "Generic / self-hosted git",
+      "wiring": "pre-receive",
+      "artifact": "hooks/pre-receive (server-side)",
+      "mechanism": "A server-side pre-receive hook runs cosmos_enforce against the pushed tree and rejects the push on failure. This is the layer that catches client-side --no-verify.",
+      "server_side_hook": true,
+      "notes": "Installed on the bare repo on the git server by the operator."
+    }
+  }
+}

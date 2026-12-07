@@ -1,0 +1,26 @@
+{
+  "schema": "cosmos.release-reconstruction-evidence/1",
+  "recorded": "2026-09-04",
+  "release_tag": "cosmos-v1.5.0",
+  "release_commit": "9a2d9df2325048dbe91bd12b2efd5800112617ea",
+  "release_tree": "99e82e5e4fc90e0da5e872ff26b7f796e149cf25",
+  "architecture_freeze_commit": "8cbfe9c397a5ce155673d967bdea578260114763",
+  "architecture_freeze_tree": "d438d5488c325d54bb62a4c3bf207f3d271b9a4d",
+  "offline_git_bundle": {"verified": true, "complete_history": true},
+  "source_inventory_entries": 265,
+  "local_clean_bundle_checkout": {"platform": "Windows", "frozen_core_verifier": "pass"},
+  "certified_linux_ci": [
+    {"name": "Cosmos 1.5 Validation", "conclusion": "success", "url": "https://github.com/Mbuso-Harvey/Cosmos/actions/runs/33549140289"},
+    {"name": "Runtime Validation", "conclusion": "success", "url": "https://github.com/Mbuso-Harvey/Cosmos/actions/runs/33549139853"},
+    {"name": "Phase 8 Validation", "conclusion": "success", "url": "https://github.com/Mbuso-Harvey/Cosmos/actions/runs/33549139823"},
+    {"name": "Phase 9 Validation", "conclusion": "success", "url": "https://github.com/Mbuso-Harvey/Cosmos/actions/runs/33549139989"}
+  ],
+  "known_platform_result": {
+    "platform": "Windows",
+    "full_suite_tests_run": 193,
+    "errors": 82,
+    "classification": "known frozen-release platform incompatibility",
+    "cause": "SQLite handles retained during temporary-directory cleanup",
+    "core_or_semantic_regression": false
+  }
+}

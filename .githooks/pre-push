@@ -1,0 +1,106 @@
+#!/usr/bin/env sh
+# cosmos-managed: universal push gate (spec R4) via cosmos_enforce (obligation drift + deep hygiene).
+COSMOS_HOOK=pre-push
+# Hook runtime resolution (no install paths are baked in):
+#   COSMOS_PYTHON      Python 3 interpreter (default: py -3.12, python3, python)
+#   COSMOS_TOOLS_ROOT  directory containing tools/cosmos_capture_hook.py
+#                      (default: this repository, else the importable `tools` package)
+PROJECT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || PROJECT_ROOT=""
+COSMOS_MANIFEST="$PROJECT_ROOT/cosmos.environment.json"
+COSMOS_STATUS_FILE="$PROJECT_ROOT/.cosmos/hook-status.json"
+
+cosmos_status_fallback() {
+  # Only when the Cosmos tools cannot record the outcome themselves.
+  [ -f "$COSMOS_MANIFEST" ] || return 0
+  mkdir -p "$PROJECT_ROOT/.cosmos" 2>/dev/null || true
+  printf '{"hook":"%s","status":"broken","reason":"%s: %s","at":"%s"}\n' \
+    "$COSMOS_HOOK" "$COSMOS_HOOK" "$1" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+    > "$COSMOS_STATUS_FILE" 2>/dev/null || true
+  echo "[cosmos] $COSMOS_HOOK hook broken: $1" >&2
+}
+
+cosmos_resolve_python() {
+  if [ -n "$COSMOS_PYTHON" ]; then
+    COSMOS_PY_KIND=env
+    "$COSMOS_PYTHON" -c "" >/dev/null 2>&1
+    return
+  fi
+  if command -v py >/dev/null 2>&1 && py -3.12 -c "" >/dev/null 2>&1; then
+    COSMOS_PY_KIND=py
+    return 0
+  fi
+  for cosmos_candidate in python3 python; do
+    if command -v "$cosmos_candidate" >/dev/null 2>&1 \
+      && "$cosmos_candidate" -c "import sys; sys.exit(sys.version_info < (3, 10))" >/dev/null 2>&1; then
+      COSMOS_PY_KIND="$cosmos_candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+cosmos_py() {
+  case "$COSMOS_PY_KIND" in
+    env) "$COSMOS_PYTHON" "$@" ;;
+    py) py -3.12 "$@" ;;
+    *) "$COSMOS_PY_KIND" "$@" ;;
+  esac
+}
+
+cosmos_resolve_tools() {
+  if [ -n "$COSMOS_TOOLS_ROOT" ]; then
+    # Explicit configuration wins; never fall through to a different install.
+    COSMOS_TOOLS="$COSMOS_TOOLS_ROOT"
+    [ -f "$COSMOS_TOOLS/tools/cosmos_capture_hook.py" ]
+    return
+  fi
+  if [ -f "$PROJECT_ROOT/tools/cosmos_capture_hook.py" ]; then
+    COSMOS_TOOLS="$PROJECT_ROOT"
+    return 0
+  fi
+  COSMOS_TOOLS="$(cd / && cosmos_py -c "import os, tools.cosmos_capture_hook as m; print(os.path.dirname(os.path.dirname(os.path.abspath(m.__file__))).replace(os.sep, '/'))" 2>/dev/null | tr -d '\r')"
+  [ -n "$COSMOS_TOOLS" ] && [ -f "$COSMOS_TOOLS/tools/cosmos_capture_hook.py" ]
+}
+
+cosmos_hook_tool() {
+  cosmos_py "$COSMOS_TOOLS/tools/cosmos_capture_hook.py" --repo "$PROJECT_ROOT" "$@"
+}
+
+cosmos_record() {
+  # cosmos_record <ok|failed|broken> [reason]
+  [ -f "$COSMOS_MANIFEST" ] || return 0
+  if [ -n "$2" ]; then
+    cosmos_hook_tool --record-status "$COSMOS_HOOK" --status "$1" --reason "$2" >/dev/null 2>&1
+  else
+    cosmos_hook_tool --record-status "$COSMOS_HOOK" --status "$1" >/dev/null 2>&1
+  fi || cosmos_status_fallback "could not record status $1"
+}
+
+cosmos_run_reporting_tool() {
+  # Run a hook-tool mode that records its own status, then verify that it did:
+  # the tool stores COSMOS_HOOK_RUN_ID with its entry, so a crash is never silent.
+  COSMOS_HOOK_RUN_ID="$COSMOS_HOOK-$$-$(date -u +%Y%m%dT%H%M%S)"
+  export COSMOS_HOOK_RUN_ID
+  cosmos_hook_tool "$@"
+  cosmos_rc=$?
+  if ! grep -q "$COSMOS_HOOK_RUN_ID" "$COSMOS_STATUS_FILE" 2>/dev/null; then
+    cosmos_status_fallback "hook tool exited $cosmos_rc without recording an outcome"
+    [ "$cosmos_rc" -ne 0 ] || cosmos_rc=1
+  fi
+  return $cosmos_rc
+}
+
+[ -n "$PROJECT_ROOT" ] || exit 0
+# LC0.4: enforcement must not depend on the gitignored machine manifest —
+# the interpreter/tools resolution below already fails closed for any
+# checkout that cannot actually run this gate.
+if ! cosmos_resolve_python; then
+  echo "[cosmos] pre-push: no Python 3 interpreter (set COSMOS_PYTHON); push blocked (fail-closed)." >&2
+  exit 1
+fi
+if ! cosmos_resolve_tools; then
+  echo "[cosmos] pre-push: Cosmos tools not found (set COSMOS_TOOLS_ROOT); push blocked (fail-closed)." >&2
+  exit 1
+fi
+(cd "$COSMOS_TOOLS" && cosmos_py tools/cosmos_enforce.py push --root "$PROJECT_ROOT")
+exit $?

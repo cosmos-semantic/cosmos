@@ -1,0 +1,61 @@
+skills-local/
+node_modules/
+
+# Local operational artifacts (regenerated or per-machine; not durable record)
+.agents/
+.copilot/
+.cosmos/
+cosmos.environment.json
+
+# Claude Code isolated-worktree scratch space for background subagents
+# (harness-managed, ephemeral, never part of the durable project record)
+.claude/worktrees/
+
+# Per-machine Claude Code settings, including the guard hook wiring written
+# by `tools/cosmos_guard.py install`. Deliberately never committed (D29):
+# the guard's tamper-resistance depends on branch-switching being unable to
+# alter or disable it, which only holds if this file stays outside the repo
+# history entirely, not merely un-added by convention.
+.claude/settings.local.json
+
+# Build, cache, and log noise
+__pycache__/
+*.pyc
+.pytest_cache/
+logs/
+*.log
+obs*.log
+observatory*.log
+
+# Python packaging artifacts
+dist/
+build/
+*.egg-info/
+
+# Pre-rollback snapshots (kept locally; never committed)
+revisions/
+
+# Generated harness staging state. promote_staging_to_studio() rewrites this on
+# every run, so tracking it makes the test suite dirty the worktree and trips the
+# self-hosting clean-state gate (StaleProjectionError). Nothing reads it.
+tools/studio/harness_version.json
+
+# Audit-flagged root-level debug cruft (R4)
+_check_sqlite.py
+_check_version.py
+_search_backup.py
+_search_graph.py
+configure-continue-glm52.ps1
+debug_studio.py
+test_studio.py
+tools/live.py
+tools/live_repository_scanner.py
+obs.err.log
+obs.out.log
+studio_debug.log
+
+.cosmos-demo/
+
+# Upstream workbench fork (local-only harness reference clone; never committed)
+integrations/deepseek-harness/workbench-fork/
+

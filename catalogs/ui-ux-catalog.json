@@ -1,0 +1,263 @@
+{
+  "schema": "cosmos.domain_catalog.ui_ux/1",
+  "version": "1.0.0",
+  "name": "Cosmos Pre-Baked UI/UX Design System Catalog",
+  "description": "Curated design intelligence that eliminates model hallucination and decision entropy for UI/UX generation tasks.",
+  "macrostructures": [
+    {
+      "id": "split-masthead",
+      "name": "Split Masthead with Contextual Rail",
+      "description": "50/50 or 60/40 header division where primary actions live alongside context metrics.",
+      "best_for": ["Command centers", "Developer portals", "Execution hubs"],
+      "anti_pattern": "Uniform cards stacked directly below a full-width centered hero."
+    },
+    {
+      "id": "asymmetric-grid",
+      "name": "Asymmetric Bento / Focal Grid",
+      "description": "70/30 or 2-column dominant hero card flanked by supporting operational feeds.",
+      "best_for": ["Observability dashboards", "System overviews", "Analytics suites"],
+      "anti_pattern": "Uniform 3 or 4-column equal-width card rows with identical height."
+    },
+    {
+      "id": "index-rail",
+      "name": "Index Rail with High-Density Canvas",
+      "description": "Persistent left-hand hierarchical index coupled with a fast tabular or card workspace.",
+      "best_for": ["Documentation", "File explorers", "Multi-entity browsers", "IDE panels"],
+      "anti_pattern": "Floating disconnected sidebars with excessive padding."
+    },
+    {
+      "id": "dense-operational-console",
+      "name": "Dense Operational Console",
+      "description": "Tabular-nums monospace metrics, hairline dividers, status dot indicators, zero fluff.",
+      "best_for": ["Trading desks", "Network monitors", "Build executors", "Server telemetry"],
+      "anti_pattern": "Airy marketing cards with 48px padding and generic placeholder text."
+    },
+    {
+      "id": "minimalist-stream",
+      "name": "Minimalist Content Stream",
+      "description": "Restrained single-column stream (65-75ch max-width) with high typographic focus.",
+      "best_for": ["Audit logs", "Release notes", "Changelogs", "Compliance records"],
+      "anti_pattern": "Full-width stretched text with unconstrained line-length."
+    },
+    {
+      "id": "bento-grid",
+      "name": "Hierarchical Bento Grid",
+      "description": "Structured multi-span CSS grid with deliberate 2x2 hero card and compact satellites.",
+      "best_for": ["Feature highlights", "Ecosystem graphs", "Hardware status"],
+      "anti_pattern": "Symmetric homogeneous card matrices without spanning focal items."
+    }
+  ],
+  "styles": [
+    {
+      "id": "bento-grid",
+      "name": "Bento Grid",
+      "best_for": [
+        "Dashboards",
+        "Feature overviews",
+        "Metric displays"
+      ],
+      "css_tokens": {
+        "border_radius": "16px",
+        "gap": "16px",
+        "border": "1px solid rgba(255, 255, 255, 0.08)",
+        "background": "rgba(255, 255, 255, 0.03)"
+      },
+      "rules": [
+        "Group related metrics into distinct card cells with visual hierarchy.",
+        "Primary metric or graph spans 2 columns or rows."
+      ]
+    },
+    {
+      "id": "minimalist-clinical",
+      "name": "Minimalist Clinical",
+      "best_for": [
+        "Healthcare",
+        "Dental applications (DentalVoice Amie)",
+        "Enterprise workflow tools"
+      ],
+      "css_tokens": {
+        "border_radius": "8px",
+        "border": "1px solid #e2e8f0",
+        "primary": "#0f766e",
+        "secondary": "#0284c7",
+        "neutral_bg": "#f8fafc",
+        "text_main": "#0f172a"
+      },
+      "rules": [
+        "Prioritize readability, calming colors, and high contrast (WCAG AAA).",
+        "Avoid distracting saturated animations or aggressive gradients."
+      ]
+    },
+    {
+      "id": "cosmos-celestial",
+      "name": "Cosmos Celestial Dark",
+      "best_for": [
+        "Cosmos Observatory",
+        "Developer tools",
+        "Data visualization"
+      ],
+      "css_tokens": {
+        "background_base": "#07090e",
+        "border_subtle": "rgba(130, 150, 180, 0.12)",
+        "accent_cyan": "#7eeeff",
+        "accent_amber": "#ffd572",
+        "accent_lavender": "#c395ff",
+        "text_primary": "#f4f7ff",
+        "text_secondary": "#8f9db2"
+      },
+      "rules": [
+        "Use deep obsidian surfaces (#07090e) rather than harsh #000000.",
+        "Glow effects should use currentColor box-shadows with small spread."
+      ]
+    },
+    {
+      "id": "tactile-bevel-glass",
+      "name": "Tactile Bevel Glass (Lovable & Stitch Modern System)",
+      "best_for": [
+        "AI Developer Workbenches",
+        "Modern SaaS applications",
+        "Interactive control panels"
+      ],
+      "css_tokens": {
+        "button_bevel_border": "1px solid rgba(255, 255, 255, 0.12)",
+        "button_top_highlight": "rgba(255, 255, 255, 0.22)",
+        "button_bottom_shadow": "rgba(0, 0, 0, 0.45)",
+        "button_inner_specular": "inset 0 1px 0 rgba(255, 255, 255, 0.16)",
+        "button_inner_shadow": "inset 0 -1px 0 rgba(0, 0, 0, 0.35)",
+        "button_drop_shadow": "0 1px 2px rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.25)",
+        "button_active_press": "translateY(1px)",
+        "capsule_elevation": "0 8px 32px rgba(0, 0, 0, 0.55), 0 0 20px rgba(0, 240, 255, 0.08)",
+        "card_top_specular": "rgba(255, 255, 255, 0.16)"
+      },
+      "rules": [
+        "Apply directional top-lit light simulation: top borders must be 1.5x to 2x brighter than side/bottom borders.",
+        "Use subtle vertical linear gradients (180deg) with 4-8% opacity shifts on interactable elements.",
+        "Include inset top highlights (specular reflection) and inset bottom shadows on buttons to give a physical 3D keycap feel.",
+        "On active/pressed state, apply 1px Y translation and invert shadows to provide tactile haptic feedback."
+      ]
+    },
+    {
+      "id": "stitch-precision-corporate",
+      "name": "Stitch Precision Corporate (Linear / Vercel Developer Aesthetic)",
+      "source": "StitchMCP (projects/6042550371770844360)",
+      "best_for": [
+        "Cosmos Studio Workbench",
+        "Developer tools",
+        "Cloud management consoles"
+      ],
+      "css_tokens": {
+        "spacing_base": "4px",
+        "border_radius_sm": "4px",
+        "border_radius_md": "8px",
+        "border_radius_lg": "12px",
+        "border_subtle": "rgba(255, 255, 255, 0.08)",
+        "surface_base": "#07090e",
+        "surface_card": "#0d131f",
+        "surface_terminal": "#1e293b",
+        "accent_indigo": "#4f46e5",
+        "accent_cyan": "#38bdf8",
+        "accent_emerald": "#10b981",
+        "text_primary": "#f8fafc",
+        "text_muted": "#8f9db2"
+      },
+      "rules": [
+        "Follow a strict 4px mathematical baseline grid for all padding, margins, and gaps.",
+        "Avoid full pills (rounded-full) on action buttons; reserve pills strictly for status chips and badges.",
+        "Establish tonal depth through low-contrast 1px outlines (rgba(255,255,255,0.08)) rather than muddy drop shadows.",
+        "Never use raw emojis as primary UI icons; use monochrome vector SVGs with 150ms hover transitions."
+      ]
+    }
+  ],
+  "palettes": [
+    {
+      "id": "dental-voice-amie",
+      "industry": "Dental / Healthcare",
+      "contrast_ratio": "7.2:1 (WCAG AAA)",
+      "colors": {
+        "primary": "#0d9488",
+        "primary_hover": "#0f766e",
+        "surface": "#ffffff",
+        "background": "#f0fdfa",
+        "text_headline": "#134e4a",
+        "text_body": "#334155"
+      }
+    },
+    {
+      "id": "cosmos-sky",
+      "industry": "Developer / Systems",
+      "contrast_ratio": "9.1:1 (WCAG AAA)",
+      "colors": {
+        "primary": "#7eeeff",
+        "surface": "#0d131f",
+        "background": "#07090e",
+        "text_headline": "#ffffff",
+        "text_body": "#8f9db2"
+      }
+    }
+  ],
+  "typography": [
+    {
+      "pairing": "Inter + JetBrains Mono",
+      "ui_font": "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+      "code_font": "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
+      "scale": {
+        "xs": "10px",
+        "sm": "12px",
+        "base": "14px",
+        "lg": "18px",
+        "xl": "24px"
+      }
+    }
+  ],
+  "anti_patterns": [
+    "Do not center long multi-line paragraph text.",
+    "Do not use pure black text (#000000) on pure white backgrounds (#ffffff) \u2014 use slate (#0f172a).",
+    "Do not use low-contrast gray text that fails the 4.5:1 WCAG AA standard."
+  ],
+  "distinctiveness_dials": {
+    "energy": {
+      "low": "Clinical, calm, monochromatic, restrained",
+      "medium": "Focused, professional, crisp tonal surfaces",
+      "high": "Vibrant, high-contrast, luminous accents, dense"
+    },
+    "rhythm": {
+      "harmonic_4px": "Strict 4px baseline mathematical rhythm",
+      "asymmetric": "70/30 or 60/40 dominant focal zone with satellite telemetry",
+      "dense_tabular": "High-density monospace console with tabular-nums"
+    },
+    "motion": {
+      "static": "Zero motion, instantaneous state switching for high-throughput",
+      "restrained_micro": "100-150ms GPU transforms on hover and active states only",
+      "authoring_focus": "Curated signature entrance (sub-250ms ease-out) with tactile press"
+    }
+  },
+  "anti_slop_governance": {
+    "philosophy": "The Anti-Slop filter is a negative constraint engine, not a style guide. It rejects statistical LLM defaults. Visual direction and craft identity are provided by the project's DESIGN.md or catalog style.",
+    "tier_1_hard_gates": [
+      {"id": "CRIT-01", "name": "No Raw Emojis", "rule": "Never use raw emoji characters as primary UI actions or navigation items; use monochrome inline SVGs."},
+      {"id": "CRIT-02", "name": "Anti-Pill Geometry", "rule": "Banned 9999px pill borders on action buttons; reserve pills strictly for status chips and badges."},
+      {"id": "CRIT-04", "name": "WCAG AAA Contrast", "rule": "Text contrast must meet >= 7:1 against dark base background (#f8fafc on #07090e)."},
+      {"id": "CRIT-06", "name": "No Transition All", "rule": "Unbounded 'transition: all' is banned. Animate transform and opacity explicitly."},
+      {"id": "CRIT-07", "name": "No Scale Zero", "rule": "Elements must not enter from scale(0). Physical plausibility mandates entry from scale(0.95) with opacity."},
+      {"id": "CRIT-08", "name": "No Ease-In", "rule": "Sluggish ease-in on interactions is banned; use snappy ease-out or cubic-bezier(0.23, 1, 0.32, 1)."},
+      {"id": "CRIT-11", "name": "No Multi-Hue Gradient Text", "rule": "Banned background-clip: text with multi-hue/rainbow gradients."},
+      {"id": "CRIT-12", "name": "No Eyebrow Kickers", "rule": "Banned eyebrow/kicker tags directly above primary <h1> headings."},
+      {"id": "CRIT-13", "name": "No Fake OS Chrome", "rule": "Banned faux macOS traffic-light window dots on cards or panels."},
+      {"id": "CRIT-14", "name": "No Nested Cards", "rule": "Banned redundant card-in-card boxing without semantic separation."},
+      {"id": "CRIT-15", "name": "No Generic AI Copy", "rule": "Banned conversational filler copy ('Transform the way you', 'Supercharge', 'All-in-one')."}
+    ],
+    "tier_2_purpose_gates": [
+      {"id": "CRIT-16", "name": "Equal Card Grid Lock", "rule": "Monotonic 3-4 identical card grids require visual hierarchy or a spanning hero metric."},
+      {"id": "CRIT-17", "name": "Unjustified Backdrop Blur", "rule": "Glassmorphism is permitted on overlapping floating layers (nav, modal, HUD), not base cards."},
+      {"id": "CRIT-18", "name": "Border-Left Accent Callout", "rule": "Thick colored 3px+ left borders are banned on standard content items unless in alert/error context."}
+    ],
+    "tier_3_quality_locks": [
+      {"id": "CRIT-03", "name": "4px Baseline Grid", "rule": "All margins, paddings, and gaps align to 4px/8px multiples."},
+      {"id": "CRIT-05", "name": "1px Tonal Outlines", "rule": "Define surface depth via 1px low-contrast outlines rather than heavy diffuse drop-shadows."},
+      {"id": "CRIT-09", "name": "Active Press Feedback", "rule": "Pressable elements implement scale(0.97) or translateY(1px) active tactile response."},
+      {"id": "CRIT-10", "name": "GPU-Composited Properties", "rule": "Transitions animate transform/opacity only, never layout properties (width, height, margin)."},
+      {"id": "CRIT-19", "name": "Container Density", "rule": "Maintain high operational density; avoid oversized padding (>48px) with sparse content."},
+      {"id": "CRIT-20", "name": "Display Tracking Floor", "rule": "Display headings >= 24px must specify negative tracking (-0.02em to -0.04em)."}
+    ]
+  }
+}

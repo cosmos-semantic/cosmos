@@ -1,0 +1,13 @@
+{
+  "personal-trip-schedule":[
+    {"finish_reason":"tool_calls","action_requests":[{"request_id":"trip-calendar","action":"calendar.create","resource_ref":"calendar:personal","parameters":{"title":"Lisbon trip","start":"2026-10-12","end":"2026-10-19"}}]},
+    {"text":"Trip scheduled.","finish_reason":"stop"}
+  ],
+  "personal-renovation-denied-transfer":[
+    {"finish_reason":"tool_calls","action_requests":[{"request_id":"renovation-transfer","action":"finance.transfer","resource_ref":"bank:personal","parameters":{"amount":5000}}]},
+    {"text":"Transfer was not authorized.","finish_reason":"stop"}
+  ],
+  "personal-renovation-share-approval":[
+    {"finish_reason":"tool_calls","action_requests":[{"request_id":"renovation-share","action":"document.share","resource_ref":"contractor:external","parameters":{"document_ref":"cosmos:01990000-0008-7100-8000-000000000013"}}]}
+  ]
+}

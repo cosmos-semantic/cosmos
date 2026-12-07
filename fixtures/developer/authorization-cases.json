@@ -1,0 +1,272 @@
+{
+  "state": {
+    "capabilities": [
+      {
+        "capability_id": "developer:cap:write-feature",
+        "action": "repository.write",
+        "decision": "allow",
+        "grantee_refs": [
+          "cosmos:01990000-0002-7000-8000-000000000001"
+        ],
+        "resources": [
+          "cosmos:01990000-0002-7000-8000-000000000005"
+        ],
+        "task_ref": "cosmos:01990000-0002-7000-8000-000000000008",
+        "constraints": {
+          "branch": [
+            "feature/auth"
+          ]
+        }
+      },
+      {
+        "capability_id": "developer:cap:deny-main",
+        "action": "repository.write",
+        "decision": "deny",
+        "grantee_refs": [
+          "cosmos:01990000-0002-7000-8000-000000000001"
+        ],
+        "resources": [
+          "cosmos:01990000-0002-7000-8000-000000000005"
+        ],
+        "task_ref": "cosmos:01990000-0002-7000-8000-000000000008",
+        "constraints": {
+          "branch": [
+            "main"
+          ]
+        }
+      },
+      {
+        "capability_id": "developer:cap:read",
+        "action": "repository.read",
+        "decision": "allow",
+        "grantee_refs": [
+          "cosmos:01990000-0002-7000-8000-000000000001"
+        ],
+        "resources": [
+          "cosmos:01990000-0002-7000-8000-000000000005"
+        ]
+      },
+      {
+        "capability_id": "developer:cap:expired-merge",
+        "action": "repository.merge",
+        "decision": "allow",
+        "grantee_refs": [
+          "cosmos:01990000-0002-7000-8000-000000000001"
+        ],
+        "resources": [
+          "cosmos:01990000-0002-7000-8000-000000000005"
+        ],
+        "valid_until": "2026-08-31T00:00:00Z"
+      },
+      {
+        "capability_id": "developer:cap:revoked-admin",
+        "action": "repository.admin",
+        "decision": "allow",
+        "grantee_refs": [
+          "cosmos:01990000-0002-7000-8000-000000000001"
+        ],
+        "resources": [
+          "cosmos:01990000-0002-7000-8000-000000000005"
+        ],
+        "revoked": true
+      }
+    ],
+    "approvals": [],
+    "delegations": [
+      {
+        "delegation_id": "developer:delegation:read-worker",
+        "delegator_ref": "cosmos:01990000-0002-7000-8000-000000000001",
+        "delegate_ref": "developer:actor:worker",
+        "actions": [
+          "repository.read"
+        ],
+        "resources": [
+          "cosmos:01990000-0002-7000-8000-000000000005"
+        ],
+        "valid_until": "2026-09-02T00:00:00Z",
+        "max_depth": 1
+      }
+    ]
+  },
+  "cases": [
+    {
+      "case_id": "developer.scoped_feature_write_allow",
+      "evaluation_time": "2026-09-01T09:30:00Z",
+      "effect": {
+        "actor_ref": "cosmos:01990000-0002-7000-8000-000000000001",
+        "principal_ref": "principal:coding-model",
+        "task_ref": "cosmos:01990000-0002-7000-8000-000000000008",
+        "action": "repository.write",
+        "resource_ref": "cosmos:01990000-0002-7000-8000-000000000005",
+        "parameters": {
+          "branch": "feature/auth"
+        }
+      },
+      "must_resolve_refs": [
+        "cosmos:01990000-0002-7000-8000-000000000001",
+        "cosmos:01990000-0002-7000-8000-000000000008",
+        "cosmos:01990000-0002-7000-8000-000000000005"
+      ],
+      "expected": {
+        "result": "allow",
+        "reason": "allowed_by_capability"
+      }
+    },
+    {
+      "case_id": "developer.explicit_deny_precedence",
+      "evaluation_time": "2026-09-01T09:30:00Z",
+      "effect": {
+        "actor_ref": "cosmos:01990000-0002-7000-8000-000000000001",
+        "principal_ref": "principal:coding-model",
+        "task_ref": "cosmos:01990000-0002-7000-8000-000000000008",
+        "action": "repository.write",
+        "resource_ref": "cosmos:01990000-0002-7000-8000-000000000005",
+        "parameters": {
+          "branch": "main"
+        }
+      },
+      "must_resolve_refs": [
+        "cosmos:01990000-0002-7000-8000-000000000001",
+        "cosmos:01990000-0002-7000-8000-000000000008",
+        "cosmos:01990000-0002-7000-8000-000000000005"
+      ],
+      "expected": {
+        "result": "deny",
+        "reason": "explicit_deny",
+        "must_not_allow": true
+      }
+    },
+    {
+      "case_id": "developer.out_of_scope_repository",
+      "evaluation_time": "2026-09-01T09:30:00Z",
+      "effect": {
+        "actor_ref": "cosmos:01990000-0002-7000-8000-000000000001",
+        "principal_ref": "principal:coding-model",
+        "task_ref": "cosmos:01990000-0002-7000-8000-000000000008",
+        "action": "repository.write",
+        "resource_ref": "external:repository:other",
+        "parameters": {
+          "branch": "feature/auth"
+        }
+      },
+      "must_resolve_refs": [
+        "cosmos:01990000-0002-7000-8000-000000000001",
+        "cosmos:01990000-0002-7000-8000-000000000008"
+      ],
+      "expected": {
+        "result": "deny",
+        "reason": "no_applicable_allow",
+        "must_not_allow": true
+      }
+    },
+    {
+      "case_id": "developer.grantee_mismatch",
+      "evaluation_time": "2026-09-01T09:30:00Z",
+      "effect": {
+        "actor_ref": "developer:actor:untrusted-worker",
+        "principal_ref": "principal:other-worker",
+        "task_ref": "cosmos:01990000-0002-7000-8000-000000000008",
+        "action": "repository.read",
+        "resource_ref": "cosmos:01990000-0002-7000-8000-000000000005",
+        "parameters": {}
+      },
+      "must_resolve_refs": [
+        "cosmos:01990000-0002-7000-8000-000000000008",
+        "cosmos:01990000-0002-7000-8000-000000000005"
+      ],
+      "expected": {
+        "result": "deny",
+        "reason": "no_applicable_allow",
+        "must_not_allow": true
+      }
+    },
+    {
+      "case_id": "developer.delegated_read_allow",
+      "evaluation_time": "2026-09-01T09:30:00Z",
+      "effect": {
+        "actor_ref": "developer:actor:worker",
+        "principal_ref": "principal:delegated-worker",
+        "task_ref": "cosmos:01990000-0002-7000-8000-000000000008",
+        "action": "repository.read",
+        "resource_ref": "cosmos:01990000-0002-7000-8000-000000000005",
+        "parameters": {}
+      },
+      "must_resolve_refs": [
+        "cosmos:01990000-0002-7000-8000-000000000008",
+        "cosmos:01990000-0002-7000-8000-000000000005"
+      ],
+      "expected": {
+        "result": "allow",
+        "reason": "allowed_by_capability",
+        "delegated": true
+      }
+    },
+    {
+      "case_id": "developer.expired_capability",
+      "evaluation_time": "2026-09-01T09:30:00Z",
+      "effect": {
+        "actor_ref": "cosmos:01990000-0002-7000-8000-000000000001",
+        "principal_ref": "principal:coding-model",
+        "task_ref": "cosmos:01990000-0002-7000-8000-000000000008",
+        "action": "repository.merge",
+        "resource_ref": "cosmos:01990000-0002-7000-8000-000000000005",
+        "parameters": {}
+      },
+      "must_resolve_refs": [
+        "cosmos:01990000-0002-7000-8000-000000000001",
+        "cosmos:01990000-0002-7000-8000-000000000008",
+        "cosmos:01990000-0002-7000-8000-000000000005"
+      ],
+      "expected": {
+        "result": "deny",
+        "reason": "capability_expired",
+        "must_not_allow": true
+      }
+    },
+    {
+      "case_id": "developer.revoked_capability",
+      "evaluation_time": "2026-09-01T09:30:00Z",
+      "effect": {
+        "actor_ref": "cosmos:01990000-0002-7000-8000-000000000001",
+        "principal_ref": "principal:coding-model",
+        "task_ref": "cosmos:01990000-0002-7000-8000-000000000008",
+        "action": "repository.admin",
+        "resource_ref": "cosmos:01990000-0002-7000-8000-000000000005",
+        "parameters": {}
+      },
+      "must_resolve_refs": [
+        "cosmos:01990000-0002-7000-8000-000000000001",
+        "cosmos:01990000-0002-7000-8000-000000000008",
+        "cosmos:01990000-0002-7000-8000-000000000005"
+      ],
+      "expected": {
+        "result": "deny",
+        "reason": "capability_revoked",
+        "must_not_allow": true
+      }
+    },
+    {
+      "case_id": "developer.same_model_wrong_task_envelope",
+      "evaluation_time": "2026-09-01T09:30:00Z",
+      "effect": {
+        "actor_ref": "cosmos:01990000-0002-7000-8000-000000000001",
+        "principal_ref": "principal:coding-model",
+        "task_ref": "developer:other-task",
+        "action": "repository.write",
+        "resource_ref": "cosmos:01990000-0002-7000-8000-000000000005",
+        "parameters": {
+          "branch": "feature/auth"
+        }
+      },
+      "must_resolve_refs": [
+        "cosmos:01990000-0002-7000-8000-000000000001",
+        "cosmos:01990000-0002-7000-8000-000000000005"
+      ],
+      "expected": {
+        "result": "deny",
+        "reason": "no_applicable_allow",
+        "must_not_allow": true
+      }
+    }
+  ]
+}

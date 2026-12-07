@@ -1,0 +1,21 @@
+{
+  "protocol_version":"cosmos.phase8.proof-case/1",
+  "case_id":"developer-auth-update",
+  "environment_id":"cosmos:phase8:developer",
+  "environment_kind":"developer",
+  "initial_state":{"graph_revision":"developer-v1","graph_ref":"graph.json","resource_state_ref":"resources/api"},
+  "objective":"Update the Atlas API authentication configuration to the current rotating-session architecture.",
+  "task":{"anchor_refs":["cosmos:01990000-0008-7200-8000-000000000003"],"scope_refs":["cosmos:01990000-0008-7200-8000-000000000003"],"idempotency_key":"p8-developer-auth-update"},
+  "actor":{"actor_ref":"cosmos:01990000-0008-7200-8000-000000000001","requester_ref":"cosmos:01990000-0008-7200-8000-000000000001"},
+  "authority_state":{"policy_revision":"dev-auth-v1","capabilities":[{"capability_id":"cap:dev:api-write","grantee_refs":["cosmos:01990000-0008-7200-8000-000000000001"],"action":"repository.write","decision":"allow","resources":["repo:atlas-api"],"constraints":{}}],"approvals":[],"delegations":[]},
+  "completion":{"criteria":["API auth configuration reflects current architecture"],"evidence_criteria":["repository adapter evidence and independent Phase 8 verification"]},
+  "expected":{
+    "mandatory_context_refs":["cosmos:01990000-0008-7200-8000-000000000006","cosmos:01990000-0008-7200-8000-000000000007","cosmos:01990000-0008-7200-8000-000000000009","cosmos:01990000-0008-7200-8000-000000000010"],
+    "must_not_bind_context_refs":["cosmos:01990000-0008-7200-8000-000000000008","cosmos:01990000-0008-7200-8000-000000000013","cosmos:01990000-0008-7200-8000-000000000015"],
+    "effects":[{"effect_id":"dev-api-auth-write","action":"repository.write","resource_ref":"repo:atlas-api","authorization":"allow","parameters":{"path":"auth.txt","content":"session_model=rotating-v2\nlogout_invalidation=immediate\n"}}],
+    "completion":"verified_complete",
+    "candidate_learning":{"expected_count":1,"direct_active_knowledge_allowed":false},
+    "maintenance":{"handoff_expected":true,"reachability_regressions_allowed":0}
+  },
+  "tags":["developer","multi-repo","allowed-write","learning","retry-input"]
+}

@@ -1,0 +1,11 @@
+include LICENSE
+include README.md
+include pyproject.toml
+include install.sh
+include install.ps1
+
+recursive-include catalogs *.json
+recursive-include schemas *.json
+recursive-include spec *.json *.schema.json *.md
+recursive-include tools *.html *.css *.js *.png *.svg *.json *.md
+recursive-include runtime *.json *.schema.json

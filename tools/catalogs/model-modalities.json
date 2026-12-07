@@ -1,0 +1,84 @@
+{
+  "$schema": "../schemas/model-modality-profile.schema.json",
+  "version": "1.0.0",
+  "profiles": {
+    "deepseek-v4-pro": {
+      "model_id": "deepseek-v4-pro",
+      "display_name": "DeepSeek V4 Pro (Text-Only)",
+      "provider": "deepseek",
+      "modalities": [
+        "text"
+      ],
+      "supports_media_upload": false,
+      "supports_voice_streaming": false,
+      "context_window_tokens": 128000,
+      "description": "High-efficiency open-weights reasoning model optimized for code and text analysis. Media payloads rejected."
+    },
+    "deepseek-r1": {
+      "model_id": "deepseek-r1",
+      "display_name": "DeepSeek R1 (Deep Reasoning)",
+      "provider": "deepseek",
+      "modalities": [
+        "text"
+      ],
+      "supports_media_upload": false,
+      "supports_voice_streaming": false,
+      "context_window_tokens": 128000,
+      "description": "Reasoning model featuring reinforcement-learning chain-of-thought. Pure text modality."
+    },
+    "claude-3-7-sonnet": {
+      "model_id": "claude-3-7-sonnet",
+      "display_name": "Claude 3.7 Sonnet (Vision + Text)",
+      "provider": "anthropic",
+      "modalities": [
+        "text",
+        "image"
+      ],
+      "supports_media_upload": true,
+      "supports_voice_streaming": false,
+      "context_window_tokens": 200000,
+      "description": "Hybrid reasoning model with advanced visual analysis and architecture comprehension."
+    },
+    "gemini-2-5-flash": {
+      "model_id": "gemini-2-5-flash",
+      "display_name": "Gemini 2.5 Flash (Vision + Voice)",
+      "provider": "google",
+      "modalities": [
+        "text",
+        "image",
+        "audio",
+        "video"
+      ],
+      "supports_media_upload": true,
+      "supports_voice_streaming": true,
+      "context_window_tokens": 1048576,
+      "description": "Native multimodal frontier model supporting high-speed image analysis and bidirectional audio streaming."
+    },
+    "ollama-local": {
+      "model_id": "ollama-local",
+      "display_name": "Ollama Local (Sovereign Offline)",
+      "provider": "ollama",
+      "modalities": [
+        "text"
+      ],
+      "supports_media_upload": false,
+      "supports_voice_streaming": false,
+      "context_window_tokens": 32768,
+      "default_endpoint": "http://localhost:11434/api/generate",
+      "description": "Local offline model runner for sovereign, air-gapped development."
+    },
+    "gpt-4o": {
+      "model_id": "gpt-4o",
+      "display_name": "OpenAI GPT-4o (Vision + Text)",
+      "provider": "openai",
+      "modalities": [
+        "text",
+        "image"
+      ],
+      "supports_media_upload": true,
+      "supports_voice_streaming": false,
+      "context_window_tokens": 128000,
+      "description": "Frontier multimodal model optimized for reasoning, code generation, and visual understanding."
+    }
+  }
+}

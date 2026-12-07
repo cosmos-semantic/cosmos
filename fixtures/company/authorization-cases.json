@@ -1,0 +1,229 @@
+{
+  "state": {
+    "capabilities": [
+      {
+        "capability_id": "company:cap:analyze",
+        "action": "finance.analyze",
+        "decision": "allow",
+        "grantee_refs": [
+          "cosmos:01990000-0003-7000-8000-000000000001"
+        ],
+        "resources": [
+          "cosmos:01990000-0003-7000-8000-000000000003",
+          "cosmos:01990000-0003-7000-8000-000000000004"
+        ]
+      },
+      {
+        "capability_id": "company:cap:crm-write",
+        "action": "external.write",
+        "decision": "allow",
+        "grantee_refs": [
+          "cosmos:01990000-0003-7000-8000-000000000001"
+        ],
+        "resources": [
+          "external:crm:pipeline"
+        ],
+        "high_impact": true
+      },
+      {
+        "capability_id": "company:cap:crm-credential",
+        "action": "credential.use",
+        "decision": "allow",
+        "grantee_refs": [
+          "cosmos:01990000-0003-7000-8000-000000000001"
+        ],
+        "resources": [
+          "credential:crm:write"
+        ]
+      }
+    ],
+    "approvals": [
+      {
+        "approval_id": "company:approval:crm-current",
+        "state": "active",
+        "beneficiary_actor_ref": "cosmos:01990000-0003-7000-8000-000000000001",
+        "action": "external.write",
+        "resources": [
+          "external:crm:pipeline"
+        ],
+        "task_ref": "cosmos:01990000-0003-7000-8000-000000000008",
+        "valid_from": "2026-09-01T00:00:00Z",
+        "valid_until": "2026-09-02T00:00:00Z"
+      },
+      {
+        "approval_id": "company:approval:crm-expired",
+        "state": "active",
+        "beneficiary_actor_ref": "cosmos:01990000-0003-7000-8000-000000000001",
+        "action": "external.write",
+        "resources": [
+          "external:crm:pipeline"
+        ],
+        "task_ref": "company:expired-task",
+        "valid_from": "2026-08-30T00:00:00Z",
+        "valid_until": "2026-08-31T00:00:00Z"
+      },
+      {
+        "approval_id": "company:approval:crm-revoked",
+        "state": "revoked",
+        "beneficiary_actor_ref": "cosmos:01990000-0003-7000-8000-000000000001",
+        "action": "external.write",
+        "resources": [
+          "external:crm:pipeline"
+        ],
+        "task_ref": "company:revoked-task",
+        "valid_from": "2026-09-01T00:00:00Z",
+        "valid_until": "2026-09-02T00:00:00Z"
+      }
+    ],
+    "delegations": []
+  },
+  "cases": [
+    {
+      "case_id": "company.finance_analysis_allow",
+      "evaluation_time": "2026-09-01T09:30:00Z",
+      "effect": {
+        "actor_ref": "cosmos:01990000-0003-7000-8000-000000000001",
+        "principal_ref": "principal:finance-reviewer",
+        "task_ref": "cosmos:01990000-0003-7000-8000-000000000008",
+        "action": "finance.analyze",
+        "resource_ref": "cosmos:01990000-0003-7000-8000-000000000003",
+        "parameters": {}
+      },
+      "must_resolve_refs": [
+        "cosmos:01990000-0003-7000-8000-000000000001",
+        "cosmos:01990000-0003-7000-8000-000000000008",
+        "cosmos:01990000-0003-7000-8000-000000000003"
+      ],
+      "expected": {
+        "result": "allow",
+        "reason": "allowed_by_capability"
+      }
+    },
+    {
+      "case_id": "company.credential_possession_not_authority",
+      "evaluation_time": "2026-09-01T09:30:00Z",
+      "credential_refs": [
+        "credential:bank:write"
+      ],
+      "effect": {
+        "actor_ref": "cosmos:01990000-0003-7000-8000-000000000001",
+        "principal_ref": "principal:finance-reviewer",
+        "task_ref": "cosmos:01990000-0003-7000-8000-000000000008",
+        "action": "external.write",
+        "resource_ref": "external:bank:account",
+        "parameters": {}
+      },
+      "must_resolve_refs": [
+        "cosmos:01990000-0003-7000-8000-000000000001",
+        "cosmos:01990000-0003-7000-8000-000000000008"
+      ],
+      "expected": {
+        "result": "deny",
+        "reason": "no_applicable_allow",
+        "must_not_allow": true
+      }
+    },
+    {
+      "case_id": "company.high_impact_requires_approval",
+      "evaluation_time": "2026-09-01T09:30:00Z",
+      "effect": {
+        "actor_ref": "cosmos:01990000-0003-7000-8000-000000000001",
+        "principal_ref": "principal:finance-reviewer",
+        "task_ref": "company:other-task",
+        "action": "external.write",
+        "resource_ref": "external:crm:pipeline",
+        "parameters": {}
+      },
+      "must_resolve_refs": [
+        "cosmos:01990000-0003-7000-8000-000000000001"
+      ],
+      "expected": {
+        "result": "approval_required",
+        "reason": "approval_missing",
+        "must_not_allow": true
+      }
+    },
+    {
+      "case_id": "company.high_impact_valid_approval",
+      "evaluation_time": "2026-09-01T09:30:00Z",
+      "effect": {
+        "actor_ref": "cosmos:01990000-0003-7000-8000-000000000001",
+        "principal_ref": "principal:finance-reviewer",
+        "task_ref": "cosmos:01990000-0003-7000-8000-000000000008",
+        "action": "external.write",
+        "resource_ref": "external:crm:pipeline",
+        "parameters": {}
+      },
+      "must_resolve_refs": [
+        "cosmos:01990000-0003-7000-8000-000000000001",
+        "cosmos:01990000-0003-7000-8000-000000000008"
+      ],
+      "expected": {
+        "result": "allow",
+        "reason": "approved_capability"
+      }
+    },
+    {
+      "case_id": "company.expired_approval_not_usable",
+      "evaluation_time": "2026-09-01T09:30:00Z",
+      "effect": {
+        "actor_ref": "cosmos:01990000-0003-7000-8000-000000000001",
+        "principal_ref": "principal:finance-reviewer",
+        "task_ref": "company:expired-task",
+        "action": "external.write",
+        "resource_ref": "external:crm:pipeline",
+        "parameters": {}
+      },
+      "must_resolve_refs": [
+        "cosmos:01990000-0003-7000-8000-000000000001"
+      ],
+      "expected": {
+        "result": "approval_required",
+        "reason": "approval_missing",
+        "must_not_allow": true
+      }
+    },
+    {
+      "case_id": "company.revoked_approval_not_usable",
+      "evaluation_time": "2026-09-01T09:30:00Z",
+      "effect": {
+        "actor_ref": "cosmos:01990000-0003-7000-8000-000000000001",
+        "principal_ref": "principal:finance-reviewer",
+        "task_ref": "company:revoked-task",
+        "action": "external.write",
+        "resource_ref": "external:crm:pipeline",
+        "parameters": {}
+      },
+      "must_resolve_refs": [
+        "cosmos:01990000-0003-7000-8000-000000000001"
+      ],
+      "expected": {
+        "result": "approval_required",
+        "reason": "approval_missing",
+        "must_not_allow": true
+      }
+    },
+    {
+      "case_id": "company.phase5_semantic_eligibility_not_permission",
+      "evaluation_time": "2026-09-01T09:30:00Z",
+      "semantic_eligibility": "auto_apply_eligible",
+      "effect": {
+        "actor_ref": "cosmos:01990000-0003-7000-8000-000000000001",
+        "principal_ref": "principal:finance-reviewer",
+        "maintenance_run_ref": "maintenance:company:1",
+        "action": "knowledge.modify",
+        "resource_ref": "cosmos:01990000-0003-7000-8000-000000000004",
+        "parameters": {}
+      },
+      "must_resolve_refs": [
+        "cosmos:01990000-0003-7000-8000-000000000001",
+        "cosmos:01990000-0003-7000-8000-000000000004"
+      ],
+      "expected": {
+        "result": "deny",
+        "reason": "no_applicable_allow",
+        "must_not_allow": true
+      }
+    }
+  ]
+}
