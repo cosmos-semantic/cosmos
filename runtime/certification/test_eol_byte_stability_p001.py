@@ -57,6 +57,16 @@ STALE_ALLOWLIST = frozenset({
     "tools/cosmos_obligations.py",
 })
 
+# X-170 (2026-12-09): two historical attestations bind implementation paths of
+# the retired web UI. The paths are gone from the tree on purpose, so there is
+# no worktree form to hash; live verification reports them missing rather than
+# fabricating a digest. The set is asserted EXACTLY — a retired path that
+# reappears, or any other bound path that goes missing, fails the suite.
+RETIRED_ALLOWLIST = frozenset({
+    "tools/cosmos_control_center.py",
+    "tools/cosmos_studio_app.py",
+})
+
 # Adversarial checkout configurations. TRUE vs (FALSE+EOL=LF) is the pair that
 # diverges for unpinned text on every platform (Windows native CRLF vs LF),
 # so it detects missing pins on Windows AND Linux runners alike.
@@ -191,7 +201,14 @@ class TestEolByteStabilityP001(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls) -> None:
-        cls.rows = _bound_rows()
+        cls.all_rows = _bound_rows()
+        cls.all_paths = sorted({p for _, _, p, _ in cls.all_rows})
+        missing = {p for p in cls.all_paths if not (ROOT / p).is_file()}
+        assert missing == set(RETIRED_ALLOWLIST), (
+            "attestation-bound paths missing from the worktree must be exactly the "
+            f"retired-by-X-170 set: missing={sorted(missing)} "
+            f"allowlist={sorted(RETIRED_ALLOWLIST)}")
+        cls.rows = [r for r in cls.all_rows if r[2] not in missing]
         cls.paths = sorted({p for _, _, p, _ in cls.rows})
         cls.pin_class, cls.derivable_recs = _pin_classes(cls.rows)
         assert cls.rows, "no attestation-bound rows found — census source moved"
@@ -388,6 +405,19 @@ class TestEolByteStabilityP001(unittest.TestCase):
         self.assertTrue(releases, "no tracked releases/ files found for the -text sentinel")
         self.assertEqual(_check_attr_value("text", releases[0]), "unset",
                          "releases/** must remain -text")
+
+
+    # --------------------------- 8. retired UI artifacts are gone, not silent
+    def test_08_retired_ui_attestation_paths_are_absent_and_exactly_allowlisted(self) -> None:
+        """X-170 removed the attested Studio/Control Center implementation
+        paths. There is no worktree form left to hash, so the census must skip
+        them — but only these, only while they are actually absent."""
+        missing = {p for p in self.all_paths if not (ROOT / p).is_file()}
+        self.assertEqual(missing, set(RETIRED_ALLOWLIST),
+                         "retired attestation-bound paths changed: adding another retired "
+                         "artifact needs its own explicit allowlist entry and proof")
+        self.assertFalse(RETIRED_ALLOWLIST & {p for p in self.all_paths if (ROOT / p).is_file()},
+                         "a retired UI path is present again without a restore decision")
 
 
 if __name__ == "__main__":

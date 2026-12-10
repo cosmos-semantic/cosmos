@@ -146,12 +146,12 @@ class IntegrationTests(unittest.TestCase):
 
 
 class LiveProbeTests(unittest.TestCase):
-    ROW = ("Control Center (web, read-only)", f"`{IMPL}`", "VERIFIED")
+    ROW = ("Decision-autonomy enforcement (§18 risk policy)", f"`{IMPL}`", "VERIFIED")
     FILES = {IMPL: "VALUE = 1\n", CLI_SURFACE: "from tools import isolated_module\n"}
 
     def _collect(self, status: str, tmp: str):
         root = make_cap_repo(Path(tmp) / "repo", [self.ROW], files=dict(self.FILES))
-        return cr.collect(root, probe_report=fake_report("control-center", status)), root
+        return cr.collect(root, probe_report=fake_report("decision-autonomy", status)), root
 
     def test_probe_not_connected_observed_even_if_registry_verified(self):
         with tempfile.TemporaryDirectory(prefix="lc14-notconn-") as tmp:
@@ -184,7 +184,7 @@ class MappingAndLabelTests(unittest.TestCase):
                 [("Unmatched capability", f"`{IMPL}`", "VERIFIED")],
                 files={IMPL: "VALUE = 1\n", CLI_SURFACE: "from tools import isolated_module\n"},
             )
-            c = cr.collect(root, probe_report=fake_report("control-center", "WORKING"))
+            c = cr.collect(root, probe_report=fake_report("decision-autonomy", "WORKING"))
             rec = c["records"][0]
             self.assertIsNone(rec["live_probe_id"],
                               "an unmapped commission must not borrow a neighboring probe")
@@ -230,12 +230,12 @@ class DeterminismTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="lc14-deterministic-") as tmp:
             root = make_cap_repo(
                 Path(tmp) / "repo",
-                [("Control Center (web, read-only)", f"`{IMPL}`", "VERIFIED")],
+                [("Decision-autonomy enforcement (§18 risk policy)", f"`{IMPL}`", "VERIFIED")],
                 files={IMPL: "VALUE = 1\n", CLI_SURFACE: "from tools import isolated_module\n"},
             )
-            report = fake_report("control-center", "WORKING")
+            report = fake_report("decision-autonomy", "WORKING")
             first = cr.collect(root, probe_report=report)
-            second = cr.collect(root, probe_report=fake_report("control-center", "WORKING"))
+            second = cr.collect(root, probe_report=fake_report("decision-autonomy", "WORKING"))
             self.assertEqual(first, second, "unchanged canonical inputs must yield identical facts")
 
 
@@ -244,8 +244,8 @@ class RequiredChecksTests(unittest.TestCase):
         with tempfile.TemporaryDirectory(prefix="lc14-checks-") as tmp:
             root = make_cap_repo(Path(tmp) / "repo", [("Only widget", "`tools/isolated_module.py`", "VERIFIED")],
                                  files={IMPL: "VALUE = 1\n"})
-            c = cr.collect(root, probe_report=fake_report("control-center", "WORKING"))
-            self.assertTrue(c["required_checks"]["exactly_65_commissioned_once"] or
+            c = cr.collect(root, probe_report=fake_report("decision-autonomy", "WORKING"))
+            self.assertTrue(c["required_checks"]["exactly_55_commissioned_once"] or
                             c["commissioned_total_rows"] == 1,
                             "fixture has its own row count; the check reports the canonical invariant")
             self.assertIn("stated_label_distribution_visible", c["required_checks"])

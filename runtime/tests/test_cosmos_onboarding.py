@@ -5,9 +5,8 @@ Exercises the one-command onboarding flow:
   - cosmos status reports World health and activation state
   - cosmos validate validates the environment pack
 
-The `cosmos open` and `cosmos doctor` subcommands are not exercised here
-because they launch long-running servers / external processes; they are
-covered by smoke_cosmos_onboarding.py and the existing Studio/doctor suites.
+The `cosmos doctor` subcommand is covered by the doctor suites and
+smoke_cosmos_onboarding.py.
 """
 
 from __future__ import annotations

@@ -67,11 +67,6 @@ def _project_root(path: Path | str) -> Path:
     return top
 
 
-# Default port the reference Observatory listens on (see
-# tools/reference_observatory.py). Used by `cosmos15 start` to print the URL.
-DEFAULT_OBSERVATORY_PORT = 7777
-
-
 # Cosmos-managed githooks templates. Nothing install-specific is baked in: each
 # hook resolves the project root via `git rev-parse --show-toplevel` and the
 # Cosmos tools at hook time (COSMOS_TOOLS_ROOT, else the repository itself, else
@@ -392,12 +387,11 @@ def install_githooks(project_root: Path | str) -> dict[str, Any]:
     }
 
 
-def _cmd_start(project_root: Path | str, observatory_port: int) -> int:
+def _cmd_start(project_root: Path | str) -> int:
     """Idempotent one-liner: bootstrap (if needed) + install githooks + live-read.
 
     Returns 0 on success, non-zero on user-facing failure. Prints human-readable
-    progress + a final Observatory URL line so any host tool can scrape the
-    last line.
+    progress, ending with an [OK] line.
     """
     root = _project_root(project_root)
     manifest_path = root / MANIFEST_NAME
@@ -416,14 +410,12 @@ def _cmd_start(project_root: Path | str, observatory_port: int) -> int:
     _install_githooks(root / ".githooks")
 
     # 3) live-read into the runtime DB. This is the activation step that
-    #    turns the Observatory indicator from gray (read-only) to green (live).
+    #    turns the runtime from read-only to live.
     print(f"[live-read] {manifest_path.name} -> {db_path} ...")
     live_read_inspection(manifest_path, database_path=db_path)
 
-    observatory_url = f"http://127.0.0.1:{observatory_port}/"
     print()
     print(f"[OK] Cosmos active for {root.name}")
-    print(f"Observatory: {observatory_url}")
     return 0
 
 
@@ -916,15 +908,9 @@ def main() -> int:
 
     start = sub.add_parser(
         "start",
-        help="one-liner: bootstrap (idempotent) + install cosmos githooks + live-read; prints the Observatory URL",
+        help="one-liner: bootstrap (idempotent) + install cosmos githooks + live-read",
     )
     start.add_argument("project_root", nargs="?", type=Path, default=Path("."))
-    start.add_argument(
-        "--observatory-port",
-        type=int,
-        default=DEFAULT_OBSERVATORY_PORT,
-        help=f"port the reference Observatory listens on (default: {DEFAULT_OBSERVATORY_PORT})",
-    )
 
     args = parser.parse_args()
     if args.command == "status":
@@ -966,8 +952,7 @@ def main() -> int:
     elif args.command == "install-githooks":
         result = install_githooks(args.project_root)
     elif args.command == "start":
-        # `start` owns its own stdout format: human progress + Observatory URL.
-        return _cmd_start(args.project_root, args.observatory_port)
+        return _cmd_start(args.project_root)
     else:
         return 2
     print(json.dumps(result, indent=2, sort_keys=True))

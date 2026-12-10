@@ -523,6 +523,46 @@ class NoForkProofTests(unittest.TestCase):
                              f"{p2['checks']}")
 
 
+class EvidenceRepointTests(unittest.TestCase):
+    """X-170: a declared implementation re-point is honoured exactly, never as a wildcard."""
+
+    NAME = "Durable tamper-evident effect log"
+    OLD = ["tools/cosmos_studio_app.py"]
+    NEW = ["tools/cosmos_delta.py", "tools/cosmos_effect_log.py"]
+
+    def _fixture(self, tmp: str) -> tuple[Path, dict[str, Any]]:
+        cell = "; ".join(f"`{p}`" for p in self.NEW)
+        root = make_repo(Path(tmp) / "repo", [(self.NAME, cell, "VERIFIED")],
+                         files={p: IMPL_SRC for p in self.NEW})
+        rec = lc14_record(root, self.NAME, cell)
+        rec["actual_implementation_evidence"] = list(self.OLD)
+        rec["implementation_citations"] = list(self.OLD)
+        rec["missing_implementation_paths"] = []
+        rec["integration_status"] = cr._integration_status(
+            root, self.OLD, cr._surface_texts(root))[0]
+        return root, rec
+
+    def test_matching_declared_repoint_passes_the_exact_set_check(self):
+        with tempfile.TemporaryDirectory(prefix="lc15-repoint-") as tmp:
+            root, rec = self._fixture(tmp)
+            p = m.collect(root, lc14_records=[rec])
+            self.assertTrue(p["checks"]["lc14_implementation_paths_match"], p["checks"])
+            repoint = p["records"][0]["implementation_evidence"]["lc14_evidence_repoint"]
+            self.assertTrue(repoint["matched"])
+            self.assertEqual(sorted(repoint["from"]), self.OLD)
+            self.assertEqual(sorted(repoint["to"]), self.NEW)
+
+    def test_undeclared_extra_historical_path_still_fails_the_check(self):
+        with tempfile.TemporaryDirectory(prefix="lc15-repoint-negative-") as tmp:
+            root, rec = self._fixture(tmp)
+            rec["actual_implementation_evidence"] = self.OLD + ["tools/other_module.py"]
+            rec["integration_status"] = cr._integration_status(
+                root, rec["actual_implementation_evidence"], cr._surface_texts(root))[0]
+            p = m.collect(root, lc14_records=[rec])
+            self.assertFalse(p["checks"]["lc14_implementation_paths_match"],
+                             "a re-point declaration must match the recorded set exactly")
+
+
 class ProvenanceTests(unittest.TestCase):
     def test_every_row_carries_all_seven_provenance_questions(self):
         with tempfile.TemporaryDirectory(prefix="lc15-prov-") as tmp:

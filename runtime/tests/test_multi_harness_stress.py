@@ -15,7 +15,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools import cosmos_studio_app
+from tools import cosmos_effect_log
 from tools.cosmos_feedback import FeedbackManager, scrub_text
 from tools.cosmos_hypothesis import cold_start_briefing, record_rejected_approach
 from tools.cosmos_lineage import impact_of_invalidation, invalidate_claim, record_claim, record_decision
@@ -31,10 +31,10 @@ class TestMultiHarnessStress(unittest.TestCase):
         self.effect_log = self.root / ".cosmos" / "studio" / "effect-log.jsonl"
         self.effect_log.parent.mkdir(parents=True, exist_ok=True)
         os.environ["COSMOS_STUDIO_EFFECT_LOG"] = str(self.effect_log)
-        cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
+        cosmos_effect_log._EFFECT_LOG_CHAIN_STATE["loaded"] = False
 
     def tearDown(self) -> None:
-        cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
+        cosmos_effect_log._EFFECT_LOG_CHAIN_STATE["loaded"] = False
         os.environ.pop("COSMOS_STUDIO_EFFECT_LOG", None)
         self.temp_dir.cleanup()
 

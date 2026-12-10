@@ -96,7 +96,7 @@ def replace_defaults(test_case: unittest.TestCase, function: Any, defaults: tupl
 
 
 def _reset_effect_log_chain() -> None:
-    studio = _import_optional("tools.cosmos_studio_app")
+    studio = _import_optional("tools.cosmos_effect_log")
     if studio is not None:
         studio._EFFECT_LOG_CHAIN_STATE["loaded"] = False
 

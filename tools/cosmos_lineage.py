@@ -36,22 +36,26 @@ def _resolve_log_path(log_path: str | Path | None = None,
                       project_root: str | Path | None = None) -> Path:
     if log_path:
         return Path(log_path)
-    env = os.environ.get("COSMOS_STUDIO_EFFECT_LOG")
-    if env:
-        return Path(env)
-    root = Path(project_root) if project_root else Path.cwd()
-    return root / ".cosmos" / "studio" / "effect-log.jsonl"
+    if project_root:
+        env = os.environ.get("COSMOS_STUDIO_EFFECT_LOG")
+        if env:
+            return Path(env)
+        return Path(project_root) / ".cosmos" / "studio" / "effect-log.jsonl"
+    from tools.cosmos_effect_log import _effect_log_path
+    return _effect_log_path()
 
 
-def _append(action: str, scope: dict[str, Any], actor: str) -> dict[str, Any]:
-    from tools import cosmos_studio_app
-    from tools.cosmos_studio_app import _now_iso
-    return cosmos_studio_app._append_effect_event(
+def _append(action: str, scope: dict[str, Any], actor: str,
+            log_path: str | Path | None = None) -> dict[str, Any]:
+    from tools import cosmos_effect_log
+    from tools.cosmos_effect_log import _now_iso
+    return cosmos_effect_log._append_effect_event(
         action,
         f"cosmos:{action.replace('.', ':')}:{uuid.uuid4()}",
         scope,
         _now_iso(),
         actor,
+        log_path=log_path,
     )
 
 
@@ -77,7 +81,7 @@ def record_claim(*, claim: str, claim_type: str,
         "best_class": verdict["best_class"],
         "evidence": evidence_provenance(evidence_sources),
     }
-    return _append(CLAIM_ACTION, scope, actor)
+    return _append(CLAIM_ACTION, scope, actor, log_path)
 
 
 def record_decision(*, decision: str, task_ref: str,
@@ -91,7 +95,7 @@ def record_decision(*, decision: str, task_ref: str,
         "task_ref": task_ref,
         "claim_refs": list(claim_refs),
     }
-    return _append(DECISION_ACTION, scope, actor)
+    return _append(DECISION_ACTION, scope, actor, log_path)
 
 
 def invalidate_claim(*, claim_ref: str, reason: str,
@@ -103,7 +107,7 @@ def invalidate_claim(*, claim_ref: str, reason: str,
         "claim_ref": claim_ref,
         "reason": reason,
     }
-    return _append(INVALIDATION_ACTION, scope, actor)
+    return _append(INVALIDATION_ACTION, scope, actor, log_path)
 
 
 def impact_of_invalidation(claim_ref: str,

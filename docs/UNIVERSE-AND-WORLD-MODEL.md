@@ -1,11 +1,11 @@
 # Cosmos Universe and World Model
 
 **Status:** Canonical terminology and conceptual model for Cosmos 1.5  
-**Scope:** Naming, hierarchy, and Observatory presentation. This document does not introduce a new runtime primitive, storage boundary, or version.
+**Scope:** Naming, hierarchy, and presentation. This document does not introduce a new runtime primitive, storage boundary, or version.
 
 ## Purpose
 
-Cosmos uses the words *Cosmos*, *world*, and *environment* in several places. As Cosmos began operating against real external projects, the Observatory exposed an ambiguity: the product itself, the self-hosting Cosmos environment, the aggregate view of all environments, and a project-specific Developer environment could all be read as "Cosmos."
+Cosmos uses the words *Cosmos*, *world*, and *environment* in several places. As Cosmos began operating against real external projects, presenting several worlds exposed an ambiguity: the product itself, the self-hosting Cosmos environment, the aggregate view of all environments, and a project-specific Developer environment could all be read as "Cosmos."
 
 This document fixes that vocabulary.
 
@@ -36,7 +36,7 @@ The product version belongs to the platform:
 Cosmos 1.5
 ```
 
-Cosmos is not one individual project world, one model, one actor, or one Observatory tab.
+Cosmos is not one individual project world, one model, one actor, or one view.
 
 ### Universe
 
@@ -44,11 +44,11 @@ The **Universe** is the aggregate conceptual scope of the worlds currently known
 
 The Universe is not a separate durable world and does not create a second semantic authority. It is an aggregate over worlds.
 
-In the Cosmos Observatory, the user-facing label for the Universe view is **All Worlds**.
+Where Cosmos presents the loaded worlds together, the user-facing label for the Universe view is **All Worlds**.
 
 ### All Worlds
 
-**All Worlds** is the Observatory presentation of the Universe.
+**All Worlds** is the presentation of the Universe.
 
 It combines the currently loaded world graphs into one read-only visualization so their nodes, edges, and active bindings can be seen together.
 
@@ -103,15 +103,15 @@ The family label remains **Developer Cosmos**. The attached project/world name a
 
 A Cosmos installation may contain multiple Company Cosmos worlds.
 
-## Observatory naming
+## Presentation naming
 
-The preferred top-level Observatory navigation is:
+The preferred top-level presentation order is:
 
 ```text
 All Worlds | Cosmos Prime | Personal Cosmos | Developer Cosmos | Company Cosmos
 ```
 
-When a specific world is selected inside a family, the Observatory should preserve both levels of identity. For example:
+When a specific world is selected inside a family, the presentation should preserve both levels of identity. For example:
 
 ```text
 Developer Cosmos
@@ -129,7 +129,7 @@ The terms answer different questions:
 |---|---|---|
 | Cosmos | Overall system/platform | Cosmos 1.5 |
 | Universe | Aggregate conceptual scope of loaded/known worlds | all loaded worlds together |
-| All Worlds | Observatory UI view of the Universe | combined graph view |
+| All Worlds | Presentation of the Universe | combined view of the loaded worlds |
 | Cosmos Prime | Self-hosting world | Cosmos repository projection |
 | Personal Cosmos | Personal-world family/environment kind | a person's durable world |
 | Developer Cosmos | Developer/project-world family/environment kind | Agent Web Graph |

@@ -2,15 +2,14 @@
 
 Universal fallback for any actor that does not have a first-class MCP
 integration. Dumps a compact world snapshot, optionally attaches a
-managed memory file, optionally opens the Observatory, then shells out
-to the actor's CLI with the world-augmented prompt.
+managed memory file, then shells out to the actor's CLI with the
+world-augmented prompt.
 
 Usage:
     py -3.12 tools/cosmos_launch.py <actor> "<prompt>"
         [--project-root PATH]
         [--snapshot summary|full-world|none]
         [--attach]
-        [--open-observatory]
         [--dry-run]
         [--timeout SECONDS]
 
@@ -223,25 +222,6 @@ def _maybe_attach(actor: str, project_root: Path, attach: bool) -> dict[str, Any
     }
 
 
-def _open_observatory(project_root: Path) -> None:
-    """Best-effort launch of the Cosmos Observatory in the background."""
-    obs = REPO_ROOT / "tools" / "reference_observatory.py"
-    if not obs.is_file():
-        print(f"[cosmos-launch] observatory not found at {obs}", file=sys.stderr)
-        return
-    try:
-        subprocess.Popen(
-            [sys.executable, str(obs), "--project-root", str(project_root)],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            # W3.04: background helper — windowless. The actor CLI below is an
-            # explicit user invocation and keeps its normal visible console.
-            **bg.spawn_kwargs(background=True),
-        )
-    except OSError as exc:
-        print(f"[cosmos-launch] could not open observatory: {exc}", file=sys.stderr)
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="cosmos-launch",
@@ -270,11 +250,6 @@ def main(argv: list[str] | None = None) -> int:
         "--attach",
         action="store_true",
         help="write/refresh the actor's managed memory file before invoking",
-    )
-    parser.add_argument(
-        "--open-observatory",
-        action="store_true",
-        help="open the Cosmos Observatory in the background after the actor exits",
     )
     parser.add_argument(
         "--dry-run",
@@ -420,10 +395,6 @@ def main(argv: list[str] | None = None) -> int:
 
     exit_code = completed.returncode
     print(f"[cosmos-launch] actor exited with code {exit_code}", file=sys.stderr)
-
-    if args.open_observatory:
-        _open_observatory(project_root)
-        print("[cosmos-launch] observatory launched in background", file=sys.stderr)
 
     return exit_code
 

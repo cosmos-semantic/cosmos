@@ -16,12 +16,11 @@ console-subsystem child inherits *nothing* and Windows allocates a **new
 console for it** — a real window. Hiding only the root therefore does not fix
 anything; every spawn in the chain has to carry the policy.
 
-Ownership, not executable name, is the distinction. A terminal, Studio window,
-Observatory UI/browser or an explicitly invoked actor CLI is user foreground and
-stays visible. This module never decides that for the caller: it applies the
-background policy only when asked (``background=True``) or when the process is
-already inside a marked background context (the inherited default, which is what
-contains descendants).
+Ownership, not executable name, is the distinction. A terminal or an explicitly
+invoked actor CLI is user foreground and stays visible. This module never decides
+that for the caller: it applies the background policy only when asked
+(``background=True``) or when the process is already inside a marked background
+context (the inherited default, which is what contains descendants).
 
 Canonical Win32 relationships (correcting an earlier, wrong statement in this
 module's own docs, which claimed the pairing was rejected outright):
@@ -218,8 +217,8 @@ def enforce_containment() -> bool:
     freshly allocated console and flash a window.
 
     It is deliberately narrow. Every *autonomous entry point* calls it; a
-    user-launched process never does, so its terminals, Studio, Observatory UI
-    and actor CLIs keep their consoles. It never overrides an explicit
+    user-launched process never does, so its terminals and actor CLIs keep their
+    consoles. It never overrides an explicit
     ``creationflags`` the caller chose, and it is idempotent.
     """
     if not _IS_WINDOWS or _CONTAINMENT[0] or not is_background_context():

@@ -29,7 +29,6 @@ work — not as ceremony.
 
 from __future__ import annotations
 
-import os
 import uuid
 from pathlib import Path
 from typing import Any
@@ -57,24 +56,21 @@ DIRECTIVE = (
 
 
 def _resolve_log_path(log_path: str | Path | None = None) -> Path:
-    if log_path:
-        return Path(log_path)
-    env = os.environ.get("COSMOS_STUDIO_EFFECT_LOG")
-    if env:
-        return Path(env)
-    return Path.cwd() / ".cosmos" / "studio" / "effect-log.jsonl"
+    from tools.cosmos_effect_log import _effect_log_path
+    return _effect_log_path(log_path)
 
 
 def _append(action: str, scope: dict[str, Any], actor: str,
             log_path: str | Path | None = None) -> dict[str, Any]:
-    from tools import cosmos_studio_app
-    from tools.cosmos_studio_app import _now_iso
-    return cosmos_studio_app._append_effect_event(
+    from tools import cosmos_effect_log
+    from tools.cosmos_effect_log import _now_iso
+    return cosmos_effect_log._append_effect_event(
         action,
         f"cosmos:{action.replace('.', ':')}:{uuid.uuid4()}",
         scope,
         _now_iso(),
         actor,
+        log_path=log_path,
     )
 
 

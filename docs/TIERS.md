@@ -42,8 +42,9 @@ it is not a price list or a launch.
 | Progress watchdog (catches futile agent loops) | Shipped | F-007 |
 | Trust-readiness checklist (attacks Cosmos item by item; reports READY only when every attack is refused) | Shipped | F-022 |
 | Scorecard (proves each feature improves the product) | Not tracked | none (a milestone-scorecard command exists; no committed item marks it done) |
-| Read-only graph and reachability view of the project | Shipped | F-011 |
-| Receipts & Audit Console: a collapsible Studio rail, synchronized 24h/7d/30d/All time windows, a dense receipts table with a peek drawer, contracts and harness/model views, and a dark/light theme | Shipped | X-163 |
+| Read-only view of what Cosmos knows about the project, what it remembered, and what it gave the agent for the last task (`cosmos status`, the MCP bind record and the landing board) | Shipped | F-011 |
+| Receipt reports: `cosmos report` / `cosmos receipts` show scrubbed activity, blocked actions by rule, contract verifications, and harness/model attribution; four read-only MCP tools expose the same ledger to agents | Shipped | X-159, X-160 |
+| `cosmos --version` / `cosmos -V`, and credential-file detection for any `*.env` while templates such as `.env.example` stay readable | Shipped | X-167 |
 | Local project creation, reading, writing, and CLI | Not tracked | none (current work is about the install-once flow) |
 | Local model gateway with your own keys (BYOM); DeepSeek reference plugin pack | Not tracked | none |
 | Export, conformance tooling, cold-start reconstruction, local provenance inspection, smoke and regression tests | Not tracked | none |
@@ -115,10 +116,14 @@ Readable, scrubbed report output and the four read-only MCP telemetry tools (`co
 
 The per-repository merge policy (`manual`, `pr_only`, `gate`) is tracked as X-162. It is read and enforced locally by the Guard, shown by `cosmos policy` and `cosmos status`, and carried in every binding, so an agent never has to guess how work reaches a protected branch. It is free in every tier like the gate, vault, watchdog and scorecard.
 
-## Private workbenches, not part of this distribution
+## Private workbenches (retired), not part of this distribution
 
-The Cosmos Studio rebuild is tracked privately as X-157 (real project data, automatic ports for several repositories, contract and diff endpoints). It is not part of the public Community distribution or a promise of a tier placement.
+The browser workbenches below are kept as history. They are retired from the shipped product: Cosmos is a CLI + MCP product, and no Studio, Observatory or Control Center surface is built, distributed or supported (owner decision, X-170, 2026-12-09).
 
-The Vibe Canvas Companion Workbench is tracked privately as X-158 (the tactile-slate shell, the three-layer pipeline, the floating BYOM prompt capsule, and the real multi-file diff). It is not part of the public Community distribution or a promise of a tier placement.
+The Cosmos Studio rebuild was tracked privately as X-157 (real project data, automatic ports for several repositories, contract and diff endpoints). It is not part of the public Community distribution or a promise of a tier placement.
 
-The Receipts & Timeline Viewer is tracked privately as X-161. It replaces the X-158 chat shell and the retired Studio overlays with a calm, read-only view of the scrubbed receipt ledger: a clickable timeline with filters and a detail inspector, active contracts and scope, blocked-by-rule counts, a harness/model scorecard, and three bounded read-only endpoints (`/api/cosmos/report`, `/api/cosmos/receipts`, `/api/cosmos/model-stats`). It is not part of the public Community distribution or a promise of a tier placement.
+The Studio Receipts & Audit Console was tracked as X-163 and shipped as part of that browser workbench. It was retired with the rest of the Studio UI (X-170); the shipped replacement is the CLI + MCP receipt report above.
+
+The Vibe Canvas Companion Workbench was tracked privately as X-158 (the tactile-slate shell, the three-layer pipeline, the floating BYOM prompt capsule, and the real multi-file diff). It is not part of the public Community distribution or a promise of a tier placement.
+
+The Receipts & Timeline Viewer was tracked privately as X-161. It replaced the X-158 chat shell and the retired Studio overlays with a calm, read-only view of the scrubbed receipt ledger: a clickable timeline with filters and a detail inspector, active contracts and scope, blocked-by-rule counts, a harness/model scorecard, and three bounded read-only endpoints (`/api/cosmos/report`, `/api/cosmos/receipts`, `/api/cosmos/model-stats`). It is not part of the public Community distribution or a promise of a tier placement.

@@ -2478,6 +2478,47 @@ def builtin_fingerprint(name: str, spec: dict[str, Any], worktree: Path, trusted
 HEAVY_ENV = "COSMOS_GATE_HEAVY"  # set while a heavy job holds the machine's lock; children it starts do not take it again
 
 
+class HeavyJobBusy(RuntimeError):
+    """Another heavy job (a gate round or a self-check) holds the machine's lock. Callers that must not wait, such as
+    ``gate requeue`` (X-169), raise this instead of racing the running job."""
+
+
+@contextmanager
+def heavy_job_nowait(name: str, home: Path) -> Iterator[dict[str, Any]]:
+    """Take the machine's heavy-job lock WITHOUT waiting, or raise :class:`HeavyJobBusy`. A child of the holder
+    (``HEAVY_ENV`` set) proceeds: it already runs inside the job. This is the fail-fast twin of :func:`heavy_job` for a
+    caller that must not block for a whole round (X-169: a requeue may not write state.json mid-round)."""
+    info: dict[str, Any] = {"name": name, "waited_s": 0.0}
+    if os.environ.get(HEAVY_ENV):
+        info["inherited"] = True
+        yield info
+        return
+    home.mkdir(parents=True, exist_ok=True)
+    handle = open(home / "heavy.lock", "a+b")
+    try:
+        try:
+            if os.name == "nt":
+                import msvcrt
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            raise HeavyJobBusy(
+                f"another heavy job (a gate round or self-check) holds the machine's lock {home / 'heavy.lock'}") from exc
+        os.environ[HEAVY_ENV] = name
+        try:
+            yield info
+        finally:
+            os.environ.pop(HEAVY_ENV, None)
+            if os.name == "nt":
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+    finally:
+        handle.close()
+
+
 @contextmanager
 def heavy_job(name: str, home: Path) -> Iterator[dict[str, Any]]:
     """Hold the machine's heavy-job lock (one gate round or self-check at a time, under the gate home). A second job waits

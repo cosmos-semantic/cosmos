@@ -2600,7 +2600,11 @@ def state_update(change: Any) -> dict[str, Any]:
 
 def state_requeue(repo: str, number: int) -> list[str]:
     """Forget what the gate judged about a PR, so the next round judges its head again (H-20: no hand edit of state.json).
-    Returns the keys removed (the full judgement and the draft judgement)."""
+    Returns the keys removed (the full judgement and the draft judgement).
+
+    X-169: the write takes the machine's heavy lock without waiting. While a round holds that lock it has snapshotted
+    state.json for home-write-guard, so a requeue that wrote mid-round would fail the guard; it refuses with
+    :class:`tools.cosmos_gate_fast.HeavyJobBusy` instead and leaves state.json untouched."""
     keys = [f"{repo}#{number}", f"draft:{repo}#{number}"]
     removed: list[str] = []
 
@@ -2608,7 +2612,8 @@ def state_requeue(repo: str, number: int) -> list[str]:
         for key in keys:
             if state.pop(key, None) is not None:
                 removed.append(key)
-    state_update(change)
+    with fast.heavy_job_nowait(f"gate requeue {repo}#{number}", gate_home()):
+        state_update(change)
     return removed
 
 
@@ -3077,7 +3082,12 @@ def _main(argv: Optional[list[str]] = None) -> int:
         return 0
     if args.command == "requeue":
         forge = forge_for(args)
-        removed = state_requeue(forge.repo(), args.number)
+        try:
+            removed = state_requeue(forge.repo(), args.number)
+        except fast.HeavyJobBusy as exc:
+            print(f"refused: {exc}; state.json was not changed. Wait for the round to finish, then run requeue again.",
+                  file=sys.stderr)
+            return 2
         print(json.dumps({"requeued": {"repo": forge.repo(), "pr": args.number, "removed": removed}}))
         return 0
     if args.command == "serve":

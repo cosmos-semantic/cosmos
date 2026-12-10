@@ -5,9 +5,10 @@ Focused, non-self-certifying proofs for Decisions 2 and 3 of the final
 substantive batch:
 
 * **commissioned capability row** — ``docs/CAPABILITIES.md`` carries exactly
-  65 commissioned rows including the honest ``Live attestation kernel`` row
+  55 commissioned rows (65 less the ten Studio/Observatory/Control Center rows
+  retired by X-170) including the honest ``Live attestation kernel`` row
   (cited implementation paths exist), and every hard-coded population site
-  was swept 64 → 65 (health ``--gate`` count, reconciliation invariants);
+  was swept 65 → 55 (health ``--gate`` count, reconciliation invariants);
   adapters stay exactly 57;
 * **K1 completion contract entry** — ``completion_requirements`` declares the
   kernel's probe identity with ``min_level=OPERATIONAL`` and
@@ -49,7 +50,7 @@ RETRIEVAL_EVIDENCE = EVIDENCE_DIR / "retrieval-index.json"
 HEX40 = re.compile(r"^[0-9a-f]{40}$")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
 
-EXPECTED_POPULATION = 65  # 64 at LC1.4 + the LC1.12 live-attestation-kernel row (LP16)
+EXPECTED_POPULATION = 55  # 65 at LC1.12, less the ten web-UI rows X-170 retires
 ADAPTER_POPULATION = 57
 
 
@@ -71,9 +72,9 @@ def _fake_probe_report() -> dict:
 
 
 class CommissionedPopulationTests(unittest.TestCase):
-    """The commissioned register is exact: 65 capabilities, 57 adapters."""
+    """The commissioned register is exact: 55 capabilities, 57 adapters."""
 
-    def test_capability_population_is_exactly_65(self) -> None:
+    def test_capability_population_is_exactly_55(self) -> None:
         rows = H.parse_commissioned(REPO_ROOT)
         self.assertEqual(len(rows), EXPECTED_POPULATION)
         kernel = [r for r in rows if r["name"].lower() == "live attestation kernel"]
@@ -89,7 +90,7 @@ class CommissionedPopulationTests(unittest.TestCase):
             with self.subTest(path=rel):
                 self.assertTrue(H._path_present(REPO_ROOT, rel), f"missing cited path {rel}")
 
-    def test_health_gate_reports_65_and_no_claim_drift(self) -> None:
+    def test_health_gate_reports_55_and_no_claim_drift(self) -> None:
         out = io.StringIO()
         with contextlib.redirect_stdout(out):
             rc = H.main(["--root", str(REPO_ROOT), "--gate", "--json"])
@@ -98,11 +99,11 @@ class CommissionedPopulationTests(unittest.TestCase):
         self.assertEqual(payload["commissioned_total"], EXPECTED_POPULATION)
         self.assertEqual(payload["claim_drift"], [])
 
-    def test_reconciliation_population_invariants_swept_to_65(self) -> None:
+    def test_reconciliation_population_invariants_swept_to_55(self) -> None:
         report = cr.collect(REPO_ROOT, probe_report=_fake_probe_report())
         checks = report["required_checks"]
-        self.assertTrue(checks["exactly_65_commissioned_once"], checks)
-        self.assertFalse("exactly_64_commissioned_once" in checks,
+        self.assertTrue(checks["exactly_55_commissioned_once"], checks)
+        self.assertFalse("exactly_65_commissioned_once" in checks,
                          "the population key must be swept with the population")
         self.assertTrue(checks["stated_label_distribution_visible"], checks)
         self.assertTrue(checks["probe_mapping_not_generalized"], checks)

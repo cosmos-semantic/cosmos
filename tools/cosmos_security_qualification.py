@@ -113,7 +113,7 @@ class InternalSecurityQualifier:
     def verify_auth_fail_closed(self) -> dict[str, Any]:
         """Validates that requests without correct capability fail closed."""
         from runtime.cosmos_runtime.authorization import AuthorizationGateway
-        from tools.cosmos_control_center import disclosure_metadata
+        from tools.cosmos_disclosure import disclosure_metadata
 
         # Attempt to derive a capability without valid actor or capability state
         passed = False

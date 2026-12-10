@@ -7,5 +7,6 @@ include install.ps1
 recursive-include catalogs *.json
 recursive-include schemas *.json
 recursive-include spec *.json *.schema.json *.md
-recursive-include tools *.html *.css *.js *.png *.svg *.json *.md
+recursive-include tools *.json *.md
+include tools/cosmos_opencode_push.js
 recursive-include runtime *.json *.schema.json

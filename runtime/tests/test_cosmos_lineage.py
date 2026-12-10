@@ -14,7 +14,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools import cosmos_studio_app
+from tools import cosmos_effect_log
 from tools.cosmos_lineage import (
     impact_of_invalidation,
     invalidate_claim,
@@ -32,10 +32,10 @@ class TestDecisionLineage(unittest.TestCase):
             prefix="lineage-fixture-", suffix=".jsonl")
         os.close(fd)
         os.environ["COSMOS_STUDIO_EFFECT_LOG"] = self._log_path
-        cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
+        cosmos_effect_log._EFFECT_LOG_CHAIN_STATE["loaded"] = False
 
     def tearDown(self) -> None:
-        cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
+        cosmos_effect_log._EFFECT_LOG_CHAIN_STATE["loaded"] = False
         os.environ.pop("COSMOS_STUDIO_EFFECT_LOG", None)
         if os.path.exists(self._log_path):
             os.remove(self._log_path)
@@ -149,7 +149,7 @@ class TestDecisionLineage(unittest.TestCase):
         impact_of_invalidation(claim["effect_id"], log_path=self._log_path)
         impact_of_invalidation(claim["effect_id"], log_path=self._log_path)
         self.assertEqual(Path(self._log_path).read_bytes(), before)
-        self.assertTrue(cosmos_studio_app.verify_effect_log()["valid"])
+        self.assertTrue(cosmos_effect_log.verify_effect_log()["valid"])
 
 
 if __name__ == "__main__":

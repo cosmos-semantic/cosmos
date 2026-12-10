@@ -17,7 +17,7 @@ from tools.cosmos15_operator import (
     run_proof_pack,
     validate_pack,
 )
-from tools.reference_observatory import read_runtime_activation
+from tools.cosmos_runtime_readers import read_runtime_activation
 
 
 class Cosmos15OperatorTests(unittest.TestCase):

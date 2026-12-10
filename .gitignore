@@ -25,7 +25,6 @@ __pycache__/
 logs/
 *.log
 obs*.log
-observatory*.log
 
 # Python packaging artifacts
 dist/
@@ -35,24 +34,16 @@ build/
 # Pre-rollback snapshots (kept locally; never committed)
 revisions/
 
-# Generated harness staging state. promote_staging_to_studio() rewrites this on
-# every run, so tracking it makes the test suite dirty the worktree and trips the
-# self-hosting clean-state gate (StaleProjectionError). Nothing reads it.
-tools/studio/harness_version.json
-
 # Audit-flagged root-level debug cruft (R4)
 _check_sqlite.py
 _check_version.py
 _search_backup.py
 _search_graph.py
 configure-continue-glm52.ps1
-debug_studio.py
-test_studio.py
 tools/live.py
 tools/live_repository_scanner.py
 obs.err.log
 obs.out.log
-studio_debug.log
 
 .cosmos-demo/
 

@@ -388,7 +388,7 @@ def strict_profile(python: str = sys.executable) -> dict[str, Any]:
         "holdout": {"cases_file": str(gate.gate_home() / "holdout" / "cases.json")},
         "real_projects": [{"name": "real-project: agent-web-graph (read-only)",
                            "path": str(Path.home() / "agent-web-graph"),
-                           "task": "add a hover MCP tool", "expect": ["mem:d9b9407bd165ad56"]}],
+                           "task": "add a hover MCP tool", "expect": ["mem:a563a1a0a3e154ea"]}],
         "budget_seconds": 5400,
     }
 

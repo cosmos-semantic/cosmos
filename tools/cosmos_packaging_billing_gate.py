@@ -15,7 +15,7 @@ Checks (read-only, deterministic, no network):
                          billing policy declares "local Worlds are always free",
                          "export is always free" and the never-billed list.
   free-tier-surfaces     the guaranteed free surfaces actually exist: the local
-                         CLI (tools/cosmos.py) dispatches init/open/status/
+                         CLI (tools/cosmos.py) dispatches init/status/
                          validate/doctor/delta/report, and the local (BYOM)
                          model gateway surface exists.
   no-local-paywall       no paywall/subscription/payment enforcement construct
@@ -52,9 +52,10 @@ BILLING_PATH = "docs/verification/COSMOS-1.6-P7.04-BILLING-POLICY.md"
 TIERS = ("Community", "Team Cloud", "Enterprise")
 
 # Free-tier guarantees that must be reachable through the local CLI dispatch:
-# World creation (init), Studio (open), CLI status/conformance (status, validate,
-# doctor), audit/provenance inspection (delta, report).
-REQUIRED_DISPATCH = ("init", "open", "status", "validate", "doctor", "delta", "report")
+# World creation (init), CLI status/conformance (status, validate, doctor),
+# audit/provenance inspection (delta, report). The Studio `open` command is
+# retired with the browser UI (X-170).
+REQUIRED_DISPATCH = ("init", "status", "validate", "doctor", "delta", "report")
 LOCAL_GATEWAY_SURFACE = "integrations/model-gateways/local"
 
 SKIP_DIRS = {

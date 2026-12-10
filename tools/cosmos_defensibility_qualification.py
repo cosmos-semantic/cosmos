@@ -14,7 +14,7 @@ of what the track should do):
    checkpoint) via runtime/cosmos_runtime/store.py.
 5. Defensibility Visibility Surface (ground-truth node counts and boundary
    effect counts actually read from this World) via
-   tools/reference_observatory.py::read_defensibility_metrics.
+   tools/cosmos_runtime_readers.py::read_defensibility_metrics.
 
 Every check here exercises real code paths against real state; a check that
 cannot be honestly computed from repository state reports that explicitly
@@ -228,7 +228,7 @@ class EnterpriseDefensibilityQualifier:
 
     def audit_track_5_visibility(self) -> list[DefensibilityCheckResult]:
         """Track 5: Defensibility Visibility Surface (honest, computed metrics)."""
-        from tools.reference_observatory import read_defensibility_metrics
+        from tools.cosmos_runtime_readers import read_defensibility_metrics
         metrics = read_defensibility_metrics(self.repo_root)
 
         has_epistemic = "epistemic_moat" in metrics and isinstance(metrics["epistemic_moat"].get("ground_truth_nodes"), int)
@@ -263,7 +263,7 @@ class EnterpriseDefensibilityQualifier:
         all_passed = failed_count == 0
         verdict = "ENTERPRISE QUALIFIED" if all_passed else "FAILED"
 
-        from tools.reference_observatory import read_defensibility_metrics
+        from tools.cosmos_runtime_readers import read_defensibility_metrics
         summary = read_defensibility_metrics(self.repo_root)
 
         return EnterpriseDefensibilityReport(

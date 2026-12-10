@@ -1966,7 +1966,7 @@ def _dispatch_request(name: str, args: dict[str, Any]) -> dict[str, Any]:
             return {"error": "'terms' must be a list of strings", "is_error": True}
         result = bind(project_root, task, limit=limit, terms=terms)
         if isinstance(result, dict) and result.get("status") == "success":
-            from tools.cosmos_observe import record_last_bind  # F-011: what the agent was given, for `cosmos observe`
+            from tools.cosmos_bind_record import record_last_bind  # F-011: durable record of what the agent was given
             record_last_bind(project_root, task, terms, result, harness=CLIENT_INFO.get("name") or None)
         return result
     if name == "cosmos_bind_context":

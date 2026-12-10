@@ -78,7 +78,6 @@ def build_parser():
     parser = argparse.ArgumentParser(prog="cosmos")
     sub = parser.add_subparsers(dest="command", required=True)
     init = sub.add_parser("init", help="x")
-    open_ = sub.add_parser("open", help="x")
     status_ = sub.add_parser("status", help="x")
     validate = sub.add_parser("validate", help="x")
     doctor = sub.add_parser("doctor", help="x")

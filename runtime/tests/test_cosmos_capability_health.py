@@ -315,58 +315,33 @@ class ProbeEntryPointTests(_RepoFactory, unittest.TestCase):
 
 
 class BehavioralProbeTests(_RepoFactory, unittest.TestCase):
-    """LC1.33 LP11 (LC1.18): the seven R34 PARTIAL-row probes — executed, not cited.
+    """LC1.33 LP11 (LC1.18): the surviving R34 PARTIAL-row probes — executed, not cited.
 
-    Each probe must drive the real product surface (library API, live HTTP
-    route, real CLI, real subprocess lifecycle) and fail honestly when that
-    surface misbehaves — never degrade to an unconditional pass, never report
-    WORKING from path presence, and never leak the env vars it isolates.
+    Each probe must drive the real product surface (library API, real CLI,
+    real subprocess lifecycle) and fail honestly when that surface misbehaves
+    — never degrade to an unconditional pass, never report WORKING from path
+    presence, and never leak the env vars it isolates. The hypothesis-briefing,
+    live-streaming, and Observatory probes were retired with their web-UI rows
+    (X-170).
     """
 
     # (probe callable, entry file checked for the NOT_CONNECTED guard)
-    SEVEN = (
-        (H.probe_hypothesis_briefing_api, "tools/cosmos_hypothesis.py"),
-        (H.probe_live_streaming_queryable_audit_console, "tools/cosmos_delta.py"),
+    SURVIVING = (
         (H.probe_unified_operator_cli, "tools/cosmos.py"),
-        (H.probe_observatory_1_5, "tools/reference_observatory.py"),
         (H.probe_pilot_program_telemetry_toolkit, "tools/cosmos_pilot.py"),
         (H.probe_filesystem_watcher, "tools/cosmos_fs_watcher.py"),
         (H.probe_continuous_daemon, "tools/cosmos_daemon_supervisor.py"),
     )
 
-    def test_seven_probes_report_absent_not_working_on_a_repo_without_the_code(self):
+    def test_surviving_probes_report_absent_not_working_on_a_repo_without_the_code(self):
         # Path presence may ONLY decide NOT_CONNECTED: on a bare temp repo
         # every probe must decline honestly instead of claiming WORKING.
         root = self.make_repo()
-        for probe, _entry in self.SEVEN:
+        for probe, _entry in self.SURVIVING:
             cap = probe(root)
             self.assertEqual(cap.status, H.NOT_CONNECTED, f"{probe.__name__}: {cap.detail}")
             self.assertIn("absent", cap.detail, probe.__name__)
             self.assertNotIn("WORKING", cap.detail)
-
-    def test_hypothesis_briefing_probe_executes_str_api_and_live_route(self):
-        previous = os.environ.get("COSMOS_STUDIO_EFFECT_LOG")
-        cap = H.probe_hypothesis_briefing_api(REPO_ROOT)
-        # The seeding env override must not leak into the host process.
-        self.assertEqual(os.environ.get("COSMOS_STUDIO_EFFECT_LOG"), previous)
-        if not (REPO_ROOT / "tools" / "cosmos_hypothesis.py").is_file():
-            self.assertEqual(cap.status, H.NOT_CONNECTED, cap.detail)
-            return
-        self.assertEqual(cap.status, H.WORKING, cap.detail)
-        self.assertIn("str", cap.detail)
-        self.assertIn("/api/hypothesis/briefing", cap.detail)
-        self.assertIn("task-scoped", cap.detail)
-
-    def test_delta_audit_console_probe_runs_query_cli_and_sse(self):
-        previous = os.environ.get("COSMOS_STUDIO_EFFECT_LOG")
-        cap = H.probe_live_streaming_queryable_audit_console(REPO_ROOT)
-        self.assertEqual(os.environ.get("COSMOS_STUDIO_EFFECT_LOG"), previous)
-        if not (REPO_ROOT / "tools" / "cosmos_delta.py").is_file():
-            self.assertEqual(cap.status, H.NOT_CONNECTED, cap.detail)
-            return
-        self.assertEqual(cap.status, H.WORKING, cap.detail)
-        self.assertIn("--actor", cap.detail)
-        self.assertIn("text/event-stream", cap.detail)
 
     def test_operator_cli_probe_drives_the_real_subcommands_with_a_root(self):
         cap = H.probe_unified_operator_cli(REPO_ROOT)
@@ -377,47 +352,6 @@ class BehavioralProbeTests(_RepoFactory, unittest.TestCase):
         self.assertIn("init rc0", cap.detail)
         self.assertIn("validate rc0", cap.detail)
         self.assertIn("doctor", cap.detail)
-
-    def test_observatory_probe_serves_http_and_restores_home(self):
-        home_before = {key: os.environ.get(key) for key in ("HOME", "USERPROFILE")}
-        cap = H.probe_observatory_1_5(REPO_ROOT)
-        self.assertEqual({key: os.environ.get(key) for key in home_before}, home_before)
-        if not (REPO_ROOT / "tools" / "reference_observatory.py").is_file():
-            self.assertEqual(cap.status, H.NOT_CONNECTED, cap.detail)
-            return
-        self.assertEqual(cap.status, H.WORKING, cap.detail)
-        self.assertIn("405", cap.detail)
-        self.assertIn("read_only", cap.detail)
-
-    def test_observatory_probe_retries_one_transport_no_answer(self):
-        """LC1.34 F1: a single transport -1 (CPU-starvation first-request
-        stall) is retried once; the contract assertions stay unchanged.
-        (_http_json routes through _http_fetch, so patching one suffices.)"""
-        real_fetch = H._http_fetch
-        calls = {"n": 0}
-
-        def flaky_fetch(url, **kw):
-            calls["n"] += 1
-            if calls["n"] == 1:
-                return -1, "", b"", "simulated stall"
-            return real_fetch(url, **kw)
-
-        with unittest.mock.patch.object(H, "_http_fetch", flaky_fetch):
-            cap = H.probe_observatory_1_5(REPO_ROOT)
-        self.assertGreaterEqual(calls["n"], 2, "retry did not happen")
-        if (REPO_ROOT / "tools" / "reference_observatory.py").is_file():
-            self.assertEqual(cap.status, H.WORKING, cap.detail)
-
-    def test_observatory_probe_still_fails_when_never_answered(self):
-        """No fake pass: a server that never answers must NOT become WORKING."""
-
-        def dead_fetch(url, **kw):
-            return -1, "", b"", "permanently unreachable"
-
-        with unittest.mock.patch.object(H, "_http_fetch", dead_fetch):
-            cap = H.probe_observatory_1_5(REPO_ROOT)
-        self.assertNotEqual(cap.status, H.WORKING)
-        self.assertIn("answered -1", cap.detail)
 
     def test_pilot_probe_round_trips_export_and_recomputes_digest(self):
         cap = H.probe_pilot_program_telemetry_toolkit(REPO_ROOT)
@@ -448,20 +382,6 @@ class BehavioralProbeTests(_RepoFactory, unittest.TestCase):
 
     # --- honest-failure negatives: a regression must surface, never pass -----
 
-    def test_briefing_probe_fails_honestly_when_the_api_shape_regresses(self):
-        # The exact R34 instrument defect: the briefing consumed as a dict.
-        # If the real API ever returned a non-str, the probe must ERROR.
-        from tools import cosmos_hypothesis as CH
-
-        original = CH.cold_start_briefing
-        CH.cold_start_briefing = lambda *a, **k: {"briefing": "dict, not str"}
-        try:
-            cap = H.probe_hypothesis_briefing_api(REPO_ROOT)
-        finally:
-            CH.cold_start_briefing = original
-        self.assertEqual(cap.status, H.ERROR, cap.detail)
-        self.assertIn("not str", cap.detail)
-
     def test_operator_cli_probe_fails_honestly_on_an_argparse_exit_two(self):
         # The exact R34 defect: `cosmos status` without project_root exits 2 BY
         # DESIGN. The probe must surface that as an ERROR, never as WORKING.
@@ -478,39 +398,6 @@ class BehavioralProbeTests(_RepoFactory, unittest.TestCase):
         self.assertEqual(cap.status, H.ERROR, cap.detail)
         self.assertIn("exited 2", cap.detail)
         self.assertIn("required: project_root", cap.detail)
-
-    def test_delta_probe_fails_honestly_when_the_query_contract_breaks(self):
-        # R34's delta-query-exec mis-invoked query_events; if filtering stops
-        # filtering, the probe must ERROR on the mismatch.
-        from tools import cosmos_delta as CD
-
-        original = CD.query_events
-        CD.query_events = lambda events, **kwargs: {"count": 99, "total": 99,
-                                                    "groups": {}, "events": []}
-        try:
-            cap = H.probe_live_streaming_queryable_audit_console(REPO_ROOT)
-        finally:
-            CD.query_events = original
-        self.assertEqual(cap.status, H.ERROR, cap.detail)
-        self.assertIn("actor filter", cap.detail)
-
-    def test_observatory_probe_fails_honestly_when_mutation_is_allowed(self):
-        # If the read-only contract broke (POST answered 200), the probe must
-        # ERROR instead of certifying the viewer.
-        original_fetch = H._http_fetch
-
-        def leaky_fetch(url, **kwargs):
-            if kwargs.get("method") == "POST":
-                return 200, "application/json", b"{}", ""
-            return original_fetch(url, **kwargs)
-
-        H._http_fetch = leaky_fetch
-        try:
-            cap = H.probe_observatory_1_5(REPO_ROOT)
-        finally:
-            H._http_fetch = original_fetch
-        self.assertEqual(cap.status, H.ERROR, cap.detail)
-        self.assertIn("405", cap.detail)
 
     def test_watcher_probe_errors_when_the_seed_fixture_is_missing(self):
         # tools/ present but no certified graph: an honest ERROR, not a pass.
@@ -530,14 +417,13 @@ class BehavioralProbeTests(_RepoFactory, unittest.TestCase):
         self.assertEqual(cap.status, H.ERROR, cap.detail)
         self.assertIn("fixture", cap.detail)
 
-    def test_seven_probe_ids_match_the_lp1_slug_channel(self):
+    def test_surviving_probe_ids_match_the_lp1_slug_channel(self):
         # R34 re-derives row status via slug(capability name) in the register;
         # every probe id must be exactly that slug so the channel resolves.
         report = H.run_all(self.make_repo())
         ids = {c["id"] for c in report["capabilities"]}
         expected = {
-            "hypothesis-briefing-api", "live-streaming-queryable-audit-console",
-            "unified-operator-cli", "observatory-1-5",
+            "unified-operator-cli",
             "pilot-program-telemetry-toolkit", "filesystem-watcher",
             "continuous-daemon",
         }

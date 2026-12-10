@@ -156,12 +156,33 @@ class StartsByPathTests(unittest.TestCase):
             wheel = next(wheels.glob("*.whl"))
             with zipfile.ZipFile(wheel) as archive:
                 names = set(archive.namelist())
+                metadata_name = next(name for name in names if name.endswith(".dist-info/METADATA"))
+                metadata = archive.read(metadata_name).decode("utf-8")
+            versions = [line.partition(": ")[2] for line in metadata.splitlines()
+                        if line.lower().startswith("version:")]
+            self.assertEqual(versions, ["1.6.0.dev8"],
+                             "the wheel metadata must identify the 1.6.0.dev8 release")
             # Keep the pre-existing tools subpackages and runtime; adding the
             # package marker must not silently change wheel discovery.
             for relative in ("tools/__init__.py", "tools/cosmos.py", "tools/cosmos_session_start.py",
                              "tools/adapter_families/core_cli.py", "tools/cosmos_retrieval/__init__.py",
                              "runtime/cosmos_runtime/__init__.py"):
                 self.assertIn(relative, names)
+            # X-173/X-174: Cosmos is a CLI + MCP product. The wheel must not
+            # resurrect the retired Studio/Observatory/Control Center surfaces
+            # or keep the pywebview desktop dependency alive.
+            retired = ("tools/studio/", "tools/observatory/", "tools/control_center/",
+                       "tools/cosmos_studio_app.py", "tools/cosmos_observe.py",
+                       "tools/cosmos_control_center.py", "tools/cosmos_launcher.py",
+                       "tools/cosmos_observation_projection.py", "tools/cosmos_visibility_policy.py",
+                       "tools/harness_staging_sync.py")
+            self.assertEqual(sorted(name for name in names if name.startswith(retired)), [],
+                             "the wheel still ships retired UI modules or assets")
+            self.assertEqual(sorted(name for name in names if name.endswith((".html", ".css", ".png", ".svg"))),
+                             [], "the wheel still ships browser UI assets")
+            requires = [line for line in metadata.splitlines() if line.lower().startswith("requires-dist:")]
+            self.assertEqual([line for line in requires if "pywebview" in line.lower()], [],
+                             "the wheel still declares the retired pywebview desktop extra")
 
             environment = base / "environment"
             venv.EnvBuilder(with_pip=False, system_site_packages=True).create(environment)

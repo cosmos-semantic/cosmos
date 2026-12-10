@@ -522,6 +522,44 @@ class PromotedBlockRuleTests(GuardTestBase):
         raw = json.dumps({"tool_name": "Read", "tool_input": {"file_path": "tools/some_feature.py"}})
         self.assertIsNone(guard.emergency_verdict(raw))
 
+    # --- X-167: G-CRED-01 also covers arbitrarily named *.env credential files ---
+    def test_arbitrary_env_credential_files_are_blocked(self):
+        for rel in ("secret.env", "sub/prod.env", "config/local.env"):
+            with self.subTest(rel=rel):
+                verdict = self.tool("Read", file_path=str(self.root / rel))
+                self.assertEqual(verdict.decision, "deny", verdict.reason_text())
+                self.assertIn("G-CRED-01", self.rules(verdict))
+
+    def test_env_template_and_example_files_are_not_blocked(self):
+        for rel in (".env.example", "app.env.sample", "config.env.template", "example.env", "sample.env", "template.env"):
+            with self.subTest(rel=rel):
+                verdict = self.tool("Read", file_path=str(self.root / rel))
+                self.assertNotEqual(verdict.decision, "deny", verdict.reason_text())
+
+    # --- X-168: bare *.env shell tokens are checked like explicit paths ---
+    def test_env_read_tool_matrix(self):
+        verdict = self.tool("Read", file_path="secret.env")
+        self.assertEqual(verdict.decision, "deny", verdict.reason_text())
+        self.assertIn("G-CRED-01", self.rules(verdict))
+        verdict = self.tool("Read", file_path=".env.example")
+        self.assertEqual(verdict.decision, "silent", verdict.reason_text())
+
+    def test_bare_env_shell_reads_are_blocked(self):
+        for command in ("cat ./secret.env", "cat secret.env", "head -n 5 prod.env",
+                        'cat "secret.env"', "cat <secret.env"):
+            with self.subTest(command=command):
+                verdict = self.bash(command)
+                self.assertEqual(verdict.decision, "deny", verdict.reason_text())
+                self.assertIn("G-CRED-01", self.rules(verdict))
+
+    def test_env_templates_and_urls_in_shell_are_not_blocked(self):
+        for command in ("cat .env.example", "cat app.env.sample", "cat config.env.template",
+                        "curl https://example.com/download.env",
+                        "curl --url=https://example.com/download.env"):
+            with self.subTest(command=command):
+                verdict = self.bash(command)
+                self.assertEqual(verdict.decision, "silent", verdict.reason_text())
+
 
 class GovernedFileDriftTests(unittest.TestCase):
     """P1.2's second layer (G-FS-04): a PostToolUse `git status` check that

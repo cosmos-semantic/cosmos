@@ -45,9 +45,8 @@ cosmos status .
 | **Health checks** | `cosmos status` and `cosmos doctor` report whether the hooks are active and the project state is intact. |
 | **Proof reports** | `cosmos report` and `cosmos receipts` read the local ledger and show contracts, verifications, blocked actions, and model attribution as text, Markdown, or JSON. |
 | **Merge policy** | Declare how work may reach a protected branch: `manual`, `pr_only`, or `gate`. Under `pr_only` and `gate`, the Guard refuses a direct merge (`G-MERGE-01`). |
-| **Receipts & Audit Console** | `cosmos open` serves a local, read-only console over `.cosmos/ledger/events.jsonl`: activity, blocked actions by rule, contract verifications, and model usage. |
 
-## Proof reports, telemetry, and the audit console
+## Proof reports and telemetry
 
 Every guarded action writes a receipt to `.cosmos/ledger/events.jsonl`. Read it from the CLI:
 
@@ -59,12 +58,6 @@ cosmos receipts . --kind guard.blocked --limit 10
 ```
 
 The same ledger is exposed to your coding agent as four read-only MCP tools: `cosmos_report`, `cosmos_receipts`, `cosmos_guard_events`, and `cosmos_model_stats`. `cosmos setup` registers the Cosmos MCP server with Claude Code, OpenCode, and Codex. Cursor, VS Code / GitHub Copilot, and Gemini CLI can connect to the same server through their own MCP configuration; `cosmos harnesses mcp-register --registration vscode` writes the VS Code file for you.
-
-```bash
-cosmos open .                                    # local Receipts & Audit Console (read-only)
-```
-
-`cosmos open` serves the console on localhost from the same ledger. It shows activity over time, blocked actions with their rule ids, contract verifications, and which harness or model produced each receipt.
 
 ## Merge policy
 

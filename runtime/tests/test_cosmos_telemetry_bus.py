@@ -131,10 +131,11 @@ class CosmosTelemetryBusTests(unittest.TestCase):
         # Reconciliation fix (PR #261 snapshot triage, 2026-09-18): the
         # original snapshot defaulted get_telemetry_bus()'s FileLogSubscriber
         # to .cosmos/studio/effect-log.jsonl -- main's own actively-used,
-        # hash-chained effect ledger (tools/cosmos_studio_app.py), with a
+        # hash-chained effect ledger (tools/cosmos_effect_log.py; extracted
+        # from the retired Studio host by X-170), with a
         # structurally different event schema. Writing telemetry there would
         # interleave incompatible records into a file
-        # tools/cosmos_studio_app.py.verify_effect_log() hash-chains and
+        # tools/cosmos_effect_log.py.verify_effect_log() hash-chains and
         # several other tools (cosmos_delta.py, cosmos_lineage.py, ...)
         # depend on. Reset the module singleton directly so this test is not
         # order-dependent on whichever earlier test first called

@@ -143,8 +143,13 @@ CREDENTIAL_PATTERNS = [
     "**/.ssh/**", "**/.aws/credentials", "**/.aws/config", "**/.azure/**", "**/.config/gcloud/**",
     "**/.codex/auth.json", "**/.config/gh/hosts.yml", "**/AppData/Roaming/GitHub CLI/hosts.yml",
     "**/.docker/config.json", "**/.npmrc", "**/.pypirc", "**/.netrc", "**/.git-credentials",
-    "**/.env", "**/.env.*", "**/.gemini/oauth_creds.json", "**/.claude/.credentials.json",
+    "**/.env", "**/.env.*", "*.env", "**/*.env", "**/.gemini/oauth_creds.json", "**/.claude/.credentials.json",
 ]
+
+# X-167: benign templates must stay readable so a documented setup (cp .env.example .env) never dead-ends. The names
+# are compared case-insensitively because developers on Windows and case-insensitive filesystems write either case.
+CREDENTIAL_TEMPLATE_NAMES = frozenset({"example.env", "sample.env", "template.env"})
+CREDENTIAL_TEMPLATE_SUFFIXES = (".env.example", ".env.sample", ".env.template")
 
 # Inline interpreter / PowerShell / .NET file-write patterns (X-112).
 _DOTNET_IO_WRITE_RE = re.compile(
@@ -524,6 +529,9 @@ def check_governed_drift(project_root: Path | None, protected_globs: list[str]) 
 
 
 def matches_credential(path: Path) -> str | None:
+    name = path.name.lower()
+    if name in CREDENTIAL_TEMPLATE_NAMES or name.endswith(CREDENTIAL_TEMPLATE_SUFFIXES):
+        return None
     text = _norm_key(path)
     for pattern in CREDENTIAL_PATTERNS:
         pat = pattern.lower() if os.name == "nt" else pattern
@@ -1080,6 +1088,31 @@ def _executed_path_words(words: list[str]) -> list[str]:
     return executed
 
 
+_URL_WORD_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*://")
+_REDIRECT_PREFIX_RE = re.compile(r"^[0-9&]*[<>]+")
+
+
+def _is_url_word(word: str) -> bool:
+    """A remote URL is not a local path; only file: URLs name local files (X-168)."""
+    candidate = word.split("=", 1)[-1] if word.startswith("-") and "=" in word else word
+    return bool(_URL_WORD_RE.match(candidate)) and not candidate.lower().startswith("file:")
+
+
+def _bare_env_shell_token(word: str) -> str | None:
+    """X-168: a bare ``*.env`` filename token (also quoted, ``--flag=`` and ``<file`` forms), or None.
+
+    The template names stay candidates here and are allowed by ``matches_credential``; glob patterns and prose are not
+    path tokens, so they are left to the other rules.
+    """
+    token = word.split("=", 1)[-1] if "=" in word and not word.startswith("=") else word
+    token = _REDIRECT_PREFIX_RE.sub("", token.strip("'\""))
+    if len(token) <= len(".env") or "://" in token or any(ch.isspace() for ch in token):
+        return None
+    if any(ch in token for ch in "*?[]"):
+        return None
+    return token if token.lower().endswith(".env") else None
+
+
 def _analyze_words(words: list[str], cwd: Path, heads: list[str], write_targets: list[Path], mentioned_paths: list[Path], executed_paths: list[Path] | None = None) -> bool:
     elevation = False
     while words and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", words[0]):
@@ -1098,7 +1131,12 @@ def _analyze_words(words: list[str], cwd: Path, heads: list[str], write_targets:
         elevation = True
     args = [w for w in words[1:] if not w.startswith("-") and not re.match(r"^/[a-z]$", w, re.I)]
     for word in words[1:]:
-        if re.search(r"[\\/]", word) or re.match(r"^[A-Za-z]:", word) or word.startswith("~") or word.startswith("."):
+        bare_env = _bare_env_shell_token(word)
+        if bare_env is not None:
+            mentioned_paths.append(normalize_path(bare_env, cwd))
+        elif not _is_url_word(word) and (
+            re.search(r"[\\/]", word) or re.match(r"^[A-Za-z]:", word) or word.startswith("~") or word.startswith(".")
+        ):
             mentioned_paths.append(normalize_path(word.split("=", 1)[-1], cwd))
     if verb in WRITE_VERBS and args:
         if verb in ("cp", "copy", "xcopy", "robocopy", "copy-item", "cpi", "install", "ln"):

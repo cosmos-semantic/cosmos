@@ -686,7 +686,7 @@ class ProducerWiringTests(unittest.TestCase):
         self.assertEqual(bound[0]["session_id"], "s-start")
 
     def test_record_last_bind_emits_context_bound(self) -> None:
-        from tools import cosmos_observe as observe
+        from tools import cosmos_bind_record as observe
         payload = {"status": "success", "items": [], "head": HEAD, "world": {"id": "w"},
                    "excluded": {"count": 0, "reasons": {}}, "index": {}, "timings": {}, "text": "bundle"}
         self.assertTrue(observe.record_last_bind(self.root, "implement X-159", [], payload,

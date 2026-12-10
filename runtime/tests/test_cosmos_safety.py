@@ -7,6 +7,7 @@ import os
 import sys
 import tempfile
 import time
+import tomllib
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -522,6 +523,27 @@ class HomeWriteGuardTests(unittest.TestCase):
             report = home_write_guard(before, home_snapshot())
             self.assertEqual(report["status"], "fail", report["tail"])
             self.assertEqual(report["changed"], ["state.json"])
+
+
+class CliVersionTests(unittest.TestCase):
+    """X-167: the top-level CLI reports its version without requiring a subcommand."""
+
+    def _pyproject_version(self) -> str:
+        data = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        return str(data["project"]["version"])
+
+    def _run(self, *args: str):
+        return subprocess.run([sys.executable, "-m", "tools.cosmos", *args], cwd=str(ROOT),
+                              capture_output=True, text=True, timeout=60)
+
+    def test_version_flags_print_the_package_version_and_exit_zero(self) -> None:
+        expected = f"cosmos-platform {self._pyproject_version()}"
+        for flag in ("--version", "-V"):
+            with self.subTest(flag=flag):
+                done = self._run(flag)
+                self.assertEqual(done.returncode, 0, done.stderr)
+                self.assertEqual(done.stdout.strip(), expected)
+                self.assertTrue(done.stdout.isascii(), done.stdout)
 
 
 if __name__ == "__main__":

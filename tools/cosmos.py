@@ -3,7 +3,6 @@
 Provides the canonical 1.6 entry point:
 
     cosmos init <path>     bootstrap a World around an existing Git repo
-    cosmos open <path>     launch Cosmos Studio (or Observatory) for the World
     cosmos status <path>   show World health and activation state
     cosmos validate <path> validate the environment pack
     cosmos doctor <path>   self-check hooks, gates, and .cosmos/ contents
@@ -13,7 +12,7 @@ Provides the canonical 1.6 entry point:
 The 1.5 operator (`tools/cosmos15_operator.py`) remains the canonical
 operator and is NOT replaced. This module is the additive 1.6 product
 surface that wraps the 1.5 primitives into a single developer-facing
-flow, defaulting to Cosmos Studio as the primary UI.
+flow. Cosmos is a CLI + MCP product: there is no web UI to launch.
 """
 
 from __future__ import annotations
@@ -21,11 +20,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import socket
 import sys
-import time
-import urllib.request
-import webbrowser
 from pathlib import Path
 from typing import Any
 
@@ -39,7 +34,6 @@ from tools import cosmos_proc as subprocess  # noqa: E402
 
 from tools.cosmos15_operator import (
     MANIFEST_NAME,
-    DEFAULT_OBSERVATORY_PORT,
     _project_root,
     bootstrap_developer_project,
     status as operator_status,
@@ -57,13 +51,6 @@ from tools.cosmos_delta import (
 from tools.cosmos_doctor import run_doctor
 from tools import cosmos_receipts
 from tools import cosmos_policy
-
-DEFAULT_STUDIO_PORT = 8766
-# When --port is not supplied, walk this many loopback ports from the default
-# before giving up. Ten concurrent Worlds fit comfortably; a stale process on
-# 8766 never blocks opening a second repository.
-STUDIO_PORT_SCAN_LIMIT = 50
-_COSMOS_REPO_ROOT = Path(__file__).resolve().parent.parent
 
 # ---------------------------------------------------------------------------
 # Subcommands
@@ -248,339 +235,6 @@ def cmd_setup(*, print_only: bool = False, remove: bool = False, home: Path | No
     return 0
 
 
-STUDIO_RECORD_NAME = "studio.json"
-STUDIO_READY_TIMEOUT = 10.0
-# A killed POSIX Studio can leave a closed listener that still refuses the bind for a few milliseconds (X-166).
-# The probe retries the bind this long; a live listener never frees the port and is reported busy at the deadline.
-STUDIO_PORT_RELEASE_GRACE = 0.5
-STUDIO_PORT_RELEASE_POLL = 0.02
-# A launched Studio outlives this command by design. Keeping the Popen handles
-# here stops their finalizers from reporting a healthy background server as a
-# leaked child when this short-lived process exits.
-_STUDIO_DAEMONS: list[Any] = []
-
-
-def _studio_record_path(root: Path) -> Path:
-    return root / ".cosmos" / STUDIO_RECORD_NAME
-
-
-def _read_studio_record(root: Path) -> dict[str, Any] | None:
-    try:
-        data = json.loads(_studio_record_path(root).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
-    return data if isinstance(data, dict) else None
-
-
-def _studio_url(port: int) -> str:
-    return f"http://127.0.0.1:{port}/"
-
-
-def _bind_studio_port(port: int) -> bool:
-    """One exclusive bind attempt on loopback: True only when this process gets it."""
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-        if os.name == "nt":
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-        else:
-            # POSIX keeps a killed Studio's accepted connections in TIME_WAIT; the server binds with
-            # allow_reuse_address, so the probe must use the same rule or a legitimate restart looks busy.
-            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        try:
-            sock.bind(("127.0.0.1", int(port)))
-        except OSError:
-            return False
-    return True
-
-
-def _port_release_grace() -> float:
-    """Seconds to wait for a just-released port; zero on Windows, where a closed socket frees at once."""
-    return 0.0 if os.name == "nt" else STUDIO_PORT_RELEASE_GRACE
-
-
-def _port_is_free(port: int) -> bool:
-    """True only when this process can take an exclusive bind on loopback.
-
-    Windows uses SO_EXCLUSIVEADDRUSE so a check never succeeds against a
-    socket that is already listening. POSIX binds with SO_REUSEADDR because
-    the Studio server does; a killed server can leave a closed listener that
-    still refuses the bind for a few milliseconds (X-166), so the bind is
-    retried briefly. A live listener never frees the port and is reported
-    busy when the grace expires.
-    """
-    grace = _port_release_grace()
-    deadline = time.monotonic() + grace
-    while True:
-        if _bind_studio_port(port):
-            return True
-        if grace <= 0.0 or time.monotonic() >= deadline:
-            return False
-        time.sleep(STUDIO_PORT_RELEASE_POLL)
-
-
-def _first_free_studio_port(
-    start: int = DEFAULT_STUDIO_PORT, limit: int = STUDIO_PORT_SCAN_LIMIT
-) -> int | None:
-    """First port this process can bind, scanning ``start`` upward (X-157)."""
-    for candidate in range(int(start), int(start) + int(limit)):
-        if _port_is_free(candidate):
-            return candidate
-    return None
-
-
-def _studio_get(url: str, timeout: float = 1.0) -> tuple[int | None, bytes]:
-    """GET a local Studio URL without a system proxy in the way."""
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    try:
-        with opener.open(url, timeout=timeout) as response:
-            return response.status, response.read(65536)
-    except Exception:
-        return None, b""
-
-
-def _studio_pid_alive(pid: Any) -> bool:
-    try:
-        return subprocess.is_alive(int(pid))
-    except (TypeError, ValueError):
-        return False
-
-
-def _studio_ready(url: str, root: Path) -> bool:
-    """True when the URL serves the real Studio UI for exactly this World."""
-    status, body = _studio_get(url)
-    if status != 200 or b"<title>Cosmos Studio</title>" not in body:
-        return False
-    status, raw = _studio_get(url.rstrip("/") + "/api/cosmos/world-identity")
-    if status != 200:
-        return False
-    try:
-        identity = json.loads(raw.decode("utf-8"))
-        served = Path(str(identity["project_root"])).expanduser().resolve()
-    except (KeyError, TypeError, ValueError, OSError):
-        return False
-    return served == root
-
-
-def _reusable_studio_url(root: Path) -> str | None:
-    """Reuse the live Studio recorded for this exact World, never a stale one."""
-    record = _read_studio_record(root)
-    if not record:
-        return None
-    try:
-        recorded_root = Path(str(record["project_root"])).expanduser().resolve()
-        port = int(record["port"])
-        pid = int(record["pid"])
-    except (KeyError, TypeError, ValueError, OSError):
-        return None
-    if recorded_root != root or not _studio_pid_alive(pid):
-        return None
-    url = _studio_url(port)
-    return url if _studio_ready(url, root) else None
-
-
-def _write_studio_record(root: Path, pid: int, port: int) -> None:
-    payload = {
-        "schema": "cosmos.studio/1",
-        "pid": pid,
-        "port": port,
-        "project_root": str(root),
-        "url": _studio_url(port),
-    }
-    path = _studio_record_path(root)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-
-
-def _drop_studio_record(root: Path) -> None:
-    try:
-        _studio_record_path(root).unlink()
-    except OSError:
-        pass
-
-
-def _read_log_tail(path: Path, limit: int = 2000) -> str:
-    try:
-        return path.read_text(encoding="utf-8", errors="replace")[-limit:].rstrip()
-    except OSError:
-        return ""
-
-
-def _studio_env() -> dict[str, str]:
-    """Run the server from the project, but import the package that ships it.
-
-    An installed wheel already has ``tools`` on site-packages; a source
-    checkout does not when cwd is the project, so its root goes on PYTHONPATH.
-    """
-    env = os.environ.copy()
-    existing = env.get("PYTHONPATH", "")
-    env["PYTHONPATH"] = str(_COSMOS_REPO_ROOT) + (os.pathsep + existing if existing else "")
-    return env
-
-
-def _studio_app_argv(root: Path, port: int, *, headless: bool = False) -> list[str]:
-    """Launch Studio by file path, never by module name.
-
-    ``python -m tools.cosmos_studio_app`` puts the working directory first on
-    ``sys.path``, so opening a repository that has its own ``tools/`` package
-    imported that repository's code instead of the installed Studio. Running
-    the resolved file makes the script's own directory the only implicit
-    ``sys.path`` entry; ``cosmos_studio_app`` adds the package root itself.
-    """
-    app = Path(__file__).resolve().parent / "cosmos_studio_app.py"
-    argv = [sys.executable, str(app), "--port", str(port), "--project-root", str(root)]
-    if headless:
-        argv.append("--headless")
-    return argv
-
-
-def cmd_open(
-    project_root: Path | str,
-    *,
-    observatory: bool = False,
-    port: int | None = None,
-    browser_only: bool = False,
-    headless: bool = False,
-    desktop: bool = False,
-    no_browser: bool = False,
-) -> int:
-    """Launch Cosmos Studio (default) or the Observatory for a World.
-
-    Studio runs as a background service: the command returns as soon as the
-    server answers, records ``{pid, port, project_root}`` in
-    ``.cosmos/studio.json``, and opens the browser only after readiness.
-    ``--desktop`` keeps the blocking native-window mode.
-    """
-    root = _project_root(project_root)
-    manifest_path = root / MANIFEST_NAME
-
-    # Idempotent bootstrap if the World doesn't exist yet.
-    if not manifest_path.exists():
-        print(f"[open] no {MANIFEST_NAME} found — running init first …")
-        rc = cmd_init(root)
-        if rc != 0:
-            return rc
-
-    if observatory:
-        return _launch_observatory(root, port or DEFAULT_OBSERVATORY_PORT)
-    studio_port = port or DEFAULT_STUDIO_PORT
-    if desktop:
-        return _launch_studio_desktop(root, studio_port, explicit_port=port is not None)
-    return _launch_studio(root, studio_port, explicit_port=port is not None,
-                          browser_only=browser_only,
-                          headless=headless or no_browser)
-
-
-def _launch_studio(root: Path, port: int, *, explicit_port: bool = False,
-                   browser_only: bool = False, headless: bool = False) -> int:
-    """Start Studio in the background and return once it serves this World.
-
-    Reopening a World reuses its recorded Studio on whatever port it already
-    holds. Otherwise an explicit ``--port`` that is busy fails immediately,
-    and an implicit port walks up from the default so several repositories
-    can be open at once (X-157).
-    """
-    url = _reusable_studio_url(root)
-    if url:
-        print(f"[open] reusing the live Cosmos Studio at {url}")
-        print(f"[open] project: {root}")
-        if not headless:
-            webbrowser.open(url)
-        return 0
-
-    if explicit_port:
-        if not _port_is_free(port):
-            print(f"[open] ERROR: Port {port} is already in use", file=sys.stderr)
-            return 1
-        selected_port = port
-    else:
-        selected_port = _first_free_studio_port(port)
-        if selected_port is None:
-            last = int(port) + STUDIO_PORT_SCAN_LIMIT - 1
-            print(f"[open] ERROR: no free Studio port between {port} and {last}", file=sys.stderr)
-            return 1
-
-    _drop_studio_record(root)
-    url = _studio_url(selected_port)
-    cosmos_dir = root / ".cosmos"
-    cosmos_dir.mkdir(parents=True, exist_ok=True)
-    log_path = cosmos_dir / "studio.log"
-
-    argv = _studio_app_argv(root, selected_port, headless=True)
-    proc = subprocess.start_daemon(argv, cwd=str(root), env=_studio_env(), log=str(log_path))
-    _STUDIO_DAEMONS.append(proc)
-
-    deadline = time.monotonic() + STUDIO_READY_TIMEOUT
-    while time.monotonic() < deadline:
-        if _studio_ready(url, root):
-            _write_studio_record(root, proc.pid, selected_port)
-            print(f"[open] Cosmos Studio ready at {url}")
-            print(f"[open] project: {root}")
-            if not headless:
-                webbrowser.open(url)
-            return 0
-        if not _studio_pid_alive(proc.pid):
-            exit_code = proc.poll()
-            subprocess.kill_tree(proc.pid)
-            _drop_studio_record(root)
-            label = "unknown" if exit_code is None else exit_code
-            print(f"[open] ERROR: Studio server exited unexpectedly (exit code {label})",
-                  file=sys.stderr)
-            tail = _read_log_tail(log_path)
-            if tail:
-                print(tail)
-            return 1
-        time.sleep(0.2)
-
-    subprocess.kill_tree(proc.pid)
-    _drop_studio_record(root)
-    print(f"[open] ERROR: Studio did not become ready at {url} within {int(STUDIO_READY_TIMEOUT)} seconds")
-    tail = _read_log_tail(log_path)
-    if tail:
-        print(tail)
-    return 1
-
-
-def _launch_studio_desktop(root: Path, port: int, *, explicit_port: bool = False) -> int:
-    """Blocking native-window mode, kept behind the explicit ``--desktop`` flag."""
-    if explicit_port and not _port_is_free(port):
-        print(f"[open] ERROR: Port {port} is already in use", file=sys.stderr)
-        return 1
-    if not explicit_port:
-        selected = _first_free_studio_port(port)
-        if selected is None:
-            last = int(port) + STUDIO_PORT_SCAN_LIMIT - 1
-            print(f"[open] ERROR: no free Studio port between {port} and {last}", file=sys.stderr)
-            return 1
-        port = selected
-    argv = _studio_app_argv(root, port)
-    print(f"[open] launching the Cosmos Studio desktop window for {root}")
-    try:
-        proc = subprocess.run(argv, cwd=str(root), env=_studio_env())
-        return proc.returncode
-    except KeyboardInterrupt:
-        return 0
-
-
-def _launch_observatory(root: Path, port: int) -> int:
-    """Start the reference Observatory server (tools/reference_observatory.py)."""
-    db_path = root / ".cosmos" / "runtime.sqlite3"
-    argv = [
-        sys.executable, "-m", "tools.reference_observatory",
-        "--port", str(port),
-    ]
-    if db_path.is_file():
-        argv.extend(["--runtime-db", str(db_path)])
-    print(f"[open] launching Observatory on http://127.0.0.1:{port}/")
-    print(f"[open] project: {root.name}")
-    try:
-        proc = subprocess.run(argv, cwd=str(_COSMOS_REPO_ROOT))
-        return proc.returncode
-    except KeyboardInterrupt:
-        return 0
-    except FileNotFoundError:
-        print(f"[open] ERROR: {sys.executable} not found on PATH")
-        return 1
-
-
 def cmd_status(project_root: Path | str) -> int:
     """Show World health and activation state for a project."""
     root = _project_root(project_root)
@@ -719,19 +373,6 @@ def cmd_memory(args: argparse.Namespace) -> int:
     result = cosmos_memory.retract(root, args.ref, reason=args.reason, provenance={"harness": "cli", "session": None})
     print(json.dumps(result, indent=2, sort_keys=True))
     return 1 if result.get("status") in ("rejected", "missing") else 0
-
-
-def cmd_observe(project_root: Path | str, *, as_json: bool = False, write: bool = True) -> int:
-    """`cosmos observe`: what Cosmos knows about this project, and what it last gave the agent. Read-only; writes one
-    static page under .cosmos/ and prints its path. It starts no server and opens no window."""
-    from tools import cosmos_observe
-    root = _project_root(project_root)
-    text, page = cosmos_observe.run(root, as_json=as_json, write=write)
-    print(text)
-    if write and page is None and not as_json:
-        print("[observe] this project is not attached yet, so no page was written. Open it in your AI tool once.",
-              file=sys.stderr)
-    return 0
 
 
 def cmd_validate(project_root: Path | str) -> int:
@@ -1022,12 +663,37 @@ def cmd_policy(argv: list[str] | None = None) -> int:
     return 0
 
 
+def _package_version() -> str:
+    """X-167: the version of the code this CLI is running.
+
+    A source checkout reports its own pyproject.toml (a distribution installed on the machine may be older than the
+    checkout being tested); an installed wheel has no pyproject beside ``tools/`` and falls back to the installed
+    distribution metadata. Plain ASCII only, because the value is printed on consoles with legacy encodings."""
+    pyproject = REPO_ROOT / "pyproject.toml"
+    if pyproject.is_file():
+        try:
+            import tomllib
+            with pyproject.open("rb") as handle:
+                version = tomllib.load(handle).get("project", {}).get("version")
+            if version:
+                return str(version)
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+    try:
+        from importlib import metadata
+        return metadata.version("cosmos-platform")
+    except Exception:
+        return "0+unknown"
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build the argparse parser for the unified `cosmos` CLI."""
     parser = argparse.ArgumentParser(
         prog="cosmos",
         description="Cosmos 1.6 unified CLI — one-command onboarding (P6.01).",
     )
+    parser.add_argument("-V", "--version", action="version", version=f"cosmos-platform {_package_version()}",
+                        help="print the Cosmos Platform version and exit")
     sub = parser.add_subparsers(dest="command", required=True)
 
     # init
@@ -1069,18 +735,6 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("policy", add_help=False,
                    help="show or set this repository's merge policy (policy [show] | policy merge <manual|pr_only|gate>)")
 
-    # open
-    open_ = sub.add_parser("open", help="launch Cosmos Studio (or Observatory) for a World")
-    open_.add_argument("project_root", type=Path, help="path to the project")
-    open_.add_argument("--observatory", action="store_true", help="launch the Observatory instead of Studio")
-    open_.add_argument("--port", type=int, default=None, help="override the default port")
-    open_.add_argument("--browser-only", action="store_true", help="open in browser instead of native window (Studio)")
-    open_.add_argument("--headless", action="store_true", help="run server only, no UI (Studio)")
-    open_.add_argument("--no-browser", action="store_true",
-                       help="start the Studio server but do not open a browser window")
-    open_.add_argument("--desktop", action="store_true",
-                       help="blocking native desktop window instead of a background server")
-
     # memory maintenance (F-012)
     memory_ = sub.add_parser("memory", help="keep remembered items true: check for stale or contradicting ones, retract one")
     memory_sub = memory_.add_subparsers(dest="memory_command", required=True)
@@ -1091,13 +745,6 @@ def build_parser() -> argparse.ArgumentParser:
     mretract.add_argument("ref", help="the item's ref (mem:...)")
     mretract.add_argument("--reason", required=True, help="why it is retracted")
     mretract.add_argument("--project", type=Path, default=Path("."))
-
-    # observe (F-011)
-    observe = sub.add_parser("observe", help="see what Cosmos knows about a project and what it last gave the agent "
-                                             "(prints a summary, writes .cosmos/observe/index.html, opens nothing)")
-    observe.add_argument("project_root", type=Path, nargs="?", default=Path("."), help="path to the project (default: .)")
-    observe.add_argument("--json", dest="as_json", action="store_true", help="print the data as JSON")
-    observe.add_argument("--no-page", dest="no_page", action="store_true", help="do not write the HTML page")
 
     # status
     status_ = sub.add_parser("status", help="show World health and activation state")
@@ -1305,20 +952,8 @@ def main() -> int:
         return cmd_init(args.project_root, pin=args.pin, merge_policy=args.merge_policy)
     elif args.command == "setup":
         return cmd_setup(print_only=args.print_only, remove=args.remove, home=args.home, with_push=args.with_push)
-    elif args.command == "open":
-        return cmd_open(
-            args.project_root,
-            observatory=args.observatory,
-            port=args.port,
-            browser_only=args.browser_only,
-            headless=args.headless,
-            desktop=args.desktop,
-            no_browser=args.no_browser,
-        )
     elif args.command == "memory":
         return cmd_memory(args)
-    elif args.command == "observe":
-        return cmd_observe(args.project_root, as_json=args.as_json, write=not args.no_page)
     elif args.command == "status":
         return cmd_status(args.project_root)
     elif args.command == "remember":

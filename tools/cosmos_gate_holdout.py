@@ -509,6 +509,11 @@ def copy_candidate(root: Optional[str], dest: Path) -> tuple[Optional[Path], str
     refused = safe_copy_tree(source, dest / "tools")
     if refused:
         return None, f"the candidate changed while it was copied ({Path(refused[0]).name}); refused"
+    # X-169: a namespace-only tools/ (no __init__.py) loses to any regular tools package later on sys.path, such as an
+    # installed cosmos-platform wheel. Make the DISPOSABLE COPY a regular package so it wins at sys.path[0]; the source
+    # candidate is never touched, and BINDER_CHILD's origin check still proves the binder ran from this copy.
+    if (dest / "tools").is_dir() and not (dest / "tools" / "__init__.py").exists():
+        (dest / "tools" / "__init__.py").write_text("", encoding="utf-8")
     return dest, ""
 
 

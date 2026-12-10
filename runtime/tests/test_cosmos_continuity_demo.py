@@ -14,14 +14,14 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools import cosmos_studio_app
+from tools import cosmos_effect_log
 from tools.cosmos_continuity_demo import (
     DEMO_TASK_REF,
     render_demo_report,
     run_continuity_demo,
 )
 
-REPO_ROOT = Path(cosmos_studio_app.REPO_ROOT)
+REPO_ROOT = Path(cosmos_effect_log.REPO_ROOT)
 
 
 class TestCosmosContinuityDemo(unittest.TestCase):
@@ -68,7 +68,7 @@ class TestCosmosContinuityDemo(unittest.TestCase):
             else:
                 self.assertEqual(os.environ["COSMOS_STUDIO_EFFECT_LOG"], old_env)
             self.assertFalse(
-                cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"])
+                cosmos_effect_log._EFFECT_LOG_CHAIN_STATE["loaded"])
         finally:
             if old_env is None:
                 os.environ.pop("COSMOS_STUDIO_EFFECT_LOG", None)

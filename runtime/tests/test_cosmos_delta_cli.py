@@ -16,11 +16,11 @@ import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
 
-from tools import cosmos_studio_app
+from tools import cosmos_effect_log
 from tools.cosmos import cmd_delta, main
 from tools.cosmos_delta import DELTA_REPORT_SCHEMA
 
-REPO_ROOT = Path(cosmos_studio_app.REPO_ROOT)
+REPO_ROOT = Path(cosmos_effect_log.REPO_ROOT)
 
 # Class B repair (2026-09-27, Repair-Exception: class-b-safe-defect-repair):
 # every subprocess in this module decodes the child's stdout as UTF-8, but a
@@ -51,9 +51,9 @@ class TestCosmosDeltaCli(unittest.TestCase):
         old_env = os.environ.get("COSMOS_STUDIO_EFFECT_LOG")
         os.environ["COSMOS_STUDIO_EFFECT_LOG"] = str(self._log_path)
         try:
-            cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
-            from tools.cosmos_studio_app import _now_iso
-            appender = cosmos_studio_app._append_effect_event
+            cosmos_effect_log._EFFECT_LOG_CHAIN_STATE["loaded"] = False
+            from tools.cosmos_effect_log import _now_iso
+            appender = cosmos_effect_log._append_effect_event
             appender("submitted", "fx:1",
                      {"action": "terminal.exec", "command": "x"},
                      _now_iso(), "cosmos:actor:A")
@@ -74,7 +74,7 @@ class TestCosmosDeltaCli(unittest.TestCase):
                 os.environ.pop("COSMOS_STUDIO_EFFECT_LOG", None)
             else:
                 os.environ["COSMOS_STUDIO_EFFECT_LOG"] = old_env
-            cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
+            cosmos_effect_log._EFFECT_LOG_CHAIN_STATE["loaded"] = False
         self._graph_path.write_text(json.dumps({
             "nodes": [
                 {"schema": "cosmos.knowledge/1", "lifecycle_state": "active",

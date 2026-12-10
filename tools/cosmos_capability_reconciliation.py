@@ -49,7 +49,7 @@ INTEGRATION_SURFACES: dict[str, list[str]] = {
     "cli_dispatch": ["tools/cosmos.py"],
     "mcp_registration": ["tools/cosmos_mcp_server.py"],
     "hook_configuration": [".githooks/commit-msg", ".githooks/pre-push", ".githooks/pre-commit"],
-    "api_routes": ["tools/cosmos_control_center.py"],
+    "api_routes": [],
     "runtime_wiring": [],          # filled from runtime/cosmos_runtime/*.py
     "serving_plane": ["tools/cosmos_serving.py"],
     "plugin_adapter": [],
@@ -326,14 +326,15 @@ def collect(root: Path | str, *, per_probe_timeout: float = 15.0,
 
     records.sort(key=lambda r: r["name"])
 
-    # Required reconciliation invariants. Population: 65 commissioned rows
-    # (64 at LC1.4 + the LC1.12 live-attestation-kernel row, LP16) with the
-    # label distribution VERIFIED=50 / PARTIAL=15; the operator requires the
-    # capability population to be exact, so every count here is swept with it.
+    # Required reconciliation invariants. Population: 55 commissioned rows
+    # (65 at LC1.4 through LC1.12, less the ten Studio/Observatory/Control
+    # Center rows retired by X-170) with the label distribution
+    # VERIFIED=40 / PARTIAL=15; the operator requires the capability
+    # population to be exact, so every count here is swept with it.
     checks = {
-        "exactly_65_commissioned_once": counts["commissioned_total"] == 65 and counts["duplicate_identity"] == 0,
-        "stated_label_distribution_visible": counts.get("stated_VERIFIED", 0) == 50 and counts.get("stated_PARTIAL", 0) == 15,
-        "probe_mapping_not_generalized": counts["probe_mapped"] + counts["probe_unmapped"] == 65,
+        "exactly_55_commissioned_once": counts["commissioned_total"] == 55 and counts["duplicate_identity"] == 0,
+        "stated_label_distribution_visible": counts.get("stated_VERIFIED", 0) == 40 and counts.get("stated_PARTIAL", 0) == 15,
+        "probe_mapping_not_generalized": counts["probe_mapped"] + counts["probe_unmapped"] == 55,
         "verifed_label_contributes_no_evidence": all(
             r["observed_status"] != "LIVE_WORKING" or r["live_probe_result"] == "WORKING" for r in records),
         "no_label_determines_observed": all(

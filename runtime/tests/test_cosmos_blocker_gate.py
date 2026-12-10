@@ -13,7 +13,7 @@ import os
 import tempfile
 import unittest
 
-from tools import cosmos_studio_app
+from tools import cosmos_effect_log
 from tools.cosmos_blocker_gate import (
     evaluate_blocker_report,
     record_attempt,
@@ -66,10 +66,10 @@ class TestBlockerReportingGate(unittest.TestCase):
             prefix="blocker-gate-", suffix=".jsonl")
         os.close(fd)
         os.environ["COSMOS_STUDIO_EFFECT_LOG"] = self._log_path
-        cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
+        cosmos_effect_log._EFFECT_LOG_CHAIN_STATE["loaded"] = False
 
     def tearDown(self) -> None:
-        cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
+        cosmos_effect_log._EFFECT_LOG_CHAIN_STATE["loaded"] = False
         os.environ.pop("COSMOS_STUDIO_EFFECT_LOG", None)
         if os.path.exists(self._log_path):
             os.remove(self._log_path)
@@ -183,7 +183,7 @@ class TestBlockerReportingGate(unittest.TestCase):
         self.assertEqual(report["decision_needed"],
                          "Approve provider-side escalation ticket")
         # The approved report is itself a durable, chained record.
-        verdict = cosmos_studio_app.verify_effect_log()
+        verdict = cosmos_effect_log.verify_effect_log()
         self.assertTrue(verdict["valid"], verdict)
 
 

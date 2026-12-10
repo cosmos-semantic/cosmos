@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cosmos-platform"
-version = "1.6.0.dev7"
+version = "1.6.0.dev8"
 description = "Enforce file boundaries and test proof on AI coding agents (Claude Code, Codex, OpenCode)."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -34,8 +34,7 @@ Repository = "https://github.com/cosmos-semantic/cosmos"
 Issues = "https://github.com/cosmos-semantic/cosmos/issues"
 
 [project.optional-dependencies]
-desktop = ["pywebview>=4.0.0"]
-all = ["pywebview>=4.0.0", "cryptography>=41.0.0", "watchdog>=3.0.0"]
+all = ["cryptography>=41.0.0", "watchdog>=3.0.0"]
 
 [project.scripts]
 cosmos = "tools.cosmos:main"
@@ -47,9 +46,6 @@ exclude = ["integrations*", "enterprise*", "revisions*", "fixtures*", "docs*"]
 
 [tool.setuptools.package-data]
 tools = [
-    "control_center/*",
-    "observatory/*",
-    "studio/*",
     "catalogs/*",
     "spec/*",
     "schemas/*",

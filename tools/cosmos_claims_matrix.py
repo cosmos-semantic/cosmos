@@ -75,6 +75,24 @@ CLASSIFICATIONS: tuple[str, ...] = (
     NOT_PRESENT, SPECIFIED, IMPLEMENTED, CONNECTED, LIVE_PROBED, CERTIFIED, DISABLED,
 )
 
+# X-170 (2026-12-09): two capabilities were extracted *unchanged* out of the
+# retired Studio host. The certified LC1.4 artifact records their historical
+# implementation paths; the register now cites the extracted modules. A re-point
+# is declared here (exact old set -> exact new set) so the no-fork cross-check
+# compares like with like instead of reporting a recorded extraction as silent
+# drift. Any other divergence still fails the check; the behaviour equivalence is
+# proven by runtime.tests.test_cosmos_observe.
+LC14_EVIDENCE_REPOINTS: dict[str, dict[str, tuple[str, ...]]] = {
+    "Durable tamper-evident effect log": {
+        "from": ("tools/cosmos_studio_app.py",),
+        "to": ("tools/cosmos_delta.py", "tools/cosmos_effect_log.py"),
+    },
+    "World identity preservation": {
+        "from": ("runtime/tests/test_cosmos_studio.py", "tools/cosmos_studio_app.py"),
+        "to": ("tools/cosmos_capability_health.py", "tools/cosmos_world_identity.py"),
+    },
+}
+
 # Ordered, deterministic derivation rules. Evaluated top-down against evidence
 # flags only; the first matching rule wins. R0/R1 are floors (cannot be promoted
 # by any other evidence), R2 is a terminal observation (never converted to a rung).
@@ -515,12 +533,24 @@ def collect(root: Path | str, *, lc14_records: Any = None,
         lc14_impl_status = lc14_integ_status = None
         reproduced_with_lc14_inputs = None
         divergence = None
+        repoint_declared = None
         if rec14 is not None:
             cross_checked += 1
             lc14_impl_status = rec14.get("implementation_status")
             lc14_integ_status = rec14.get("integration_status")
             lc14_present = materialize(rec14.get("actual_implementation_evidence"))
-            if sorted(lc14_present) == sorted(concrete_present):
+            repoint = LC14_EVIDENCE_REPOINTS.get(name)
+            repoint_matches = bool(
+                repoint
+                and sorted(repoint["from"]) == sorted(lc14_present)
+                and sorted(repoint["to"]) == sorted(concrete_present)
+            )
+            if repoint is not None:
+                repoint_declared = {
+                    "from": list(repoint["from"]), "to": list(repoint["to"]),
+                    "matched": repoint_matches,
+                }
+            if sorted(lc14_present) == sorted(concrete_present) or repoint_matches:
                 impl_match += 1
             # Same canonical function + LC1.4's own inputs must reproduce
             # LC1.4's recorded status — the no-fork proof. Pre-passed against
@@ -573,6 +603,7 @@ def collect(root: Path | str, *, lc14_records: Any = None,
                 "present_paths": concrete_present,
                 "missing_paths": concrete_missing,
                 "lc14_status": lc14_impl_status,
+                "lc14_evidence_repoint": repoint_declared,
                 "location_resolution": loc,
                 "impl_present": impl_present,
                 "source": "H._cited_paths/_path_present at exact candidate tree + git-ls-files location resolution",

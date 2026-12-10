@@ -160,5 +160,5 @@ Write-Host ""
 Write-Host "Quickstart:"
 Write-Host "  1. Navigate to any git repository:  cd path\to\my-repo"
 Write-Host "  2. Open it in any AI tool: it is attached on first use (nothing to run per project)"
-Write-Host "  3. Open the Cosmos Studio:          cosmos open ."
+Write-Host "  3. Check the project:               cosmos status ."
 Write-Host "======================================================================" -ForegroundColor Cyan

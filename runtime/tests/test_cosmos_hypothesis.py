@@ -13,7 +13,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools import cosmos_studio_app
+from tools import cosmos_effect_log
 from tools.cosmos_hypothesis import (
     cold_start_briefing,
     load_rejected_approaches,
@@ -27,10 +27,10 @@ class TestFailedHypothesisMemory(unittest.TestCase):
             prefix="hypothesis-fixture-", suffix=".jsonl")
         os.close(fd)
         os.environ["COSMOS_STUDIO_EFFECT_LOG"] = self._log_path
-        cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
+        cosmos_effect_log._EFFECT_LOG_CHAIN_STATE["loaded"] = False
 
     def tearDown(self) -> None:
-        cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
+        cosmos_effect_log._EFFECT_LOG_CHAIN_STATE["loaded"] = False
         os.environ.pop("COSMOS_STUDIO_EFFECT_LOG", None)
         if os.path.exists(self._log_path):
             os.remove(self._log_path)
@@ -49,7 +49,7 @@ class TestFailedHypothesisMemory(unittest.TestCase):
         """The I-10 gate: the replacement actor starts from the record."""
         self._record_first_rejection()
         # The recording process dies: chain cache dropped, disk is authority.
-        cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
+        cosmos_effect_log._EFFECT_LOG_CHAIN_STATE["loaded"] = False
         briefing = cold_start_briefing(self._log_path, task_ref="cosmos:task:auth")
         self.assertIn("Rejected approaches on record (1)", briefing)
         self.assertIn("Use OAuth implicit flow for the CLI", briefing)
@@ -66,7 +66,7 @@ class TestFailedHypothesisMemory(unittest.TestCase):
             failure_reason="Violates the session security policy (XSS exposure)",
             task_ref="cosmos:task:auth",
         )
-        verdict = cosmos_studio_app.verify_effect_log()
+        verdict = cosmos_effect_log.verify_effect_log()
         self.assertTrue(verdict["valid"], verdict)
         self.assertEqual(verdict["entries"], 2)
         approaches = load_rejected_approaches(self._log_path)
@@ -95,6 +95,19 @@ class TestFailedHypothesisMemory(unittest.TestCase):
         cold_start_briefing(self._log_path)
         load_rejected_approaches(self._log_path)
         self.assertEqual(Path(self._log_path).read_bytes(), before)
+
+    def test_explicit_log_path_wins_over_the_environment(self) -> None:
+        explicit = Path(self._log_path).with_name("explicit-hypothesis.jsonl")
+        record_rejected_approach(
+            hypothesis="Keep the ledger in the invoking World",
+            failure_reason="The package checkout is not the acting World",
+            task_ref="cosmos:task:ledger",
+            log_path=explicit,
+        )
+        self.assertTrue(explicit.is_file())
+        self.assertEqual(len(load_rejected_approaches(explicit)), 1)
+        self.assertEqual(load_rejected_approaches(self._log_path), [])
+        os.remove(explicit)
 
     def test_empty_scope_yields_honest_briefing(self) -> None:
         briefing = cold_start_briefing(self._log_path)

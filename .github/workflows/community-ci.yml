@@ -43,7 +43,7 @@ jobs:
             runtime.tests.test_cosmos_watchdog \
             runtime.tests.test_cosmos_no_raw_process_start \
             runtime.tests.test_cosmos_popup_check \
-            runtime.tests.test_cosmos_open \
+            runtime.tests.test_cosmos_observe \
             runtime.tests.test_cosmos_receipts \
             runtime.tests.test_cosmos_merge_policy
       - name: Authorization compatibility

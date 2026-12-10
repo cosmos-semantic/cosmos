@@ -13,7 +13,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from tools import cosmos_studio_app
+from tools import cosmos_effect_log
 from tools.cosmos_delta import (
     DELTA_REPORT_SCHEMA,
     build_delta_report,
@@ -41,10 +41,10 @@ class TestCosmosDeltaProjection(unittest.TestCase):
         os.close(fd)
         os.environ["COSMOS_STUDIO_EFFECT_LOG"] = self._log_path
         self._graph_path = self._log_path + ".graph.json"
-        cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
+        cosmos_effect_log._EFFECT_LOG_CHAIN_STATE["loaded"] = False
 
     def tearDown(self) -> None:
-        cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
+        cosmos_effect_log._EFFECT_LOG_CHAIN_STATE["loaded"] = False
         os.environ.pop("COSMOS_STUDIO_EFFECT_LOG", None)
         for candidate in (self._log_path, self._graph_path):
             if os.path.exists(candidate):
@@ -52,8 +52,8 @@ class TestCosmosDeltaProjection(unittest.TestCase):
 
     def _emit(self, action: str, effect_id: str, scope: dict,
               actor: str) -> None:
-        from tools.cosmos_studio_app import _now_iso
-        cosmos_studio_app._append_effect_event(
+        from tools.cosmos_effect_log import _now_iso
+        cosmos_effect_log._append_effect_event(
             action, effect_id, scope, _now_iso(), actor)
 
     def _write_graph(self, records: list[dict]) -> None:

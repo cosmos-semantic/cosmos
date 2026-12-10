@@ -2701,6 +2701,33 @@ class RequeueTests(LocalGate):
         gate.state_requeue(self.forge.repo(), 21)
         self.assertEqual(sorted(self.state()), [f"{self.forge.repo()}#22"])
 
+    def test_a_requeue_refuses_while_a_round_holds_the_heavy_lock(self):
+        """X-169: state.json is watched by home-write-guard, so a requeue must never write it mid-round. The requeue
+        takes the machine's heavy lock without waiting and refuses with a clear error instead of racing the round."""
+        repo = self.forge.repo()
+        gate.state_update(lambda s: s.update({f"{repo}#28": {"sha": "aaa", "verdict": "success"},
+                                              f"draft:{repo}#28": {"sha": "aaa", "verdict": "success"}}))
+        before = self.state()
+        holder = ("import sys, time; from pathlib import Path; from tools import cosmos_gate_fast as f; "
+                  "ctx = f.heavy_job('round', Path(sys.argv[1])); ctx.__enter__(); print('held', flush=True); "
+                  "time.sleep(2.0); ctx.__exit__(None, None, None)")
+        # X-169: strip COSMOS_GATE_HEAVY from the holder. When the gate runs this suite inside its own heavy job that
+        # variable is set, and heavy_job's child pass-through would make the holder skip taking the lock it must hold.
+        holder_env = {key: value for key, value in os.environ.items() if key != fast.HEAVY_ENV}
+        holder_env["PYTHONPATH"] = str(Path(__file__).resolve().parents[2])
+        child = subprocess.Popen([sys.executable, "-c", holder, str(self.gate_home)], stdout=subprocess.PIPE, text=True,
+                                 env=holder_env)
+        self.addCleanup(lambda: (child.wait(30), child.stdout.close()))
+        self.assertEqual(child.stdout.readline().strip(), "held")
+        with mock.patch.dict(os.environ):
+            os.environ.pop(fast.HEAVY_ENV, None)  # the requeue runs outside any heavy job: it must take the lock itself
+            with self.assertRaises(RuntimeError) as caught:
+                gate.state_requeue(repo, 28)
+        self.assertIn("heavy job", str(caught.exception).lower())
+        self.assertEqual(self.state(), before, "a refused requeue left state.json untouched")
+        child.wait(timeout=30)
+        self.assertEqual(gate.state_requeue(repo, 28), [f"{repo}#28", f"draft:{repo}#28"])
+
     def test_requeue_clears_both_full_and_draft_records_together(self):
         repo = self.forge.repo()
         gate.state_update(lambda s: s.update({

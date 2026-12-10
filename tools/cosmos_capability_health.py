@@ -936,23 +936,6 @@ def probe_continuation(root: Path) -> Capability:
                       WORKING, "continuation classifier derives pass/progress/regression/swap/no_progress correctly")
 
 
-def probe_control_center(root: Path) -> Capability:
-    """Prove the Control Center's "read-only, provably mutation-free" claim by
-    inspecting the request handler: it must serve GET and define no mutating
-    verb (POST/PUT/DELETE/PATCH). A pure structural check — no server started.
-    """
-    from tools.cosmos_control_center import ControlCenterHandler
-
-    mutating = [v for v in ("do_POST", "do_PUT", "do_DELETE", "do_PATCH") if hasattr(ControlCenterHandler, v)]
-    if not hasattr(ControlCenterHandler, "do_GET"):
-        return Capability("control-center", "Control Center (read-only governance dashboard)", "Visibility",
-                          ERROR, "handler defines no do_GET")
-    if mutating:
-        return Capability("control-center", "Control Center (read-only governance dashboard)", "Visibility",
-                          ERROR, f"handler defines mutating verb(s) {mutating} — violates the read-only claim")
-    return Capability("control-center", "Control Center (read-only governance dashboard)", "Visibility",
-                      WORKING, "handler serves GET only; no POST/PUT/DELETE/PATCH — provably mutation-free")
-
 
 def probe_decision_autonomy(root: Path) -> Capability:
     """Prove the §18 decision-autonomy enforcement config is present and valid via
@@ -1092,19 +1075,19 @@ def probe_world_identity_preservation(root: Path) -> Capability:
     from the durable graph, byte for byte — not from config, not from a label.
     """
     name, cat = "World identity preservation (hash-proven across swaps)", "World"
-    if _absent(root, "tools", "cosmos_studio_app.py"):
-        return _not_here("world-identity-preservation", name, cat, "tools/cosmos_studio_app.py")
-    from tools import cosmos_studio_app as studio
+    if _absent(root, "tools", "cosmos_world_identity.py"):
+        return _not_here("world-identity-preservation", name, cat, "tools/cosmos_world_identity.py")
+    from tools import cosmos_world_identity as identity
 
-    first = studio._world_identity_hash()
-    second = studio._world_identity_hash()
+    first = identity.world_identity_hash(root)
+    second = identity.world_identity_hash(root)
     if len(first) != 64 or any(c not in "0123456789abcdef" for c in first):
         return Capability("world-identity-preservation", name, cat, ERROR,
                           f"_world_identity_hash returned a non-SHA-256 value ({first[:24]}…)")
     if first != second:
         return Capability("world-identity-preservation", name, cat, ERROR,
                           "the World identity hash is not stable across two reads of the same graph")
-    graph = Path(studio.REPO_ROOT) / ".cosmos" / "graph.json"
+    graph = Path(root) / ".cosmos" / "graph.json"
     expected = hashlib.sha256(graph.read_bytes() if graph.is_file() else b'{"nodes":[],"edges":[]}').hexdigest()
     if first != expected:
         return Capability("world-identity-preservation", name, cat, ERROR,
@@ -1952,184 +1935,11 @@ def probe_effect_broker(root: Path) -> Capability:
     return Capability("effect-broker", name, cat, WORKING, detail)
 
 
-def _studio_session(root: Path):
-    """Import the Studio app once the project carries it (shared by Studio probes)."""
-    from tools import cosmos_studio_app as studio
-
-    return studio
 
 
-def probe_approval_lifecycle_scope_locked(root: Path) -> Capability:
-    """submit -> approve/deny -> revoke, with the scope locked at submit: the
-    approver must be unable to widen it. Runs against an isolated effect log."""
-    name, cat = "Approval lifecycle (scope locked at submit, cannot be widened)", "Enforcement"
-    if _absent(root, "tools", "cosmos_studio_app.py"):
-        return _not_here("approval-lifecycle-scope-locked", name, cat, "tools/cosmos_studio_app.py")
-    import tempfile
-
-    studio = _studio_session(root)
-    with tempfile.TemporaryDirectory(prefix="cosmos-approval-probe-") as tmp:
-        isolated = str(Path(tmp) / "effect-log.jsonl")
-        previous = os.environ.get("COSMOS_STUDIO_EFFECT_LOG")
-        os.environ["COSMOS_STUDIO_EFFECT_LOG"] = isolated
-        studio._reset_approval_state()
-        try:
-            scope = {"action": "exec", "task_ref": "task:probe", "command": "probe"}
-            submitted = studio.submit_effect("probe effect", dict(scope))
-            effect_id = submitted["effect_id"]
-            approved = studio.approve_effect(effect_id)
-            if approved[0] != 200 or approved[1].get("scope") != scope:
-                return Capability("approval-lifecycle-scope-locked", name, cat, ERROR,
-                                  f"approval did not return the original submitted scope: {approved}")
-            if approved[1].get("scope_locked") is not True:
-                return Capability("approval-lifecycle-scope-locked", name, cat, ERROR,
-                                  "approval did not report the scope as locked")
-            second = studio.submit_effect("probe effect 2", dict(scope))
-            denied = studio.deny_effect(second["effect_id"])
-            if denied[0] != 200 or studio.list_pending_approvals():
-                return Capability("approval-lifecycle-scope-locked", name, cat, ERROR,
-                                  "deny path left a pending approval in the queue")
-            revoked = studio.revoke_effect(effect_id)
-            if revoked[0] != 200 or revoked[1].get("approval_status") != "revoked":
-                return Capability("approval-lifecycle-scope-locked", name, cat, ERROR,
-                                  "revoke path did not revoke an approved effect")
-            log = studio.list_effect_log()
-        finally:
-            studio._reset_approval_state()
-            if previous is None:
-                os.environ.pop("COSMOS_STUDIO_EFFECT_LOG", None)
-            else:
-                os.environ["COSMOS_STUDIO_EFFECT_LOG"] = previous
-    return Capability("approval-lifecycle-scope-locked", name, cat, WORKING,
-                      "submit->approve (scope returned unchanged + locked), deny clears the queue, "
-                      f"revoke succeeds; {len(log)} durable event(s) in an isolated log")
 
 
-def probe_approval_gated_material_effects(root: Path) -> Capability:
-    """Material effects run only under an approved, scope-matched,
-    single-execution effect — unapproved, mismatched and repeat claims fail closed."""
-    name, cat = "Approval-gated material effects (approved, scope-matched, single-execution)", "Enforcement"
-    if _absent(root, "tools", "cosmos_studio_app.py"):
-        return _not_here("approval-gated-material-effects", name, cat, "tools/cosmos_studio_app.py")
-    import tempfile
 
-    studio = _studio_session(root)
-    with tempfile.TemporaryDirectory(prefix="cosmos-effect-claim-probe-") as tmp:
-        previous = os.environ.get("COSMOS_STUDIO_EFFECT_LOG")
-        os.environ["COSMOS_STUDIO_EFFECT_LOG"] = str(Path(tmp) / "effect-log.jsonl")
-        studio._reset_approval_state()
-        try:
-            required = {"action": "exec", "task_ref": "task:probe", "command": "probe"}
-            cold, _entry = studio._claim_approved_effect({}, "exec", dict(required))
-            effect_id = studio.submit_effect("material effect", dict(required))["effect_id"]
-            pending, _ = studio._claim_approved_effect({"effect_id": effect_id}, "exec", dict(required))
-            studio.approve_effect(effect_id)
-            wrong_command, _ = studio._claim_approved_effect({"effect_id": effect_id}, "exec",
-                                                             {**required, "command": "different"})
-            wrong_action, _ = studio._claim_approved_effect({"effect_id": effect_id}, "shell.exec", dict(required))
-            ok, entry = studio._claim_approved_effect({"effect_id": effect_id}, "exec", dict(required))
-            repeat, _studio_entry = studio._claim_approved_effect({"effect_id": effect_id}, "exec",
-                                                                  dict(required))
-        finally:
-            studio._reset_approval_state()
-            if previous is None:
-                os.environ.pop("COSMOS_STUDIO_EFFECT_LOG", None)
-            else:
-                os.environ["COSMOS_STUDIO_EFFECT_LOG"] = previous
-    problems = []
-    if cold is None or cold[0] != 403:
-        problems.append("unapproved claim was not refused")
-    if pending is None:
-        problems.append("pending (not approved) claim was not refused")
-    if wrong_command is None or wrong_command[0] != 403:
-        problems.append("changed content after approval was not refused")
-    if wrong_action is None or wrong_action[0] != 403:
-        problems.append("out-of-scope action was not refused")
-    if ok is not None:
-        problems.append("approved scope-matched claim was refused")
-    if repeat is None:
-        problems.append("duplicate execution was not refused (single-execution broken)")
-    if problems:
-        return Capability("approval-gated-material-effects", name, cat, ERROR, "; ".join(problems))
-    return Capability("approval-gated-material-effects", name, cat, WORKING,
-                      "unapproved / pending / content-changed / out-of-scope / repeat claims all refused; "
-                      "exactly one approved scope-matched claim admitted")
-
-
-def probe_actor_routing_modality_guard(root: Path) -> Capability:
-    """Route by capability descriptors; unsupported modalities blocked BEFORE dispatch."""
-    name, cat = "Actor routing + modality guard (blocked before network dispatch)", "Gateway"
-    if _absent(root, "tools", "cosmos_studio_app.py"):
-        return _not_here("actor-routing-modality-guard", name, cat, "tools/cosmos_studio_app.py")
-    studio = _studio_session(root)
-    selection = studio.build_selection_response()
-    models = selection.get("models") or {}
-    if not models:
-        return Capability("actor-routing-modality-guard", name, cat, NOT_CONNECTED,
-                          "no model capability descriptors are registered (routing has nothing to route)",
-                          "populate catalogs/model-modalities.json with the model profiles")
-    profiles = {}
-    if studio.CATALOG_PATH.is_file():
-        profiles = json.loads(studio.CATALOG_PATH.read_text(encoding="utf-8")).get("profiles") or {}
-    text_only = next(
-        (mid for mid, prof in profiles.items()
-         if mid in models and "image" not in set(prof.get("modalities") or ["text"])),
-        None,
-    )
-    if text_only is None:
-        return Capability("actor-routing-modality-guard", name, cat, DEGRADED,
-                          f"{len(models)} descriptor(s) registered but no catalogued text-only model — "
-                          f"the guard cannot be exercised against an unsupported-modality model",
-                          "keep at least one text-only profile in catalogs/model-modalities.json")
-    allowed_plain, _ = studio._check_modality_support(
-        text_only, [{"role": "user", "content": "hello"}])
-    allowed_image, reason = studio._check_modality_support(
-        text_only, [{"role": "user", "content": [{"type": "image_url", "image_url": {"url": "http://x/y.png"}}]}])
-    if not allowed_plain:
-        return Capability("actor-routing-modality-guard", name, cat, ERROR,
-                          f"text dispatch was blocked for {text_only}: {reason}")
-    if allowed_image:
-        return Capability("actor-routing-modality-guard", name, cat, ERROR,
-                          f"the modality guard did not block an image payload on text-only model {text_only}")
-    return Capability("actor-routing-modality-guard", name, cat, WORKING,
-                      f"{len(models)} descriptor(s) routed; text accepted and an unsupported image payload "
-                      f"blocked for {text_only} before dispatch ({reason})")
-
-
-def probe_team_enterprise_administration(root: Path) -> Capability:
-    """Role-separated admin surface: RBAC must fail closed for a caller with no
-    admin role and admit a role that holds the permission."""
-    name, cat = "Team/enterprise administration (admin/operator/viewer RBAC)", "Assurance"
-    if _absent(root, "tools", "cosmos_studio_app.py"):
-        return _not_here("team-enterprise-administration", name, cat, "tools/cosmos_studio_app.py")
-    studio = _studio_session(root)
-    _error, defaulted_role = studio._resolve_admin_role({})
-    if defaulted_role != "viewer":
-        return Capability("team-enterprise-administration", name, cat, ERROR,
-                          f"headerless admin caller resolved to {defaulted_role!r} instead of fail-closed 'viewer'")
-    # Deny: viewer holds no members.write / policies.write — must be refused.
-    denied_member = studio.admin_add_member("viewer", "member:probe", "Probe", "viewer")
-    if denied_member[0] != 403:
-        return Capability("team-enterprise-administration", name, cat, ERROR,
-                          f"viewer role was not denied members.write (got {denied_member[0]})")
-    denied_policy = studio.admin_update_policy("viewer", "__probe__", True)
-    if denied_policy[0] != 403:
-        return Capability("team-enterprise-administration", name, cat, ERROR,
-                          f"viewer role was not denied policies.write (got {denied_policy[0]})")
-    # Admit: read paths a viewer/admin role does hold must work.
-    if studio.admin_get_policies("viewer")[0] != 200:
-        return Capability("team-enterprise-administration", name, cat, ERROR,
-                          "viewer role was denied policies.read")
-    if studio.admin_health("admin")[0] != 200:
-        return Capability("team-enterprise-administration", name, cat, ERROR,
-                          "admin role was denied health.read")
-    endpoints = sum(1 for fn in ("admin_list_members", "admin_get_policies", "admin_get_budgets",
-                                 "admin_get_gateway_config", "admin_get_retention",
-                                 "admin_export_audit", "admin_health")
-                    if callable(getattr(studio, fn, None)))
-    return Capability("team-enterprise-administration", name, cat, WORKING,
-                      f"fail-closed default role 'viewer'; write denied (403) and read admitted (200); "
-                      f"{endpoints} admin endpoints callable")
 
 
 def probe_operational_sandbox_harness(root: Path) -> Capability:
@@ -2431,47 +2241,8 @@ def probe_capability_envelope_authorizationgateway(root: Path) -> Capability:
 # --------------------------------------------------------------------------
 
 
-def _effect_chain_snapshot() -> dict[str, Any]:
-    """Snapshot the Studio effect-log chain state so a probe seed cannot leak."""
-    from tools import cosmos_studio_app
-    state = cosmos_studio_app._EFFECT_LOG_CHAIN_STATE
-    return {key: state.get(key) for key in ("loaded", "sequence", "previous_chain_digest")}
 
 
-def _restore_effect_chain(snapshot: dict[str, Any]) -> None:
-    from tools import cosmos_studio_app
-    cosmos_studio_app._EFFECT_LOG_CHAIN_STATE.update(snapshot)
-
-
-def _seed_rejected_approach(log_path: Path, *, hypothesis: str, task_ref: str,
-                            actor: str = "cosmos:probe-lp11",
-                            failure_reason: str = "LP11 probe seed record") -> str | None:
-    """Append one REAL rejected-approach record to ``log_path`` (never the live ledger).
-
-    ``record_rejected_approach`` writes through the Studio chain, which
-    resolves its target from ``COSMOS_STUDIO_EFFECT_LOG`` — the documented
-    isolation switch — so the env var is set for the duration of the append
-    and restored after, together with the in-process chain state (a seed must
-    not change what a later real append sees). Returns ``None`` on success, or
-    the error text for the caller to report honestly.
-    """
-    from tools.cosmos_hypothesis import record_rejected_approach
-
-    snapshot = _effect_chain_snapshot()
-    previous = os.environ.get("COSMOS_STUDIO_EFFECT_LOG")
-    os.environ["COSMOS_STUDIO_EFFECT_LOG"] = str(log_path)
-    try:
-        record_rejected_approach(hypothesis=hypothesis, failure_reason=failure_reason,
-                                 task_ref=task_ref, actor=actor)
-    except Exception as exc:  # noqa: BLE001 — reported honestly by the probe
-        return f"{type(exc).__name__}: {exc}"
-    finally:
-        if previous is None:
-            os.environ.pop("COSMOS_STUDIO_EFFECT_LOG", None)
-        else:
-            os.environ["COSMOS_STUDIO_EFFECT_LOG"] = previous
-        _restore_effect_chain(snapshot)
-    return None
 
 
 def _http_fetch(url: str, *, timeout: float = 6.0, data: bytes | None = None,
@@ -2606,178 +2377,7 @@ def _make_git_project(path: Path) -> None:
         raise RuntimeError(f"git commit failed: {(result.stderr or '').strip()[:200]}")
 
 
-def probe_hypothesis_briefing_api(root: Path) -> Capability:
-    """PV-F2.1: a cold successor receives its task-scoped briefing — as the
-    ``str`` the real API returns (R34: the ad-hoc instrument wrongly consumed
-    it as a dict), from BOTH the library call and the live Control Center
-    route, with no cross-scope leak."""
-    name, cat = "Hypothesis briefing API (task-scoped cold-start briefing)", "Visibility"
-    if _absent(root, "tools", "cosmos_hypothesis.py") or _absent(root, "tools", "cosmos_control_center.py"):
-        return _not_here("hypothesis-briefing-api", name, cat, "tools/cosmos_hypothesis.py")
-    import tempfile
 
-    from tools.cosmos_hypothesis import cold_start_briefing
-
-    marker = f"lp11-briefing-{os.urandom(4).hex()}"
-    with tempfile.TemporaryDirectory(prefix="cosmos-briefing-probe-") as td:
-        td_path = Path(td)
-        log = td_path / "effect-log.jsonl"
-        seed_error = _seed_rejected_approach(log, hypothesis=marker, task_ref="LC1.18-LP11")
-        if seed_error:
-            return Capability("hypothesis-briefing-api", name, cat, ERROR,
-                              f"seeding via record_rejected_approach failed ({seed_error}) — "
-                              "the briefing cannot be proven without a durable record")
-        briefing = cold_start_briefing(log, task_ref="LC1.18-LP11")
-        if not isinstance(briefing, str):
-            return Capability("hypothesis-briefing-api", name, cat, ERROR,
-                              f"cold_start_briefing returned {type(briefing).__name__}, not str — "
-                              "the commissioned briefing contract is a formatted string")
-        if marker not in briefing:
-            return Capability("hypothesis-briefing-api", name, cat, ERROR,
-                              "the seeded rejected approach did not surface in the briefing text")
-        scoped_out = str(cold_start_briefing(log, task_ref="LC1.18-OTHER"))
-        if not scoped_out.startswith("No rejected approaches") or marker in scoped_out:
-            return Capability("hypothesis-briefing-api", name, cat, ERROR,
-                              "task scoping leaked: a briefing for an unrelated task_ref carried "
-                              "the seeded hypothesis")
-        # The commissioned serving surface: the live Control Center route.
-        from tools.cosmos_control_center import run_control_center
-
-        server = run_control_center(0, project_root=td_path, effect_log_path=log,
-                                    graph_path=td_path / "graph.json")
-        try:
-            port = server.server_address[1]
-            route_status, route, route_err = _http_json(
-                f"http://127.0.0.1:{port}/api/hypothesis/briefing?task_ref=LC1.18-LP11")
-            other_status, other, _other_err = _http_json(
-                f"http://127.0.0.1:{port}/api/hypothesis/briefing?task_ref=LC1.18-OTHER")
-        finally:
-            server.shutdown()
-            server.server_close()
-    if route_status != 200 or not isinstance(route, dict):
-        return Capability("hypothesis-briefing-api", name, cat, ERROR,
-                          f"/api/hypothesis/briefing answered {route_status} "
-                          f"({route_err or 'non-JSON body'})")
-    missing = {"briefing", "disclosure", "task_ref"} - set(route)
-    if missing:
-        return Capability("hypothesis-briefing-api", name, cat, ERROR,
-                          f"route payload missing commissioned keys: {sorted(missing)}")
-    if not isinstance(route.get("briefing"), str) or marker not in route["briefing"]:
-        return Capability("hypothesis-briefing-api", name, cat, ERROR,
-                          "the route did not serve the seeded briefing as a str carrying the record")
-    if other_status == 200 and isinstance(other, dict) and marker in str(other.get("briefing")):
-        return Capability("hypothesis-briefing-api", name, cat, ERROR,
-                          "the route leaked the seeded briefing across task scopes")
-    return Capability("hypothesis-briefing-api", name, cat, WORKING,
-                      "library briefing returns str carrying the seeded rejected approach and is "
-                      "task-scoped (unrelated task_ref sees the no-records block, no leak); "
-                      "/api/hypothesis/briefing 200 -> {briefing, disclosure, task_ref} with the "
-                      "seeded record, cross-scope request clean")
-
-
-def probe_live_streaming_queryable_audit_console(root: Path) -> Capability:
-    """PV-F1: the audit console must STREAM (SSE) and QUERY (filters/grouping/
-    free text) real durable events — through the library contract the R34
-    ad-hoc mis-invoked (``query_events()`` requires a loaded event list) and
-    through the real ``cosmos delta --actor`` CLI filter."""
-    name, cat = "Live streaming + queryable audit console (SSE + query)", "Visibility"
-    if _absent(root, "tools", "cosmos_delta.py") or _absent(root, "tools", "cosmos_control_center.py"):
-        return _not_here("live-streaming-queryable-audit-console", name, cat, "tools/cosmos_delta.py")
-    import tempfile
-
-    from tools.cosmos_delta import load_effect_log, query_events
-
-    probe_actor = "cosmos:probe-lp11"
-    with tempfile.TemporaryDirectory(prefix="cosmos-audit-probe-") as td:
-        td_path = Path(td)
-        log = td_path / "effect-log.jsonl"
-        seed_error = (_seed_rejected_approach(log, task_ref="LC1.18-LP11", actor=probe_actor,
-                                              hypothesis=f"lp11-audit needle {os.urandom(3).hex()} record")
-                      or _seed_rejected_approach(log, task_ref="LC1.18-LP11", actor="cosmos:studio",
-                                                 hypothesis="lp11-audit other-actor record"))
-        if seed_error:
-            return Capability("live-streaming-queryable-audit-console", name, cat, ERROR,
-                              f"seeding the durable ledger failed ({seed_error})")
-        events = load_effect_log(log)
-        if len(events) != 2:
-            return Capability("live-streaming-queryable-audit-console", name, cat, ERROR,
-                              f"load_effect_log returned {len(events)} event(s) from 2 seeded records")
-        actor_report = query_events(events, actor=probe_actor)
-        if actor_report.get("count") != 1 or actor_report.get("total") != 1:
-            return Capability("live-streaming-queryable-audit-console", name, cat, ERROR,
-                              f"actor filter matched count={actor_report.get('count')} "
-                              f"total={actor_report.get('total')}, expected 1/1 of 2")
-        group_report = query_events(events, group_by="action")
-        if (group_report.get("groups") or {}).get("hypothesis.rejected") != 2:
-            return Capability("live-streaming-queryable-audit-console", name, cat, ERROR,
-                              f"group_by=action did not bucket the 2 seeded events "
-                              f"(groups={group_report.get('groups')!r})")
-        text_report = query_events(events, q="needle")
-        if text_report.get("count") != 1:
-            return Capability("live-streaming-queryable-audit-console", name, cat, ERROR,
-                              f"free-text q=needle matched {text_report.get('count')}, expected 1")
-        # The commissioned CLI filter must actually reduce the count (R34's
-        # delta-query-exec called query_events() with no event list at all).
-        rc_f, filtered_out, err_f = _cosmos_cli(root, "delta", str(root), "--json",
-                                                 "--effect-log", str(log), "--actor", probe_actor,
-                                                 timeout=10)
-        try:
-            filtered = json.loads(filtered_out) if rc_f == 0 else None
-        except json.JSONDecodeError:
-            filtered = None
-        if rc_f != 0 or not isinstance(filtered, dict):
-            return Capability("live-streaming-queryable-audit-console", name, cat, ERROR,
-                              f"`cosmos delta --actor` exited {rc_f}: "
-                              f"{(err_f or filtered_out or 'no JSON payload').strip()[-300:]}")
-        rc_u, unfiltered_out, err_u = _cosmos_cli(root, "delta", str(root), "--json",
-                                                  "--effect-log", str(log), timeout=10)
-        try:
-            unfiltered = json.loads(unfiltered_out) if rc_u == 0 else None
-        except json.JSONDecodeError:
-            unfiltered = None
-        if rc_u != 0 or not isinstance(unfiltered, dict):
-            return Capability("live-streaming-queryable-audit-console", name, cat, ERROR,
-                              f"`cosmos delta` exited {rc_u}: "
-                              f"{(err_u or unfiltered_out or 'no JSON payload').strip()[-300:]}")
-        if filtered.get("filters") != {"actor": probe_actor}:
-            return Capability("live-streaming-queryable-audit-console", name, cat, ERROR,
-                              f"filtered CLI report did not echo the actor filter "
-                              f"(filters={filtered.get('filters')!r})")
-        rej_filtered = (((filtered.get("epistemic") or {}).get("rejected_approaches_recorded")
-                         or {}).get("count"))
-        rej_unfiltered = (((unfiltered.get("epistemic") or {}).get("rejected_approaches_recorded")
-                           or {}).get("count"))
-        if rej_filtered != 1 or rej_unfiltered != 2:
-            return Capability("live-streaming-queryable-audit-console", name, cat, ERROR,
-                              f"CLI rejected-approach count filtered={rej_filtered} "
-                              f"unfiltered={rej_unfiltered}, expected 1/2 of 2 seeded records")
-        # The commissioned streaming surface.
-        from tools.cosmos_control_center import run_control_center
-
-        server = run_control_center(0, project_root=td_path, effect_log_path=log,
-                                    graph_path=td_path / "graph.json")
-        try:
-            port = server.server_address[1]
-            stream_type, frames, stream_err = _sse_frames(f"http://127.0.0.1:{port}/api/stream")
-        finally:
-            server.shutdown()
-            server.server_close()
-    if not stream_type.startswith("text/event-stream"):
-        return Capability("live-streaming-queryable-audit-console", name, cat, ERROR,
-                          f"/api/stream content-type {stream_type!r} "
-                          f"({stream_err or 'stream unreachable'})")
-    if b"event: source-status" not in frames:
-        return Capability("live-streaming-queryable-audit-console", name, cat, ERROR,
-                          "the stream never emitted its source-status frame within the bound")
-    if b"hypothesis.rejected" not in frames:
-        return Capability("live-streaming-queryable-audit-console", name, cat, ERROR,
-                          "the stream did not carry the seeded event (no hypothesis.rejected "
-                          "frame within the bound)")
-    return Capability("live-streaming-queryable-audit-console", name, cat, WORKING,
-                      "query contract verified on a loaded event list (actor 1/1 of 2, "
-                      "group_by=action buckets 2, free-text q=1); `cosmos delta --actor` rc0 echoing "
-                      "filters={actor} with counts 1 vs 2; /api/stream text/event-stream carrying "
-                      "source-status + the seeded hypothesis.rejected frame")
 
 
 def probe_unified_operator_cli(root: Path) -> Capability:
@@ -2870,119 +2470,6 @@ def probe_unified_operator_cli(root: Path) -> Capability:
             detail += f"; first failure: {first_failure}"
         return Capability("unified-operator-cli", name, cat, WORKING, detail)
 
-
-def probe_observatory_1_5(root: Path) -> Capability:
-    """P?: the Observatory must SERVE: a world payload from the real builder
-    (product/mode/counts consistent), live HTTP routes answering, and the
-    read-only contract enforced (POST -> 405). HOME/USERPROFILE are isolated
-    during the probe — discovery otherwise scans the operator's whole home
-    (measured 16–30s on this host) — and every env/cache change is restored."""
-    name, cat = "Observatory (1.5) (read-only web graph viewer)", "Visibility"
-    if _absent(root, "tools", "reference_observatory.py"):
-        return _not_here("observatory-1-5", name, cat, "tools/reference_observatory.py")
-    import http.server
-    import tempfile
-    import threading
-
-    from tools import reference_observatory as obs
-
-    env_before = {key: os.environ.get(key) for key in ("HOME", "USERPROFILE")}
-    saved_projects = dict(obs._PROJECTS_CACHE)
-    saved_world = dict(obs._WORLD_CACHE)
-    saved_records = dict(obs._WORLD_RECORDS_CACHE)
-    server = None
-    payload: dict[str, Any | None] = {}
-    try:
-        with tempfile.TemporaryDirectory(prefix="cosmos-obs-probe-home-") as home:
-            os.environ["HOME"] = home
-            os.environ["USERPROFILE"] = home
-            obs._PROJECTS_CACHE.clear()
-            obs._PROJECTS_CACHE.update({"time": 0.0, "data": []})
-            obs._WORLD_CACHE.clear()
-            obs._WORLD_RECORDS_CACHE.clear()
-            payload = obs.build_world_payload("developer", root)
-            if payload.get("product") != "Cosmos 1.5" or payload.get("observatory_mode") != "read_only":
-                return Capability("observatory-1-5", name, cat, ERROR,
-                                  f"build_world_payload product={payload.get('product')!r} "
-                                  f"mode={payload.get('observatory_mode')!r}, expected "
-                                  "'Cosmos 1.5'/'read_only'")
-            counts = payload.get("counts") or {}
-            expected = {"nodes": len(payload.get("nodes") or []),
-                        "edges": len(payload.get("edges") or [])}
-            if counts != expected:
-                return Capability("observatory-1-5", name, cat, ERROR,
-                                  f"payload counts {counts!r} disagree with its own lists {expected!r}")
-            if not expected["nodes"]:
-                return Capability("observatory-1-5", name, cat, ERROR,
-                                  "world payload carried no nodes")
-            handler = obs.make_handler(root)
-            server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
-            threading.Thread(target=server.serve_forever, daemon=True).start()
-            port = server.server_address[1]
-
-            def _obs_call(fn, url, **kw):
-                # LC1.34 F1 (Class A reliability): a transport no-answer (-1)
-                # under parallel-suite CPU starvation is not a contract answer.
-                # One bounded retry; every status/count assertion below stays
-                # exactly as strict (a server that never answers still fails).
-                result = fn(url, **kw)
-                if result[0] == -1:
-                    time.sleep(0.25)
-                    result = fn(url, **kw)
-                return result
-
-            status_code, status_payload, status_err = _obs_call(
-                _http_json, f"http://127.0.0.1:{port}/api/status", timeout=3)
-            index_code, index_type, _index_body, index_err = _obs_call(
-                _http_fetch, f"http://127.0.0.1:{port}/", timeout=3)
-            graph_code, graph_payload, graph_err = _obs_call(
-                _http_json, f"http://127.0.0.1:{port}/api/graph?world=developer", timeout=3)
-            post_code, _post_type, _post_body, _post_err = _obs_call(
-                _http_fetch, f"http://127.0.0.1:{port}/api/status", data=b"{}", method="POST", timeout=3)
-    finally:
-        if server is not None:
-            server.shutdown()
-            server.server_close()
-        for key, value in env_before.items():
-            if value is None:
-                os.environ.pop(key, None)
-            else:
-                os.environ[key] = value
-        obs._PROJECTS_CACHE.clear()
-        obs._PROJECTS_CACHE.update(saved_projects)
-        obs._WORLD_CACHE.clear()
-        obs._WORLD_CACHE.update(saved_world)
-        obs._WORLD_RECORDS_CACHE.clear()
-        obs._WORLD_RECORDS_CACHE.update(saved_records)
-    if status_code != 200 or not isinstance(status_payload, dict):
-        return Capability("observatory-1-5", name, cat, ERROR,
-                          f"/api/status answered {status_code} ({status_err or 'non-JSON body'})")
-    if status_payload.get("product") != "Cosmos 1.5" or status_payload.get("mode") != "read_only":
-        return Capability("observatory-1-5", name, cat, ERROR,
-                          f"/api/status reports product={status_payload.get('product')!r} "
-                          f"mode={status_payload.get('mode')!r}")
-    if index_code != 200 or "html" not in index_type:
-        return Capability("observatory-1-5", name, cat, ERROR,
-                          f"/ answered {index_code} content-type {index_type!r} "
-                          f"({index_err or 'not the viewer page'})")
-    if graph_code != 200 or not isinstance(graph_payload, dict):
-        return Capability("observatory-1-5", name, cat, ERROR,
-                          f"/api/graph?world=developer answered {graph_code} "
-                          f"({graph_err or 'non-JSON body'})")
-    if (graph_payload.get("counts") or {}) != payload.get("counts"):
-        return Capability("observatory-1-5", name, cat, ERROR,
-                          f"HTTP graph counts {(graph_payload.get('counts') or {})!r} disagree "
-                          f"with the direct payload {payload.get('counts')!r}")
-    if post_code != 405:
-        return Capability("observatory-1-5", name, cat, ERROR,
-                          f"POST answered {post_code}, expected 405 — the read-only contract "
-                          "is not enforced")
-    return Capability("observatory-1-5", name, cat, WORKING,
-                      f"build_world_payload product 'Cosmos 1.5' mode read_only counts "
-                      f"{json.dumps(payload.get('counts') or {}, sort_keys=True)}; HTTP /api/status "
-                      "+ / + /api/graph?world=developer -> 200 (graph counts agree with the direct "
-                      "payload), POST -> 405 (read-only enforced); HOME isolated during discovery "
-                      "and restored")
 
 
 def probe_pilot_program_telemetry_toolkit(root: Path) -> Capability:
@@ -3311,7 +2798,6 @@ PROBES: list[Callable[[Path], Capability]] = [
     probe_continuation,
     probe_decision_autonomy,
     probe_cosmos_delta,
-    probe_control_center,
     probe_retrieval_index,
     probe_semantic_embeddings,
     probe_mcp_tool_surface,
@@ -3338,12 +2824,9 @@ PROBES: list[Callable[[Path], Capability]] = [
     probe_candidate_learning_admission_gate,
     probe_capability_envelope_authorizationgateway,
     probe_effect_broker,
-    probe_approval_lifecycle_scope_locked,
-    probe_approval_gated_material_effects,
     probe_model_gateway_adapters,
     probe_harness_compatibility_profiles,
     probe_deepseek_harness_reference_kernel,
-    probe_actor_routing_modality_guard,
     probe_real_clock_route_receipts,
     probe_delta_cli,
     probe_reliability_delta_metrics,
@@ -3354,17 +2837,13 @@ PROBES: list[Callable[[Path], Capability]] = [
     probe_audit_compliance,
     probe_durability_recovery,
     probe_supply_chain_security,
-    probe_team_enterprise_administration,
     probe_packaging_billing_policy,
     probe_operational_sandbox_harness,
     probe_siem_integration_harness,
     probe_git_capture_bridge,
     # --- LC1.33 LP11 (LC1.18): seven R34 PARTIAL rows — repaired instruments (A)
     #     + behavioral probes replacing --help-only surfaces (B) ---
-    probe_hypothesis_briefing_api,
-    probe_live_streaming_queryable_audit_console,
     probe_unified_operator_cli,
-    probe_observatory_1_5,
     probe_pilot_program_telemetry_toolkit,
     probe_filesystem_watcher,
     probe_continuous_daemon,
@@ -3391,12 +2870,7 @@ PROBES: list[Callable[[Path], Capability]] = [
 # own inner deadline (15/15/15/20s) so a hang surfaces as an honest ERROR
 # with the exit code and stderr tail instead of an UNKNOWN.
 PROBE_TIMEOUT_OVERRIDES: dict[str, float] = {"harness-adapters": 60.0,
-                                             "unified-operator-cli": 30.0,
-                                             # LC1.34 F1: 4 HTTP legs + one
-                                             # bounded transport retry each need
-                                             # headroom under parallel load
-                                             # (normal runtime ~1-2s).
-                                             "observatory-1-5": 30.0}
+                                             "unified-operator-cli": 30.0}
 
 
 def _run_probe_bounded(probe: Callable[[Path], Capability], root: Path, timeout: float) -> Capability:
@@ -3792,7 +3266,6 @@ STATUS_RANK = {WORKING: 0, DEGRADED: 1, DISABLED: 2, NOT_CONNECTED: 3, ERROR: 4,
 LIVENESS_GATED: dict[str, Callable[[Path], Capability]] = {
     "continuation": probe_continuation,
     "decision-autonomy": probe_decision_autonomy,
-    "control-center": probe_control_center,
     "cosmos-delta": probe_cosmos_delta,
     "mcp-tools": probe_mcp_tool_surface,
     "nexus-gateway": probe_nexus,
@@ -3818,7 +3291,6 @@ LIVENESS_BASELINE: dict[str, str] = {
     "certification-receipts": WORKING,
     "check-runner": WORKING,
     "continuation": WORKING,
-    "control-center": WORKING,
     "cosmos-delta": WORKING,
     "decision-autonomy": WORKING,
     "guard": NOT_CONNECTED,          # known-open gap (guard install = LC1.19)
@@ -3907,7 +3379,6 @@ _PROBE_MAP = {
     "world bootstrap": "world-binding",
     "autonomous continuation": "continuation",
     "cosmos delta projection": "cosmos-delta",
-    "control center": "control-center",
     "decision-autonomy enforcement": "decision-autonomy",
     "isolated check runner": "check-runner",
     "live attestation kernel": "live-attestation-kernel",
@@ -3931,10 +3402,7 @@ _PROBE_MAP = {
     "objective convergence": "objective-convergence",
     # LC1.33 LP11: the seven R34 PARTIAL rows -> their register probes, so
     # reconcile() proves them live instead of "built-unprovable".
-    "hypothesis briefing": "hypothesis-briefing-api",
-    "live streaming": "live-streaming-queryable-audit-console",
     "unified operator cli": "unified-operator-cli",
-    "observatory": "observatory-1-5",
     "pilot program telemetry": "pilot-program-telemetry-toolkit",
     "filesystem watcher": "filesystem-watcher",
     "continuous daemon": "continuous-daemon",

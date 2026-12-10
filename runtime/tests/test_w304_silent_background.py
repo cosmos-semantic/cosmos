@@ -44,7 +44,6 @@ BACKGROUND_SPAWN_MODULES = (
     "cosmos_session_start.py",
     "cosmos_capability_health.py",
     "cosmos_daemon_supervisor.py",
-    "cosmos_launcher.py",
     "cosmos_launch.py",
     "cosmos_doctor.py",
 )
@@ -225,13 +224,6 @@ class ForegroundNegativeControl(unittest.TestCase):
             os.environ.pop(bg.BACKGROUND_ENV_MARKER, None)
             self.assertFalse(bg.is_background_context())
             self.assertFalse(bg.enforce_containment())
-
-    def test_observatory_background_server_is_windowless_but_ui_is_not(self):
-        source = (REPO_ROOT / "tools" / "cosmos_launcher.py").read_text(encoding="utf-8")
-        self.assertIn("_spawn_observatory", source)
-        self.assertIn("background=True", source)
-        # The desktop UI opens through webview/webbrowser, never a hidden spawn.
-        self.assertNotIn("webbrowser", source)
 
 class AutonomousRootGate(unittest.TestCase):
     """Descendant containment is mandatory, so every root must install it."""

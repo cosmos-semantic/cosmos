@@ -99,14 +99,12 @@ tools/cosmos.py text eol=crlf
 tools/cosmos_capability_health.py text eol=crlf
 tools/cosmos_check_runner.py text eol=crlf
 tools/cosmos_continuity_demo.py text eol=crlf
-tools/cosmos_control_center.py text eol=crlf
 tools/cosmos_fs_watcher.py text eol=crlf
 tools/cosmos_mcp_server.py text eol=crlf
 tools/cosmos_objective_convergence.py text eol=crlf
 tools/cosmos_obligations.py text eol=crlf
 tools/cosmos_packaging_billing_gate.py text eol=crlf
 tools/cosmos_pilot.py text eol=crlf
-tools/cosmos_studio_app.py text eol=crlf
 tools/operational_sandbox_harness.py text eol=crlf
 tools/siem_integration_harness.py text eol=crlf
 

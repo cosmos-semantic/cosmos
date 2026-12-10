@@ -215,7 +215,7 @@ Cosmos generates a scrubbed reproduction candidate in `.cosmos/feedback/` with s
 
 ---
 
-## 8. Telemetry for your agent and a local audit console
+## 8. Telemetry for your agent
 
 The same ledger is available to your coding agent through the Cosmos MCP server. Four tools are read-only:
 
@@ -227,14 +227,6 @@ The same ledger is available to your coding agent through the Cosmos MCP server.
 | `cosmos_model_stats` | Receipt counts per model and harness. |
 
 `cosmos setup` registers the server with Claude Code, OpenCode, and Codex. Cursor, VS Code / GitHub Copilot, and Gemini CLI can connect to the same server through their own MCP configuration; for VS Code, `cosmos harnesses mcp-register --registration vscode` writes the project file.
-
-For a browser view of the same data, run:
-
-```bash
-cosmos open .
-```
-
-This starts the local Receipts & Audit Console on localhost. It is read-only: activity over time, blocked actions with their rule ids, contract verifications, and model usage. Nothing is uploaded.
 
 ---
 

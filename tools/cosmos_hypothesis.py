@@ -32,11 +32,13 @@ def _resolve_log_path(log_path: str | Path | None,
                       project_root: str | Path | None = None) -> Path:
     if log_path:
         return Path(log_path)
-    env = os.environ.get("COSMOS_STUDIO_EFFECT_LOG")
-    if env:
-        return Path(env)
-    root = Path(project_root) if project_root else Path.cwd()
-    return root / ".cosmos" / "studio" / "effect-log.jsonl"
+    if project_root:
+        env = os.environ.get("COSMOS_STUDIO_EFFECT_LOG")
+        if env:
+            return Path(env)
+        return Path(project_root) / ".cosmos" / "studio" / "effect-log.jsonl"
+    from tools.cosmos_effect_log import _effect_log_path
+    return _effect_log_path()
 
 
 def record_rejected_approach(
@@ -54,7 +56,7 @@ def record_rejected_approach(
     survives process restart. `evidence_refs` should cite the durable
     artifacts that prove the failure (test runs, logs, docs).
     """
-    from tools import cosmos_studio_app  # lazy: reuse the durable chain
+    from tools import cosmos_effect_log  # lazy: reuse the durable chain
 
     scope = {
         "action": REJECTED_ACTION,
@@ -63,13 +65,14 @@ def record_rejected_approach(
         "task_ref": task_ref,
         "evidence_refs": list(evidence_refs or []),
     }
-    from tools.cosmos_studio_app import _now_iso
-    return cosmos_studio_app._append_effect_event(
+    from tools.cosmos_effect_log import _now_iso
+    return cosmos_effect_log._append_effect_event(
         REJECTED_ACTION,
         f"cosmos:hypothesis:{uuid.uuid4()}",
         scope,
         _now_iso(),
         actor,
+        log_path=log_path,
     )
 
 

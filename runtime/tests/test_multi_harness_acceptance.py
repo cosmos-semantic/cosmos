@@ -31,7 +31,7 @@ import os
 import tempfile
 import unittest
 
-from tools import cosmos_studio_app
+from tools import cosmos_effect_log
 from tools.cosmos_blocker_gate import (
     record_attempt,
     record_fanout_review,
@@ -59,10 +59,10 @@ class TestMultiHarnessAcceptance(unittest.TestCase):
             prefix="t54-acceptance-", suffix=".jsonl")
         os.close(fd)
         os.environ["COSMOS_STUDIO_EFFECT_LOG"] = self._log_path
-        cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
+        cosmos_effect_log._EFFECT_LOG_CHAIN_STATE["loaded"] = False
 
     def tearDown(self) -> None:
-        cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
+        cosmos_effect_log._EFFECT_LOG_CHAIN_STATE["loaded"] = False
         os.environ.pop("COSMOS_STUDIO_EFFECT_LOG", None)
         if os.path.exists(self._log_path):
             os.remove(self._log_path)
@@ -115,7 +115,7 @@ class TestMultiHarnessAcceptance(unittest.TestCase):
 
     def test_denial_workflow_is_inspectable_and_chained(self) -> None:
         """A rogue effect proposal is denied and survives in the chain."""
-        from tools.cosmos_studio_app import _append_effect_event
+        from tools.cosmos_effect_log import _append_effect_event
         # setUp sandboxed the chain via COSMOS_STUDIO_EFFECT_LOG so these
         # writes go to a temp log, never canonical state.
         effect_id = "cosmos:effect:t54-rogue"

@@ -244,6 +244,47 @@ class ProtectionAndHoldoutTests(unittest.TestCase):
         self.assertEqual(copied, "ROOT_CONTENT")
         self.assertNotEqual(copied, "CWD_CONTENT")
 
+    def test_a_namespace_candidate_tools_still_wins_over_a_regular_package_later_on_sys_path(self):
+        """X-169: a candidate whose tools/ has no __init__.py (a namespace package) must still be the module the
+        historical binder imports when a regular tools package exists later on sys.path. The disposable copy is made
+        a regular package (empty __init__.py) so it wins at sys.path[0]; the source candidate is untouched and the
+        origin check still proves the binder ran from the copy."""
+        from tools import cosmos_proc as subprocess
+        temp = tempfile.TemporaryDirectory(prefix="cosmos-gate-copy-shadow-")
+        self.addCleanup(temp.cleanup)
+        root = Path(temp.name)
+        candidate = root / "candidate"
+        (candidate / "tools").mkdir(parents=True)
+        (candidate / "tools" / "cosmos_bind.py").write_text(
+            "def bind(project, task):\n"
+            "    return {'status': 'success', 'items': [{'ref': 'candidate-copy'}], "
+            "'anchors': [{'ref': 'candidate-copy'}], 'excluded': {'count': 0, 'reasons': {}}}\n",
+            encoding="utf-8")
+        # A regular tools package later on sys.path, exactly like an installed cosmos-platform wheel.
+        shadow = root / "shadow"
+        (shadow / "tools").mkdir(parents=True)
+        (shadow / "tools" / "__init__.py").write_text("", encoding="utf-8")
+        (shadow / "tools" / "cosmos_bind.py").write_text(
+            "def bind(project, task):\n"
+            "    return {'status': 'success', 'items': [{'ref': 'site-shadow'}], "
+            "'anchors': [{'ref': 'site-shadow'}], 'excluded': {'count': 0, 'reasons': {}}}\n",
+            encoding="utf-8")
+        project = root / "project"
+        project.mkdir()
+        dest = root / "workspace"
+        copied, why = holdout.copy_candidate(str(candidate), dest)
+        self.assertEqual(copied, dest)
+        self.assertEqual(why, "")
+        self.assertFalse((candidate / "tools" / "__init__.py").exists(), "the source candidate is never modified")
+        done = subprocess.run(
+            [sys.executable, "-I", "-B", "-c", holdout.BINDER_CHILD, str(copied), str(project),
+             "state the fixture", str(shadow)],
+            cwd=str(copied), capture_output=True, text=True, timeout=120)
+        self.assertEqual(done.returncode, 0, done.stderr or done.stdout)
+        reported = json.loads(done.stdout.strip().splitlines()[-1])
+        self.assertEqual([item["ref"] for item in reported["items"]], ["candidate-copy"])
+        self.assertTrue((dest / "tools" / "__init__.py").is_file(), "the disposable copy must be a regular package")
+
     def test_run_case_protected_mode_missing_candidate_root_refuses(self):
         """Protected dispatch with missing candidate_root refuses before running the candidate."""
         from tools import cosmos_vault as vault
@@ -274,6 +315,17 @@ class ProfileTrustTests(unittest.TestCase):
 
     def test_an_empty_required_set_is_too_weak(self):
         self.assertTrue(gate.profile_problems({"required": []}))
+
+    def test_the_strict_profile_carries_the_superseding_real_project_memory(self):
+        """X-169: strict_profile() must carry the active agent-web-graph memory the owner approved
+        (mem:a563a1a0a3e154ea), so a service restart cannot rebuild the profile with the superseded
+        mem:d9b9407bd165ad56 and silently judge the real project against an expectation that is no longer true."""
+        from tools import cosmos_gate_service as service
+        profile = service.strict_profile("python")
+        project = profile["real_projects"][0]
+        self.assertEqual(project["path"], str(Path.home() / "agent-web-graph"))
+        self.assertEqual(project["expect"], ["mem:a563a1a0a3e154ea"])
+        self.assertNotIn("mem:d9b9407bd165ad56", project["expect"])
 
     def test_a_strict_profile_needs_the_demos_the_guard_and_the_holdout(self):
         strict = {"strict": True, "holdout": None, "required": [

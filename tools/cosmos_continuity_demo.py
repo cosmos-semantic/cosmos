@@ -37,7 +37,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from tools import cosmos_studio_app
+from tools import cosmos_effect_log
 from tools.cosmos_delta import load_effect_log
 
 DEMO_REPORT_SCHEMA = "cosmos.continuity-demo/1"
@@ -78,17 +78,17 @@ def run_continuity_demo(directory: Path | str | None = None) -> dict[str, Any]:
 
     old_env = os.environ.get("COSMOS_STUDIO_EFFECT_LOG")
     os.environ["COSMOS_STUDIO_EFFECT_LOG"] = str(log_path)
-    cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
+    cosmos_effect_log._EFFECT_LOG_CHAIN_STATE["loaded"] = False
     try:
-        from tools.cosmos_studio_app import _now_iso
-        appender = cosmos_studio_app._append_effect_event
+        from tools.cosmos_effect_log import _now_iso
+        appender = cosmos_effect_log._append_effect_event
         world_before = _world_hash(graph_path)
         sessions: list[dict[str, Any]] = []
         for index, session in enumerate(SESSIONS, start=1):
             if index > 1:
                 # Cold handoff: the process died. The successor session
                 # resumes from durable state alone (I-10).
-                cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
+                cosmos_effect_log._EFFECT_LOG_CHAIN_STATE["loaded"] = False
             effect_id = f"cosmos:effect:demo-{index}"
             scope = {"action": session["effect"],
                      "task_ref": DEMO_TASK_REF,
@@ -100,7 +100,7 @@ def run_continuity_demo(directory: Path | str | None = None) -> dict[str, Any]:
             appender("completed", effect_id, scope,
                      _now_iso(), "cosmos:studio")
             world_after = _world_hash(graph_path)
-            chain = cosmos_studio_app.verify_effect_log()
+            chain = cosmos_effect_log.verify_effect_log()
             sessions.append({
                 "session": index,
                 "actor": session["actor"],
@@ -114,7 +114,7 @@ def run_continuity_demo(directory: Path | str | None = None) -> dict[str, Any]:
             })
         events = load_effect_log(log_path)
         task_refs = {e.get("scope", {}).get("task_ref") for e in events}
-        chain = cosmos_studio_app.verify_effect_log()
+        chain = cosmos_effect_log.verify_effect_log()
         world_identity = ("unchanged" if all(
             s["world_identity"] == "unchanged" for s in sessions) else "CHANGED")
         task_preserved = task_refs == {DEMO_TASK_REF}
@@ -137,7 +137,7 @@ def run_continuity_demo(directory: Path | str | None = None) -> dict[str, Any]:
             os.environ.pop("COSMOS_STUDIO_EFFECT_LOG", None)
         else:
             os.environ["COSMOS_STUDIO_EFFECT_LOG"] = old_env
-        cosmos_studio_app._EFFECT_LOG_CHAIN_STATE["loaded"] = False
+        cosmos_effect_log._EFFECT_LOG_CHAIN_STATE["loaded"] = False
     return report
 
 
