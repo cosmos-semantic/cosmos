@@ -4,6 +4,7 @@ from tools import cosmos_proc as subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from tools.cosmos15_operator import bootstrap_developer_project
 from tools.cosmos_claude_door import (
@@ -93,6 +94,21 @@ class CosmosClaudeDoorTests(unittest.TestCase):
         self.assertIn("Keep this.", memory)
         self.assertEqual(memory.count(START_MARKER), 1)
         self.assertEqual(memory.count(END_MARKER), 1)
+
+    def test_connect_does_not_flag_a_same_world_user_pin_as_project_shadowing(self):
+        root = self.make_project()
+        entry = {
+            "type": "stdio",
+            "command": "python",
+            "args": ["-m", "tools.cosmos_mcp_server"],
+            "env": {"COSMOS_GRAPH": str(root / ".cosmos" / "graph.json")},
+        }
+
+        with mock.patch("tools.cosmos_claude_door.user_scope_cosmos_server", return_value=entry):
+            result = connect_claude_code(root)
+
+        self.assertFalse(result["user_scope_cosmos_server_shadows_project"])
+        self.assertIsNone(result["claude_shadow_warning"])
 
     def test_connect_requires_existing_cosmos_world(self):
         temp = tempfile.TemporaryDirectory(prefix="cosmos-claude-door-empty-")

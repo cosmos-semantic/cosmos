@@ -39,7 +39,7 @@ from tools.cosmos15_operator import (
     status as operator_status,
     validate_pack,
 )
-from tools.cosmos_claude_door import connect_claude_code, shadow_warning, user_scope_cosmos_server
+from tools.cosmos_claude_door import claude_shadow_status, connect_claude_code
 from tools.cosmos_githooks import cosmos_hooks_installed, retire_cosmos_hooks
 from tools.cosmos_harness_doors import connect_harnesses
 from tools.cosmos_delta import (
@@ -193,7 +193,7 @@ def cmd_init(project_root: Path | str, *, pin: bool = False, merge_policy: str |
         print(f"  -> {connected['navigator']}")
         print(f"  -> {connected['project_mcp_config']}")
         if connected["user_scope_cosmos_server_shadows_project"]:
-            print(f"[warn] {shadow_warning()}")
+            print(f"[warn] {connected['claude_shadow_warning']}")
 
     print()
     print(f"[OK] Cosmos is active for {root.name}")
@@ -290,12 +290,7 @@ def cmd_status(project_root: Path | str) -> int:
     # Merge gate service (F3): installed at logon and running, and what its last round did.
     from tools import cosmos_gate_service
     info["gate_service"] = cosmos_gate_service.status()
-    shadow = user_scope_cosmos_server()
-    info["claude_code"] = {
-        "project_mcp_config": (root / ".mcp.json").is_file(),
-        "user_scope_cosmos_server_shadows_project": shadow is not None,
-        "warning": shadow_warning() if shadow is not None else None,
-    }
+    info["claude_code"] = claude_shadow_status(root)
     hook_status_path = cosmos_dir / "hook-status.json"
     if hook_status_path.is_file():
         try:
@@ -309,9 +304,14 @@ def cmd_status(project_root: Path | str) -> int:
     if isinstance(info["hook_status"], dict):
         info["hook_status"]["note"] = "last recorded by a hook run; see git_hooks for the live state"
 
-    # Frozen core drift (global, not project-specific).
-    baseline = operator_status()
-    info["frozen_core_intact"] = baseline["frozen_core_intact"]
+    # Frozen core drift applies only to the source checkout being verified, not to a customer repository.
+    if root == REPO_ROOT:
+        baseline = operator_status()
+        info["frozen_core_intact"] = baseline["frozen_core_intact"]
+        info["frozen_core_status"] = "checked"
+    else:
+        info["frozen_core_intact"] = None
+        info["frozen_core_status"] = "not_applicable"
 
     # Continuous hygiene & certification status (HYG-001, HYG-003).
     cert_dir = cosmos_dir / "certifications"
@@ -672,12 +672,15 @@ def _package_version() -> str:
     pyproject = REPO_ROOT / "pyproject.toml"
     if pyproject.is_file():
         try:
-            import tomllib
+            try:
+                import tomllib  # Python 3.11+
+            except ModuleNotFoundError:  # Python 3.10, the declared floor
+                import tomli as tomllib
             with pyproject.open("rb") as handle:
                 version = tomllib.load(handle).get("project", {}).get("version")
             if version:
                 return str(version)
-        except (OSError, ValueError, KeyError, TypeError):
+        except (OSError, ValueError, KeyError, TypeError, ModuleNotFoundError):
             pass
     try:
         from importlib import metadata
@@ -766,7 +769,8 @@ def build_parser() -> argparse.ArgumentParser:
     doctor.add_argument("project_root", nargs="?", type=Path, default=Path("."), help="path to the project")
     doctor.add_argument("--quick", action="store_true", help="skip pnpm test for fast checks")
     doctor.add_argument("--no-gates", action="store_true", help="skip constitutional gates")
-    doctor.add_argument("--hook-stale-secs", type=int, default=3600)
+    doctor.add_argument("--hook-stale-secs", type=int, default=3600,
+                        help="deprecated compatibility option; active agent hooks have no freshness receipt")
 
     # delta (PV-C2)
     delta = sub.add_parser("delta", help="Cosmos Delta — value attribution over durable records")

@@ -10,18 +10,24 @@ The regression test starts each of them by its path and asserts it reaches its u
 """
 from __future__ import annotations
 
+import io
 import json
 import os
 import shutil
 import site
 import sys
 import tempfile
+import types
 import unittest
 import venv
 import zipfile
+from contextlib import nullcontext, redirect_stdout
 from pathlib import Path
+from unittest import mock
 
+from tools import cosmos_doctor as doctor, cosmos_setup
 from tools import cosmos_proc as subprocess
+from tools.cosmos import _package_version, cmd_status
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -89,6 +95,23 @@ class StartsByPathTests(unittest.TestCase):
                                       capture_output=True, text=True, encoding="utf-8",
                                       timeout=60, cwd=str(self.foreign), env=self.env)
                 self.assert_usage(done, name)
+
+    def test_mcp_initialize_reports_the_running_package_version(self):
+        from tools import cosmos_mcp_server as server
+
+        cli = subprocess.run([sys.executable, "-B", str(REPO / "tools" / "cosmos.py"), "--version"],
+                             capture_output=True, text=True, encoding="utf-8", timeout=60,
+                             cwd=str(self.foreign), env=self.env)
+        self.assertEqual(cli.returncode, 0, cli.stdout + cli.stderr)
+        self.assertTrue(cli.stdout.startswith("cosmos-platform "), cli.stdout)
+        expected = cli.stdout.strip().removeprefix("cosmos-platform ")
+        self.assertNotEqual(expected, "1.5.0")
+        with mock.patch.object(server, "resolve_project", return_value=(None, "not_git", "no project", None)):
+            reply = server.handle_request({
+                "jsonrpc": "2.0", "id": 1, "method": "initialize",
+                "params": {"clientInfo": {"name": "version-test", "version": "1"}, "capabilities": {}},
+            })
+        self.assertEqual(reply["result"]["serverInfo"]["version"], expected)
 
     def test_the_serving_plane_runs_when_it_is_started_by_its_path(self):
         # X-130: every session start launches the serving update by its path. Its import of the Cosmos package ran before
@@ -160,8 +183,8 @@ class StartsByPathTests(unittest.TestCase):
                 metadata = archive.read(metadata_name).decode("utf-8")
             versions = [line.partition(": ")[2] for line in metadata.splitlines()
                         if line.lower().startswith("version:")]
-            self.assertEqual(versions, ["1.6.0.dev8"],
-                             "the wheel metadata must identify the 1.6.0.dev8 release")
+            self.assertEqual(versions, ["1.6.0.dev9"],
+                             "the wheel metadata must identify the 1.6.0.dev9 release")
             # Keep the pre-existing tools subpackages and runtime; adding the
             # package marker must not silently change wheel discovery.
             for relative in ("tools/__init__.py", "tools/cosmos.py", "tools/cosmos_session_start.py",
@@ -237,6 +260,239 @@ class StartsByPathTests(unittest.TestCase):
             self.assertEqual(projection["envelope"]["world_id"], manifest["environment_id"])
             self.assertEqual(projection["envelope"]["head_sha"], head)
             self.assertEqual(Path(projection["envelope"]["workspace"]["root"]).resolve(), foreign.resolve())
+
+
+class ActiveAgentHookTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="cosmos-doctor-hooks-")
+        self.addCleanup(temporary.cleanup)
+        self.base = Path(temporary.name)
+        self.root = self.base / "project"
+        self.home = self.base / "home"
+        (self.root / ".cosmos").mkdir(parents=True)
+        self.home.mkdir()
+        (self.root / ".cosmos" / "graph.json").write_text("{}\n", encoding="utf-8")
+
+    def run_doctor(self):
+        with mock.patch.object(Path, "home", return_value=self.home):
+            return doctor.run_doctor(self.root, no_gates=True, path_env="")
+
+    def agent_hook_checks(self, report):
+        return [check for check in report["checks"] if check["check"] == "agent-hooks"]
+
+    def test_initialized_project_with_active_agent_hooks_needs_no_git_hook_receipt(self):
+        setup = cosmos_setup.apply(self.home, sys.executable)
+        self.assertNotIn("refused", [part["status"] for part in setup.values()])
+        self.assertFalse((self.root / ".cosmos" / "hook-status.json").exists())
+
+        report = self.run_doctor()
+        checks = self.agent_hook_checks(report)
+        self.assertEqual(len(checks), 1, report)
+        self.assertTrue(checks[0]["passed"], checks[0])
+        self.assertTrue(report["all_passed"], report)
+        self.assertNotIn("hook-status", [check["check"] for check in report["checks"]])
+
+    def test_missing_agent_hooks_are_a_real_failure(self):
+        report = self.run_doctor()
+        checks = self.agent_hook_checks(report)
+        self.assertEqual(len(checks), 1, report)
+        self.assertFalse(checks[0]["passed"])
+        self.assertIn("cosmos setup", checks[0]["reason"])
+        self.assertFalse(report["all_passed"])
+
+    def test_malformed_claude_settings_cannot_pass_as_live_hooks(self):
+        settings = self.home / ".claude" / "settings.json"
+        settings.parent.mkdir()
+        settings.write_text(json.dumps({
+            "hooks": {"SessionStart": [{"hooks": [{"type": "http", "url": "cosmos-watchdog"}]}]},
+        }) + "\n{ broken", encoding="utf-8")
+
+        report = self.run_doctor()
+        checks = self.agent_hook_checks(report)
+        self.assertEqual(len(checks), 1, report)
+        self.assertFalse(checks[0]["passed"])
+        self.assertIn("settings.json", checks[0]["reason"])
+        self.assertIn("parse", checks[0]["reason"])
+
+
+class PackageVersionFallbackTests(unittest.TestCase):
+    def test_package_version_uses_tomli_when_tomllib_is_unavailable(self):
+        """X-178: the declared Python 3.10 floor has tomli, not the 3.11 tomllib module."""
+        import tomllib
+        expected = _package_version()
+        self.assertNotEqual(expected, "0+unknown")
+        fake_tomli = types.ModuleType("tomli")
+        fake_tomli.load = tomllib.load
+
+        with mock.patch.dict(sys.modules, {"tomllib": None, "tomli": fake_tomli}):
+            self.assertEqual(_package_version(), expected)
+
+
+class StatusApplicabilityTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="cosmos-status-applicability-")
+        self.addCleanup(temporary.cleanup)
+        self.base = Path(temporary.name)
+        self.root = self.base / "external"
+        self.home = self.base / "home"
+        self.root.mkdir()
+        self.home.mkdir()
+        subprocess.run(["git", "-C", str(self.root), "init", "-q"], check=True, timeout=30)
+
+    def write_user_server(self, graph: Path | None = None):
+        entry = {
+            "type": "stdio",
+            "command": sys.executable,
+            "args": ["-m", "tools.cosmos_mcp_server"],
+        }
+        if graph is not None:
+            entry["env"] = {
+                "COSMOS_GRAPH": str(graph),
+                "COSMOS_EVIDENCE_ROOT": str(graph.parent / "evidence"),
+                "COSMOS_RETRIEVAL_ROOT": str(graph.parent.parent),
+            }
+        (self.home / ".claude.json").write_text(
+            json.dumps({"mcpServers": {"cosmos": entry}}), encoding="utf-8"
+        )
+
+    def write_project_server(self):
+        (self.root / ".mcp.json").write_text(json.dumps({
+            "mcpServers": {
+                "cosmos": {
+                    "type": "stdio",
+                    "command": sys.executable,
+                    "args": ["-m", "tools.cosmos_mcp_server"],
+                    "env": {"COSMOS_GRAPH": str(self.root / ".cosmos" / "graph.json")},
+                },
+            },
+        }), encoding="utf-8")
+
+    def run_status(self, root: Path | None = None, *, real_ledger: bool = False):
+        output = io.StringIO()
+        ledger_patch = nullcontext(None) if real_ledger else mock.patch(
+            "tools.cosmos_certification.CertificationLedger"
+        )
+        with (
+            mock.patch.object(Path, "home", return_value=self.home),
+            mock.patch.object(cosmos_setup, "user_home", return_value=self.home),
+            mock.patch.dict(os.environ, {"COSMOS_WATCHDOG_HOME": str(self.base / "watchdog")}),
+            ledger_patch as ledger_type,
+            redirect_stdout(output),
+        ):
+            if ledger_type is not None:
+                ledger_type.return_value.get_active_certificates.return_value = {}
+                ledger_type.return_value.verify_ledger_integrity.return_value = {"valid": True, "count": 0}
+            returncode = cmd_status(root or self.root)
+        return returncode, json.loads(output.getvalue())
+
+    def test_status_reads_a_real_certification_ledger_without_error(self):
+        from tools.cosmos_certification import CertificationLedger
+
+        ledger = CertificationLedger(
+            ledger_path=self.root / ".cosmos" / "certifications" / "ledger.jsonl",
+            repo_root=self.root,
+        )
+        ledger.issue_certificate(
+            component_ref="component:status-proof",
+            dependencies=[],
+            evidence_refs=[],
+            commit="0" * 40,
+            tree_digest="sha256:" + "0" * 64,
+        )
+
+        _, info = self.run_status(real_ledger=True)
+
+        hygiene = info["hygiene_status"]
+        self.assertEqual(hygiene["status"], "ACTIVE")
+        self.assertEqual(hygiene["certificates_valid"], 1)
+        self.assertTrue(hygiene["ledger_intact"])
+
+    def test_dynamic_user_scope_server_does_not_warn_without_project_config(self):
+        self.write_user_server()
+
+        _, info = self.run_status()
+
+        claude = info["claude_code"]
+        self.assertFalse(claude["project_mcp_config"])
+        self.assertFalse(claude["user_scope_cosmos_server_shadows_project"])
+        self.assertIsNone(claude["warning"])
+
+    def test_dynamic_user_scope_server_warns_when_it_shadows_an_actual_project_server(self):
+        self.write_user_server()
+        self.write_project_server()
+
+        _, info = self.run_status()
+
+        claude = info["claude_code"]
+        self.assertTrue(claude["project_mcp_config"])
+        self.assertTrue(claude["user_scope_cosmos_server_shadows_project"])
+        self.assertIn("takes precedence", claude["warning"])
+        self.assertNotIn("world is shadowed", claude["warning"])
+
+    def test_project_config_without_a_cosmos_server_is_not_shadowed(self):
+        self.write_user_server()
+        (self.root / ".mcp.json").write_text("{}\n", encoding="utf-8")
+
+        _, info = self.run_status()
+
+        claude = info["claude_code"]
+        self.assertTrue(claude["project_mcp_config"])
+        self.assertFalse(claude["user_scope_cosmos_server_shadows_project"])
+        self.assertIsNone(claude["warning"])
+
+    def test_same_world_user_pin_is_not_shadowed_by_a_project_server(self):
+        self.write_user_server(self.root / ".cosmos" / "graph.json")
+        self.write_project_server()
+
+        _, info = self.run_status()
+
+        claude = info["claude_code"]
+        self.assertFalse(claude["user_scope_cosmos_server_shadows_project"])
+        self.assertIsNone(claude["warning"])
+
+    def test_user_scope_server_pinned_elsewhere_warns_without_project_config(self):
+        elsewhere = self.base / "elsewhere"
+        self.write_user_server(elsewhere / ".cosmos" / "graph.json")
+
+        _, info = self.run_status()
+
+        claude = info["claude_code"]
+        self.assertFalse(claude["project_mcp_config"])
+        self.assertTrue(claude["user_scope_cosmos_server_shadows_project"])
+        self.assertIn("different", claude["warning"])
+
+    def test_user_scope_server_pinned_to_this_world_does_not_warn(self):
+        self.write_user_server(self.root / ".cosmos" / "graph.json")
+
+        _, info = self.run_status()
+
+        claude = info["claude_code"]
+        self.assertFalse(claude["user_scope_cosmos_server_shadows_project"])
+        self.assertIsNone(claude["warning"])
+
+    def test_non_object_user_scope_environment_is_treated_as_unpinned(self):
+        self.write_user_server()
+        config_path = self.home / ".claude.json"
+        config = json.loads(config_path.read_text(encoding="utf-8"))
+        config["mcpServers"]["cosmos"]["env"] = None
+        config_path.write_text(json.dumps(config), encoding="utf-8")
+
+        _, info = self.run_status()
+
+        claude = info["claude_code"]
+        self.assertFalse(claude["user_scope_cosmos_server_shadows_project"])
+        self.assertIsNone(claude["warning"])
+
+    def test_external_repository_marks_frozen_core_not_applicable(self):
+        _, info = self.run_status()
+
+        self.assertIsNone(info["frozen_core_intact"])
+        self.assertEqual(info.get("frozen_core_status"), "not_applicable")
+
+    def test_source_checkout_reports_real_frozen_core_result(self):
+        _, info = self.run_status(REPO)
+
+        self.assertIsInstance(info["frozen_core_intact"], bool)
 
 
 class PacketContractTests(unittest.TestCase):

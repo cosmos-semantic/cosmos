@@ -154,6 +154,32 @@ class SetupWriterTests(unittest.TestCase):
         self.assertEqual(report["claude"]["status"], "refused")
         self.assertEqual(path.read_text(encoding="utf-8"), "{ not json")
 
+    def test_utf8_bom_json_configs_are_updated_and_rewritten_without_a_bom(self):
+        paths = {
+            "claude": self.home / ".claude.json",
+            "opencode": self.home / ".config" / "opencode" / "opencode.jsonc",
+            "watchdog_claude": self.home / ".claude" / "settings.json",
+        }
+        payloads = {
+            "claude": {"keep": "claude", "mcpServers": {"other": {"command": "x"}}},
+            "opencode": {"keep": "opencode", "mcp": {"other": {"type": "local", "command": ["x"]}}},
+            "watchdog_claude": {"keep": "hooks", "hooks": {}},
+        }
+        for name, path in paths.items():
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"\xef\xbb\xbf" + json.dumps(payloads[name]).encode("utf-8"))
+
+        report = cosmos_setup.apply(self.home, self.python)
+        self.assertEqual({name: report[name]["status"] for name in paths},
+                         {"claude": "written", "opencode": "written", "watchdog_claude": "written"})
+        for name, path in paths.items():
+            with self.subTest(config=name):
+                raw = path.read_bytes()
+                self.assertFalse(raw.startswith(b"\xef\xbb\xbf"))
+                self.assertEqual(json.loads(raw.decode("utf-8"))["keep"], payloads[name]["keep"])
+        second = cosmos_setup.apply(self.home, self.python)
+        self.assertEqual({item["status"] for item in second.values()}, {"unchanged"})
+
     def test_print_writes_nothing(self):
         cosmos_setup.printable(self.home, self.python)
         self.assertEqual(list(self.home.iterdir()), [])

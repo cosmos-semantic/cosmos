@@ -1,7 +1,7 @@
 """Cosmos 1.5 doctor sub-command (launch-plan #4).
 
 Implements the contract in docs/LAUNCH-PLAN.md §4:
-  - Read .cosmos/hook-status.json; report its age and status.
+  - Inspect the active Claude Code and OpenCode hooks installed by cosmos setup.
   - Scan .cosmos/ for untracked files and stale conventions/*.md mtimes.
   - Run the 4 constitutional gates from PROJECT_CONSTITUTION.md §6:
     `pnpm exec tsc --noEmit`, `pnpm test`, `pnpm run check-env`, `pnpm build`.
@@ -48,8 +48,8 @@ _GATES: list[tuple[str, list[str], int]] = [
     ("build",     ["pnpm", "build"],                              120),
 ]
 
-# How recent must .cosmos/hook-status.json be (in seconds) to be considered
-# "fresh" by the doctor. Default: 1 hour. Tunable via --hook-stale-secs.
+# Legacy API/CLI value retained for compatibility. Active agent hooks are
+# registrations, not freshness receipts, so doctor no longer applies this threshold.
 _DEFAULT_HOOK_STALE_SECS = 3600
 
 
@@ -70,61 +70,44 @@ def _parse_iso(ts: str) -> datetime | None:
         return None
 
 
-# --- Check: hook-status.json --------------------------------------------------
-def _check_hook_status(cosmos_dir: Path, stale_secs: int) -> dict[str, Any]:
-    """Read .cosmos/hook-status.json and report its age + status field."""
-    path = cosmos_dir / "hook-status.json"
-    if not path.exists():
-        return {
-            "check": "hook-status",
-            "passed": False,
-            "reason": f"{path} not found — post-checkout / post-merge hooks may not have fired",
-            "at": None,
-            "status_field": None,
-            "age_seconds": None,
-        }
+# --- Check: active coding-agent hooks ----------------------------------------
+def _check_agent_hooks(home: Path) -> dict[str, Any]:
+    """Inspect the Claude Code and OpenCode hooks installed by ``cosmos setup``.
+
+    The retired repository-local Git hooks are not part of zero-step attach, so
+    their old ``hook-status.json`` receipt is not evidence of agent-hook health.
+    """
+    from tools import cosmos_setup
+
+    settings = home / ".claude" / "settings.json"
+    if settings.is_file():
+        try:
+            cosmos_setup._load_json_object(settings)
+        except (OSError, ValueError) as exc:
+            return {
+                "check": "agent-hooks",
+                "passed": False,
+                "reason": f"failed to parse {settings}: {exc}",
+                "claude_code_hooks": False,
+                "opencode_plugin": False,
+            }
     try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
+        watchdog = cosmos_setup.parts_status(home)["watchdog"]
+    except (OSError, ValueError) as exc:
         return {
-            "check": "hook-status",
+            "check": "agent-hooks",
             "passed": False,
-            "reason": f"failed to parse {path}: {exc}",
-            "at": None,
-            "status_field": None,
-            "age_seconds": None,
+            "reason": f"failed to inspect active agent hooks: {exc}",
+            "claude_code_hooks": False,
+            "opencode_plugin": False,
         }
-    status_field = payload.get("status")
-    at = payload.get("at")
-    age_seconds: int | None = None
-    parsed = _parse_iso(at) if isinstance(at, str) else None
-    if parsed is not None:
-        age_seconds = int((datetime.now(timezone.utc) - parsed).total_seconds())
-    passed = (
-        status_field == "ok"
-        and parsed is not None
-        and age_seconds is not None
-        and age_seconds <= stale_secs
-    )
-    if not passed:
-        if status_field != "ok":
-            reason = f"hook-status.json status field is {status_field!r}, expected 'ok'"
-        elif parsed is None:
-            reason = f"hook-status.json `at` field {at!r} is not a valid ISO-8601 timestamp"
-        else:
-            reason = (
-                f"hook-status.json is {age_seconds}s old, "
-                f"older than threshold {stale_secs}s"
-            )
-    else:
-        reason = "ok"
+    passed = bool(watchdog["installed"])
     return {
-        "check": "hook-status",
+        "check": "agent-hooks",
         "passed": passed,
-        "reason": reason,
-        "at": at,
-        "status_field": status_field,
-        "age_seconds": age_seconds,
+        "reason": watchdog["summary"] if passed else "no active Cosmos agent hooks found; run `cosmos setup`",
+        "claude_code_hooks": watchdog["claude_code_hooks"],
+        "opencode_plugin": watchdog["opencode_plugin"],
     }
 
 
@@ -342,7 +325,7 @@ def run_doctor(
     cosmos_dir = root / ".cosmos"
 
     checks: list[dict[str, Any]] = []
-    checks.append(_check_hook_status(cosmos_dir, hook_stale_secs))
+    checks.append(_check_agent_hooks(Path.home()))
     checks.append(_check_cosmos_contents(root, cosmos_dir))
     checks.append(_check_command_shadowing(path_env))
     if not no_gates:
@@ -376,7 +359,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="cosmos-doctor",
         description=(
-            "Cosmos 1.5 doctor: read .cosmos/hook-status.json, scan .cosmos/, "
+            "Cosmos 1.5 doctor: inspect active agent hooks, scan .cosmos/, "
             "and run the 4 constitutional gates from PROJECT_CONSTITUTION.md §6. "
             "Prints OK: / FAIL: to stdout, then structured JSON."
         ),
@@ -396,15 +379,12 @@ def main(argv: list[str] | None = None) -> int:
         "--hook-stale-secs",
         type=int,
         default=_DEFAULT_HOOK_STALE_SECS,
-        help=(
-            "How recent .cosmos/hook-status.json must be to count as fresh "
-            f"(default: {_DEFAULT_HOOK_STALE_SECS})"
-        ),
+        help="Deprecated compatibility option; active agent hooks do not use a freshness receipt",
     )
     parser.add_argument(
         "--no-gates",
         action="store_true",
-        help="Skip the 4 constitutional gates (just check hook-status and .cosmos/ contents)",
+        help="Skip the 4 constitutional gates (just check agent hooks and .cosmos/ contents)",
     )
     args = parser.parse_args(argv)
 

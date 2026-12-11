@@ -243,11 +243,75 @@ class SilentSessionTests(unittest.TestCase):
         self.assertIn("STUCK", state["message_pending"])
         self.assertTrue((wd.watchdog_home() / wd.PENDING_FLAG).is_file())
         self.assertIn("Watchdog handoff", (self.project / "cosmos-memory.jsonl").read_text(encoding="utf-8"))
-        status = wd.project_status(self.project)
+        with mock.patch.object(wd, "_now", return_value=self.t0 + 140):
+            status = wd.project_status(self.project)
         self.assertTrue(any(item["verdict"] == "STUCK" for item in status["sessions"]))
         self.assertIn("STUCK", status["last_alert"]["lines"][0])
         self.assertIn("silent", status["last_alert"]["lines"][1])  # the owner is told why: a silent/hung agent
         self.assertIn("suppressed", status["last_alert"]["windows_notification"])
+
+
+class ProjectStatusExpiryTests(unittest.TestCase):
+    """X-181: dead sessions must not look like live watchdog incidents forever."""
+
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(prefix="cosmos-watchdog-status-")
+        self.addCleanup(temp.cleanup)
+        base = Path(temp.name)
+        self.project = base / "project"
+        self.project.mkdir()
+        patch = mock.patch.dict(os.environ, {wd.HOME_ENV: str(base / "home")})
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.now = 10_000_000.0
+
+    def write_session(self, session_id, *, active_at, last_checkpoint_at=None, started_at=None):
+        state = {
+            "schema": wd.SCHEMA_SESSION,
+            "session_id": session_id,
+            "project": str(self.project.resolve()),
+            "started_at": self.now - 90000 if started_at is None else started_at,
+            "last_checkpoint_at": active_at if last_checkpoint_at is None else last_checkpoint_at,
+            "verdict": "STUCK",
+            "checkpoints": [{}, {}],
+        }
+        if active_at is not None:
+            state["active_at"] = active_at
+        path = wd._session_path(session_id)
+        wd._save_state(path, state)
+        return path
+
+    def status(self):
+        with mock.patch.object(wd, "_now", return_value=self.now):
+            return wd.project_status(self.project)
+
+    def test_day_old_inactive_sessions_expire_without_deleting_state_or_alert(self):
+        inactive = self.write_session("inactive", active_at=self.now - 86400)
+        legacy = self.write_session("legacy-closed", active_at=None, last_checkpoint_at=self.now - 86400)
+        self.write_session("recent", active_at=self.now - 60)
+        alert = {
+            "schema": wd.SCHEMA_ALERT,
+            "at": wd._iso(self.now - 30),
+            "project": str(self.project.resolve()),
+            "lines": ["Cosmos watchdog: STUCK", "No product progress", "Evidence is recorded"],
+        }
+        alert_path = wd._alert_path(self.project)
+        alert_path.parent.mkdir(parents=True, exist_ok=True)
+        alert_path.write_text(json.dumps(alert) + "\n", encoding="utf-8")
+
+        status = self.status()
+
+        self.assertEqual([item["session_id"] for item in status["sessions"]], ["recent"])
+        self.assertEqual(status["last_alert"], alert)
+        self.assertTrue(inactive.is_file())
+        self.assertTrue(legacy.is_file())
+
+    def test_day_old_session_with_recent_activity_remains_visible(self):
+        self.write_session("active", active_at=self.now - 60, started_at=self.now - 86400)
+
+        status = self.status()
+
+        self.assertEqual([item["session_id"] for item in status["sessions"]], ["active"])
 
 
 class QuietAlertTests(unittest.TestCase):

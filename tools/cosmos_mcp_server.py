@@ -2229,9 +2229,11 @@ def binding_text_with_budget(root: Path | None = None) -> tuple[str, dict[str, A
 # The MCP client's self-description from `initialize` (its name is the harness, for provenance).
 CLIENT_INFO: dict[str, Any] = {}
 
+from tools.cosmos import _package_version
+
 SERVER_INFO = {
     "name": "cosmos-mcp-server",
-    "version": "1.5.0",
+    "version": _package_version(),
 }
 
 # Sent ahead of the binding in the initialize instructions, so every harness (Claude Code, Codex CLI,

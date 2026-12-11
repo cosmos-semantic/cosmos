@@ -74,7 +74,9 @@ def _is_cosmos_server_entry(entry: Any) -> bool:
 def _load_json_object(path: Path) -> dict[str, Any]:
     if not path.is_file():
         return {}
-    text = path.read_text(encoding="utf-8").strip()
+    # JSON configuration files on Windows are sometimes saved with a UTF-8 BOM.
+    # Consume it on input; every writer below still emits plain UTF-8.
+    text = path.read_text(encoding="utf-8-sig").strip()
     if not text:
         return {}
     data = json.loads(text)

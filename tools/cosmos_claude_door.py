@@ -136,7 +136,7 @@ def write_project_mcp_config(root: Path, *, python: str | None = None) -> Path:
     path = root / MCP_CONFIG_NAME
     if path.exists():
         try:
-            config = json.loads(path.read_text(encoding="utf-8") or "{}")
+            config = json.loads(path.read_text(encoding="utf-8-sig") or "{}")
         except json.JSONDecodeError as exc:
             raise ValueError(f"{path} is not valid JSON; repair or remove it, then run cosmos init again") from exc
         if not isinstance(config, dict):
@@ -175,7 +175,7 @@ def user_scope_cosmos_server(home: Path | None = None) -> dict[str, Any] | None:
     """
     path = (home or Path.home()) / ".claude.json"
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
     except (OSError, json.JSONDecodeError):
         return None
     servers = data.get("mcpServers") if isinstance(data, dict) else None
@@ -184,11 +184,61 @@ def user_scope_cosmos_server(home: Path | None = None) -> dict[str, Any] | None:
     return None
 
 
-def shadow_warning() -> str:
+def project_scope_cosmos_server(root: Path | str) -> dict[str, Any] | None:
+    """The project-scoped "cosmos" entry in .mcp.json, or None when the file has no Cosmos server."""
+    path = _project_root(root) / MCP_CONFIG_NAME
+    try:
+        config = json.loads(path.read_text(encoding="utf-8-sig") or "{}")
+    except (OSError, json.JSONDecodeError):
+        return None
+    servers = config.get("mcpServers") if isinstance(config, dict) else None
+    if isinstance(servers, dict) and isinstance(servers.get(MCP_SERVER_NAME), dict):
+        return servers[MCP_SERVER_NAME]
+    return None
+
+
+def claude_shadow_status(root: Path | str, home: Path | None = None) -> dict[str, Any]:
+    """Whether the user-scope Cosmos server actually replaces this project's intended world.
+
+    A project .mcp.json without a Cosmos entry cannot be shadowed. A user entry pinned to this project's
+    own graph serves the right world even when Claude Code prefers it, so it is not a conflict. An entry
+    pinned elsewhere is always a conflict; an unpinned entry is one only when a real project Cosmos server
+    loses precedence to it.
+    """
+    root = _project_root(root)
+    shadow = user_scope_cosmos_server(home)
+    project_server = project_scope_cosmos_server(root)
+    shadow_env = shadow.get("env") if shadow is not None else None
+    pinned_graph = shadow_env.get("COSMOS_GRAPH") if isinstance(shadow_env, dict) else None
+    pinned_here = False
+    pinned_elsewhere = False
+    if isinstance(pinned_graph, str) and pinned_graph.strip():
+        pinned = Path(pinned_graph)
+        if not pinned.is_absolute():
+            pinned = root / pinned
+        pinned_here = pinned.resolve() == (root / ".cosmos" / "graph.json").resolve()
+        pinned_elsewhere = not pinned_here
+    shadows_project = shadow is not None and (pinned_elsewhere or (project_server is not None and not pinned_here))
+    return {
+        "project_mcp_config": (root / MCP_CONFIG_NAME).is_file(),
+        "project_scope_cosmos_server": project_server is not None,
+        "user_scope_cosmos_server_shadows_project": shadows_project,
+        "warning": shadow_warning(pinned_elsewhere=pinned_elsewhere) if shadows_project else None,
+    }
+
+
+def shadow_warning(*, pinned_elsewhere: bool = False) -> str:
+    if pinned_elsewhere:
+        return (
+            "WARNING: the user-scope 'cosmos' MCP server in ~/.claude.json is pinned by COSMOS_GRAPH "
+            "to a different world, so Claude Code would serve that world here. "
+            f"Remove the pin or the entry with: {USER_SCOPE_FIX}"
+        )
     return (
-        "WARNING: a user-scope 'cosmos' MCP server is registered in ~/.claude.json. Claude Code gives "
-        "it precedence over this project's .mcp.json server, so this project's world is shadowed. "
-        f"Remove it with: {USER_SCOPE_FIX}"
+        "WARNING: a user-scope 'cosmos' MCP server in ~/.claude.json takes precedence over this project's "
+        ".mcp.json Cosmos server, so the project entry is not used. An unpinned user entry still serves this "
+        "project's current world; remove it only if you need the project-level registration: "
+        f"{USER_SCOPE_FIX}"
     )
 
 
@@ -222,6 +272,7 @@ def connect_claude_code(project_root: Path | str) -> dict[str, Any]:
         _exclude_local_file(root, relative)
 
     runtime_db = root / ".cosmos" / "runtime.sqlite3"
+    shadow_status = claude_shadow_status(root)
     return {
         "connected": True,
         "project_root": str(root),
@@ -235,7 +286,8 @@ def connect_claude_code(project_root: Path | str) -> dict[str, Any]:
         "current_world": str(root / CURRENT_RELATIVE),
         "navigator": str(navigator_path),
         "project_mcp_config": str(mcp_config_path),
-        "user_scope_cosmos_server_shadows_project": user_scope_cosmos_server() is not None,
+        "user_scope_cosmos_server_shadows_project": shadow_status["user_scope_cosmos_server_shadows_project"],
+        "claude_shadow_warning": shadow_status["warning"],
         "current_task_ref": projection["current_task_ref"],
         "current_objective": projection["current_objective"],
         "projected_node_count": projection["node_count"],

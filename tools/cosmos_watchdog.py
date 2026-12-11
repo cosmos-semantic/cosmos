@@ -1640,6 +1640,10 @@ def _format(message: str, harness: str) -> dict[str, Any]:
 
 def project_status(root: Path) -> dict[str, Any]:
     root = root.resolve()
+    now = _now()
+    policy = load_policy()
+    silent_window = float(policy["interval_s"]) * (int(policy["stuck_no_progress_checkpoints"]) + 1)
+    active_window = max(float(policy["active_window_s"]), silent_window)
     alerts_file = _alert_path(root)
     alerts = alerts_file.read_text(encoding="utf-8").splitlines() if alerts_file.is_file() else []
     sessions: list[dict[str, Any]] = []
@@ -1652,9 +1656,13 @@ def project_status(root: Path) -> dict[str, Any]:
                 continue
             if state.get("project") != str(root):
                 continue
+            last_activity = state.get("active_at", state.get("last_checkpoint_at", 0))
+            if now - float(last_activity) > active_window:
+                # Expire the status row only: a returning session keeps its enforcement state and the alert remains.
+                continue
             sessions.append({"session_id": state.get("session_id"), "verdict": state.get("verdict"),
                              "checkpoints": len(state.get("checkpoints") or []),
-                             "minutes": round((_now() - float(state.get("started_at", _now()))) / 60)})
+                             "minutes": round((now - float(state.get("started_at", now))) / 60)})
             if len(sessions) == 3:
                 break
     return {"home": str(watchdog_home()),
