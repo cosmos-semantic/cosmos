@@ -183,8 +183,8 @@ class StartsByPathTests(unittest.TestCase):
                 metadata = archive.read(metadata_name).decode("utf-8")
             versions = [line.partition(": ")[2] for line in metadata.splitlines()
                         if line.lower().startswith("version:")]
-            self.assertEqual(versions, ["1.6.0.dev10"],
-                             "the wheel metadata must identify the 1.6.0.dev10 release")
+            self.assertEqual(versions, ["1.6.0.dev11"],
+                             "the wheel metadata must identify the 1.6.0.dev11 release")
             # Keep the pre-existing tools subpackages and runtime; adding the
             # package marker must not silently change wheel discovery.
             for relative in ("tools/__init__.py", "tools/cosmos.py", "tools/cosmos_session_start.py",
@@ -313,6 +313,117 @@ class ActiveAgentHookTests(unittest.TestCase):
         self.assertFalse(checks[0]["passed"])
         self.assertIn("settings.json", checks[0]["reason"])
         self.assertIn("parse", checks[0]["reason"])
+
+
+class DoctorManifestGateTests(unittest.TestCase):
+    """X-188/X-189: doctor runs the gates declared in cosmos.environment.json (buckets
+    and test_runner with their cwd/timeouts), keeps the legacy root-pnpm gates only for
+    root package.json projects, and passes cleanly with gates not configured when
+    neither exists."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="cosmos-doctor-gates-")
+        self.addCleanup(temporary.cleanup)
+        self.base = Path(temporary.name)
+        self.root = self.base / "project"
+        self.home = self.base / "home"
+        (self.root / ".cosmos").mkdir(parents=True)
+        (self.root / "web").mkdir()
+        self.home.mkdir()
+        (self.root / ".cosmos" / "graph.json").write_text("{}\n", encoding="utf-8")
+        self.probe = self.root / "probe.py"
+        self.probe.write_text(
+            "from pathlib import Path\n"
+            "Path('gate-marker.txt').write_text('ran', encoding='utf-8')\n",
+            encoding="utf-8",
+        )
+        cosmos_setup.apply(self.home, sys.executable)
+
+    def run_doctor(self):
+        with mock.patch.object(Path, "home", return_value=self.home):
+            return doctor.run_doctor(self.root, path_env="")
+
+    def gate_checks(self, report):
+        return {c["check"]: c for c in report["checks"] if c["check"].startswith("gate:")}
+
+    def write_manifest(self, tests):
+        (self.root / "cosmos.environment.json").write_text(
+            json.dumps({"tests": tests}), encoding="utf-8")
+
+    def test_manifest_buckets_and_test_runner_run_with_custom_cwd_and_timeout(self):
+        command = f'"{sys.executable}" "{self.probe}"'
+        self.write_manifest({
+            "test_runner": {"kind": "python", "command": command, "cwd": ".", "timeout_seconds": 600},
+            "buckets": {
+                "typecheck": {"command": command, "cwd": "web", "timeout_seconds": 600, "expects": "pass"},
+                "tests": {"command": command, "expects": "pass"},
+            },
+        })
+
+        specs = doctor._project_gate_specs(self.root)
+        self.assertEqual([s.label for s in specs], ["typecheck", "tests"])
+        self.assertEqual([s.timeout for s in specs], [600, 600])
+        self.assertEqual(specs[0].cwd, (self.root / "web").resolve())
+        self.assertTrue(all(s.source == "manifest" for s in specs))
+
+        report = self.run_doctor()
+        gates = self.gate_checks(report)
+        self.assertEqual(sorted(gates), ["gate:tests", "gate:typecheck"])
+        self.assertTrue(all(c["passed"] for c in gates.values()), gates)
+        self.assertTrue((self.root / "web" / "gate-marker.txt").is_file())
+        self.assertTrue((self.root / "gate-marker.txt").is_file())
+        self.assertTrue(report["all_passed"], report)
+
+    def test_test_runner_only_manifest_yields_single_test_gate(self):
+        command = f'"{sys.executable}" "{self.probe}"'
+        self.write_manifest({
+            "test_runner": {"kind": "python", "command": command, "cwd": ".", "timeout_seconds": 600},
+        })
+
+        specs = doctor._project_gate_specs(self.root)
+        self.assertEqual([(s.label, s.timeout) for s in specs], [("test", 600)])
+
+    def test_no_manifest_and_no_package_json_skips_gates_cleanly(self):
+        report = self.run_doctor()
+        self.assertEqual(self.gate_checks(report), {})
+        project_gates = [c for c in report["checks"] if c["check"] == "project-gates"]
+        self.assertEqual(len(project_gates), 1, report)
+        self.assertTrue(project_gates[0]["passed"])
+        self.assertIn("not configured", project_gates[0]["reason"])
+        self.assertTrue(report["all_passed"], report)
+
+    def test_manifest_bucket_expecting_failure_inverts_the_result(self):
+        fail_probe = self.root / "fail_probe.py"
+        fail_probe.write_text("import sys\nsys.exit(3)\n", encoding="utf-8")
+        self.write_manifest({
+            "buckets": {
+                "typecheck": {"command": f'"{sys.executable}" "{fail_probe}"', "expects": "fail"},
+                "tests": {"command": f'"{sys.executable}" "{self.probe}"', "expects": "fail"},
+            },
+        })
+
+        report = self.run_doctor()
+        gates = self.gate_checks(report)
+        self.assertTrue(gates["gate:typecheck"]["passed"], gates)
+        self.assertIn("expected failure observed", gates["gate:typecheck"]["reason"])
+        self.assertFalse(gates["gate:tests"]["passed"], gates)
+        self.assertIn("expected failure did not occur", gates["gate:tests"]["reason"])
+
+    def test_bucket_schema_allows_cwd_and_timeout_seconds(self):
+        schema = json.loads((REPO / "tools" / "schemas" / "environment-pack.schema.json")
+                            .read_text(encoding="utf-8"))
+        properties = schema["$defs"]["test_bucket"]["properties"]
+        self.assertIn("cwd", properties)
+        self.assertIn("timeout_seconds", properties)
+
+    def test_root_package_json_preserves_legacy_pnpm_gates(self):
+        (self.root / "package.json").write_text("{}\n", encoding="utf-8")
+
+        specs = doctor._project_gate_specs(self.root)
+        self.assertEqual([s.label for s in specs], ["tsc", "test", "check-env", "build"])
+        self.assertEqual([s.timeout for s in specs], [120, 300, 60, 120])
+        self.assertEqual(specs[0].command, "pnpm exec tsc --noEmit")
+        self.assertTrue(all(s.source == "legacy" for s in specs))
 
 
 class PackageVersionFallbackTests(unittest.TestCase):

@@ -9,6 +9,8 @@
       "properties": {
         "command": {"type": "string", "minLength": 1},
         "expects": {"enum": ["pass", "fail", "skip"]},
+        "cwd": {"type": "string", "minLength": 1},
+        "timeout_seconds": {"type": "integer", "minimum": 1},
         "note": {"type": "string", "minLength": 1}
       }
     },

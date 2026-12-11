@@ -3,8 +3,11 @@
 Implements the contract in docs/LAUNCH-PLAN.md §4:
   - Inspect the active Claude Code and OpenCode hooks installed by cosmos setup.
   - Scan .cosmos/ for untracked files and stale conventions/*.md mtimes.
-  - Run the 4 constitutional gates from PROJECT_CONSTITUTION.md §6:
-    `pnpm exec tsc --noEmit`, `pnpm test`, `pnpm run check-env`, `pnpm build`.
+  - Run the project verification gates declared in cosmos.environment.json
+    (tests.buckets / tests.test_runner, with their configured cwd and timeouts).
+    Repositories with a root package.json keep the legacy PROJECT_CONSTITUTION.md
+    §6 pnpm gates. With neither, project gates are reported as not configured
+    instead of failing on pnpm.
   - Print a single OK: / FAIL: line to stdout so any host tool can ingest
     it without parsing prose. Then print the structured JSON for humans.
 
@@ -21,9 +24,11 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shlex
 from tools import cosmos_proc as subprocess
 import sys
 import time
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -47,6 +52,94 @@ _GATES: list[tuple[str, list[str], int]] = [
     ("check-env", ["pnpm", "run", "check-env"],                  60),
     ("build",     ["pnpm", "build"],                              120),
 ]
+
+# --- Project gates: manifest-declared, else legacy pnpm, else not configured -------
+_MANIFEST_DEFAULT_TIMEOUT = 300
+
+
+@dataclass(frozen=True)
+class _GateSpec:
+    label: str
+    command: str
+    cwd: Path
+    timeout: int
+    source: str  # "manifest" | "legacy"
+    expects: str = "pass"
+
+
+def _command_string(value: Any) -> str:
+    if isinstance(value, str):
+        return value.strip()
+    if isinstance(value, list):
+        return " ".join(str(part) for part in value if str(part).strip())
+    return ""
+
+
+def _timeout_or_none(value: Any) -> int | None:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    return int(value) if value > 0 else None
+
+
+def _manifest_gate_specs(root: Path) -> list[_GateSpec]:
+    """Gates declared in cosmos.environment.json `tests` (buckets and/or test_runner).
+
+    A bucket whose command duplicates the test_runner inherits the runner's
+    timeout_seconds (and cwd when the bucket declares none) instead of running the
+    same command twice; a distinct runner command is appended as the `test` gate.
+    Buckets carrying cwd/timeout_seconds use them; otherwise cwd is the project
+    root and the timeout defaults to _MANIFEST_DEFAULT_TIMEOUT.
+    """
+    try:
+        pack = json.loads((root / "cosmos.environment.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    tests = pack.get("tests") if isinstance(pack, dict) else None
+    if not isinstance(tests, dict):
+        return []
+    runner = tests.get("test_runner") if isinstance(tests.get("test_runner"), dict) else {}
+    runner_command = _command_string(runner.get("command"))
+    runner_cwd = (root / str(runner.get("cwd") or ".")).resolve()
+    runner_timeout = _timeout_or_none(runner.get("timeout_seconds")) or _MANIFEST_DEFAULT_TIMEOUT
+    buckets = tests.get("buckets") if isinstance(tests.get("buckets"), dict) else {}
+    specs: list[_GateSpec] = []
+    for label, bucket in buckets.items():
+        if not isinstance(bucket, dict):
+            continue
+        command = _command_string(bucket.get("command"))
+        if not command:
+            continue
+        timeout = _timeout_or_none(bucket.get("timeout_seconds"))
+        cwd = (root / str(bucket.get("cwd") or ".")).resolve()
+        if command == runner_command:
+            if timeout is None:
+                timeout = runner_timeout
+            if not bucket.get("cwd") and runner.get("cwd"):
+                cwd = runner_cwd
+        specs.append(_GateSpec(
+            label=str(label), command=command, cwd=cwd,
+            timeout=timeout or _MANIFEST_DEFAULT_TIMEOUT, source="manifest",
+            expects=str(bucket.get("expects") or "pass"),
+        ))
+    if runner_command and runner_command not in {s.command for s in specs}:
+        specs.append(_GateSpec("test", runner_command, runner_cwd, runner_timeout, "manifest"))
+    return specs
+
+
+def _project_gate_specs(root: Path) -> list[_GateSpec] | None:
+    """Ordered project gates for doctor: manifest-declared first, then the legacy
+    root-pnpm gates for repositories with a root package.json, else None (no gates
+    configured; doctor reports them skipped instead of failing on pnpm)."""
+    specs = _manifest_gate_specs(root)
+    if specs:
+        return specs
+    if (root / "package.json").is_file():
+        return [
+            _GateSpec(label, " ".join(cmd), root, timeout, "legacy")
+            for label, cmd, timeout in _GATES
+        ]
+    return None
+
 
 # Legacy API/CLI value retained for compatibility. Active agent hooks are
 # registrations, not freshness receipts, so doctor no longer applies this threshold.
@@ -170,25 +263,41 @@ def _check_cosmos_contents(project_root: Path, cosmos_dir: Path) -> dict[str, An
     }
 
 
-# --- Check: constitutional gates ---------------------------------------------
-def _check_gate(label: str, cmd: list[str], cwd: Path, timeout: int) -> dict[str, Any]:
-    """Run a single constitutional gate. Report duration, exit code, output tail."""
+# --- Check: project gates ------------------------------------------------------
+def _split_command(command: str) -> list[str]:
+    try:
+        parts = shlex.split(command)
+    except ValueError:
+        return [command]
+    return parts or [command]
+
+
+def _check_gate(spec: _GateSpec) -> dict[str, Any]:
+    """Run a single project gate. Report duration, exit code, output tail."""
+    cmd = _split_command(spec.command)
     started = time.monotonic()
     # On Windows, `subprocess.run([...])` does NOT consult PATHEXT, so
     # `pnpm` (a bash-script wrapper, no `.exe`/`.cmd` extension) won't
     # resolve even when its dir is on PATH. `shell=True` makes the Windows
-    # shell (cmd.exe) resolve it. The commands here are hardcoded — never
-    # user input — so shell=True is safe.
+    # shell (cmd.exe) resolve it and run the command exactly as declared
+    # in cosmos.environment.json (or the legacy pnpm gates above).
     use_shell = os.name == "nt"
-    argv: str | list[str] = " ".join(cmd) if use_shell else cmd
+    argv: str | list[str] = spec.command if use_shell else cmd
+    base = {
+        "check": f"gate:{spec.label}",
+        "command": cmd,
+        "cwd": str(spec.cwd),
+        "timeout_seconds": spec.timeout,
+        "source": spec.source,
+    }
     try:
         completed = subprocess.run(
             argv,
-            cwd=str(cwd),
+            cwd=str(spec.cwd),
             check=False,
             capture_output=True,
             text=True,
-            timeout=timeout,
+            timeout=spec.timeout,
             shell=use_shell,
             # W3.04: the cmd.exe intermediary `shell=True` requires on Windows
             # stays, but headless — output capture, exit code and timeout
@@ -202,10 +311,9 @@ def _check_gate(label: str, cmd: list[str], cwd: Path, timeout: int) -> dict[str
         stdout_tail = (completed.stdout or "")[-4096:].replace("\r\n", "\n")
         stderr_tail = (completed.stderr or "")[-4096:].replace("\r\n", "\n")
         return {
-            "check": f"gate:{label}",
+            **base,
             "passed": passed,
             "reason": "exit 0" if passed else f"exit {completed.returncode} after {duration:.1f}s",
-            "command": cmd,
             "exit_code": completed.returncode,
             "duration_seconds": round(duration, 2),
             "stdout_tail": stdout_tail,
@@ -214,10 +322,9 @@ def _check_gate(label: str, cmd: list[str], cwd: Path, timeout: int) -> dict[str
     except subprocess.TimeoutExpired:
         duration = time.monotonic() - started
         return {
-            "check": f"gate:{label}",
+            **base,
             "passed": False,
-            "reason": f"timeout after {timeout}s",
-            "command": cmd,
+            "reason": f"timeout after {spec.timeout}s",
             "exit_code": None,
             "duration_seconds": round(duration, 2),
             "stdout_tail": "",
@@ -225,10 +332,9 @@ def _check_gate(label: str, cmd: list[str], cwd: Path, timeout: int) -> dict[str
         }
     except FileNotFoundError as exc:
         return {
-            "check": f"gate:{label}",
+            **base,
             "passed": False,
             "reason": f"command not found: {exc}",
-            "command": cmd,
             "exit_code": None,
             "duration_seconds": 0.0,
             "stdout_tail": "",
@@ -236,13 +342,61 @@ def _check_gate(label: str, cmd: list[str], cwd: Path, timeout: int) -> dict[str
         }
 
 
-def _check_all_gates(project_root: Path, quick: bool) -> list[dict[str, Any]]:
-    """Run the 4 constitutional gates (or 3 in --quick mode, skipping pnpm test)."""
-    gates = _GATES if not quick else [g for g in _GATES if g[0] != "test"]
-    return [
-        _check_gate(label, cmd, project_root, timeout)
-        for label, cmd, timeout in gates
-    ]
+def _check_all_gates(
+    project_root: Path, quick: bool, specs: list[_GateSpec] | None
+) -> list[dict[str, Any]]:
+    """Run the resolved project gates (see _project_gate_specs).
+
+    --quick skips the test gate (legacy `test` / manifest `test` or `tests`).
+    When no gates are configured, report that cleanly instead of failing on
+    hardcoded pnpm commands.
+    """
+    if specs is None:
+        return [{
+            "check": "project-gates",
+            "passed": True,
+            "reason": "project gates not configured: no tests block in "
+                      "cosmos.environment.json and no root package.json; "
+                      "legacy pnpm gates are not run",
+            "configured": False,
+            "source": "not-configured",
+        }]
+    checks: list[dict[str, Any]] = []
+    for spec in specs:
+        if quick and spec.label in ("test", "tests"):
+            continue
+        base = {
+            "check": f"gate:{spec.label}",
+            "command": _split_command(spec.command),
+            "cwd": str(spec.cwd),
+            "timeout_seconds": spec.timeout,
+            "source": spec.source,
+        }
+        if spec.expects == "skip":
+            checks.append({
+                **base, "passed": True,
+                "reason": "skipped by cosmos.environment.json (expects: skip)",
+                "exit_code": None, "duration_seconds": 0.0,
+                "stdout_tail": "", "stderr_tail": "",
+            })
+        elif not spec.cwd.is_dir():
+            checks.append({
+                **base, "passed": False,
+                "reason": f"configured cwd does not exist: {spec.cwd}",
+                "exit_code": None, "duration_seconds": 0.0,
+                "stdout_tail": "", "stderr_tail": "",
+            })
+        else:
+            result = _check_gate(spec)
+            if spec.expects == "fail":
+                observed_failure = not result["passed"]
+                result["passed"] = observed_failure
+                result["reason"] = (
+                    f"expected failure observed ({result['reason']})" if observed_failure
+                    else "expected failure did not occur (exit 0)"
+                )
+            checks.append(result)
+    return checks
 
 
 # --- Command shadowing (audit incident 2026-09-16) ---------------------------
@@ -318,7 +472,7 @@ def run_doctor(
     `path_env` overrides PATH for the command-shadowing check (tests pass an isolated
     value so host PATH problems cannot leak into unrelated assertions).
 
-    When `no_gates=True`, the 4 constitutional gates are not run at all
+    When `no_gates=True`, the project gates are not run at all
     (use this when pnpm is not on PATH, or for a fast pre-flight check).
     """
     root = Path(project_root).resolve()
@@ -328,8 +482,9 @@ def run_doctor(
     checks.append(_check_agent_hooks(Path.home()))
     checks.append(_check_cosmos_contents(root, cosmos_dir))
     checks.append(_check_command_shadowing(path_env))
+    gate_specs = None if no_gates else _project_gate_specs(root)
     if not no_gates:
-        checks.extend(_check_all_gates(root, quick=quick))
+        checks.extend(_check_all_gates(root, quick=quick, specs=gate_specs))
 
     failures = [c for c in checks if not c["passed"]]
     all_passed = len(failures) == 0
@@ -349,6 +504,8 @@ def run_doctor(
         "all_passed": all_passed,
         "quick_mode": quick,
         "no_gates": no_gates,
+        "project_gates_source": "skipped" if no_gates else (
+            gate_specs[0].source if gate_specs else "not-configured"),
         "hook_stale_seconds_threshold": hook_stale_secs,
         "checks": checks,
     }
@@ -360,8 +517,9 @@ def main(argv: list[str] | None = None) -> int:
         prog="cosmos-doctor",
         description=(
             "Cosmos 1.5 doctor: inspect active agent hooks, scan .cosmos/, "
-            "and run the 4 constitutional gates from PROJECT_CONSTITUTION.md §6. "
-            "Prints OK: / FAIL: to stdout, then structured JSON."
+            "and run the project verification gates declared in "
+            "cosmos.environment.json (legacy root-pnpm gates when a root "
+            "package.json exists). Prints OK: / FAIL: to stdout, then JSON."
         ),
     )
     parser.add_argument(
@@ -373,7 +531,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--quick",
         action="store_true",
-        help="Skip `pnpm test` (the longest gate) for fast checks",
+        help="Skip the test gate (legacy `pnpm test` or the manifest test bucket) for fast checks",
     )
     parser.add_argument(
         "--hook-stale-secs",
@@ -384,7 +542,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--no-gates",
         action="store_true",
-        help="Skip the 4 constitutional gates (just check agent hooks and .cosmos/ contents)",
+        help="Skip project gates (manifest-declared or legacy pnpm; just check agent hooks and .cosmos/ contents)",
     )
     args = parser.parse_args(argv)
 
