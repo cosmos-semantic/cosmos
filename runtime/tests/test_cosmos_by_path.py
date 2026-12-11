@@ -183,8 +183,8 @@ class StartsByPathTests(unittest.TestCase):
                 metadata = archive.read(metadata_name).decode("utf-8")
             versions = [line.partition(": ")[2] for line in metadata.splitlines()
                         if line.lower().startswith("version:")]
-            self.assertEqual(versions, ["1.6.0.dev9"],
-                             "the wheel metadata must identify the 1.6.0.dev9 release")
+            self.assertEqual(versions, ["1.6.0.dev10"],
+                             "the wheel metadata must identify the 1.6.0.dev10 release")
             # Keep the pre-existing tools subpackages and runtime; adding the
             # package marker must not silently change wheel discovery.
             for relative in ("tools/__init__.py", "tools/cosmos.py", "tools/cosmos_session_start.py",
@@ -326,6 +326,22 @@ class PackageVersionFallbackTests(unittest.TestCase):
 
         with mock.patch.dict(sys.modules, {"tomllib": None, "tomli": fake_tomli}):
             self.assertEqual(_package_version(), expected)
+
+
+class CodexPlanTomlFallbackTests(unittest.TestCase):
+    def test_plan_codex_uses_tomli_when_tomllib_is_unavailable(self):
+        """X-185: the declared Python 3.10 floor has tomli, not the 3.11 tomllib module,
+        and _plan_codex must parse the planned Codex TOML through the backport."""
+        import tomllib
+        fake_tomli = types.ModuleType("tomli")
+        fake_tomli.loads = tomllib.loads
+
+        with tempfile.TemporaryDirectory(prefix="cosmos-codex-plan-") as tmp:
+            target = Path(tmp) / "config.toml"
+            with mock.patch.dict(sys.modules, {"tomllib": None, "tomli": fake_tomli}):
+                planned = cosmos_setup._plan_codex(target, sys.executable, remove=False)
+        self.assertIn("[mcp_servers.cosmos]", planned["text"])
+        self.assertIsNotNone(planned["entry"])
 
 
 class StatusApplicabilityTests(unittest.TestCase):

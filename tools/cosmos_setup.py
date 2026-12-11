@@ -141,7 +141,10 @@ def _plan_codex(path: Path, python: str, remove: bool) -> dict[str, Any]:
         text = (kept + "\n") if kept.strip() else ""
     else:
         text = (kept + "\n\n" if kept else "") + _codex_block(python)
-        import tomllib
+        try:
+            import tomllib  # Python 3.11+
+        except ModuleNotFoundError:  # Python 3.10, the declared floor (tomli backport)
+            import tomli as tomllib
         tomllib.loads(text)  # never write what Codex cannot parse
     return {"changed": current != text, "text": text, "entry": _codex_block(python) if not remove else None}
 
