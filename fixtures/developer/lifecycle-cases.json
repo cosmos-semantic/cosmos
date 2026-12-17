@@ -1,0 +1,144 @@
+[
+  {
+    "case_id": "developer.decision_promote",
+    "subject": {
+      "knowledge_ref": "cosmos:01990000-0102-7000-8000-000000000001",
+      "state": "candidate",
+      "knowledge_class": "decision",
+      "scope_refs": [
+        "cosmos:01990000-0002-7000-8000-000000000003"
+      ],
+      "authority_class": "cosmos"
+    },
+    "steps": [
+      {
+        "op": "validate",
+        "evidence": [
+          {
+            "class": "deterministic_verification",
+            "source_ref": "developer:test:1"
+          },
+          {
+            "class": "authorized_human_attestation",
+            "source_ref": "developer:approval:1"
+          }
+        ]
+      },
+      {
+        "op": "activate",
+        "authority_ok": true,
+        "approval": true
+      }
+    ],
+    "expected": {
+      "final_state": "active",
+      "step_results": [
+        {
+          "result": "pass",
+          "to_state": "validated"
+        },
+        {
+          "result": "allowed",
+          "to_state": "active"
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "developer.contradiction_blocks_activation",
+    "subject": {
+      "knowledge_ref": "cosmos:01990000-0102-7000-8000-000000000002",
+      "state": "validated",
+      "knowledge_class": "rule",
+      "scope_refs": [
+        "cosmos:01990000-0002-7000-8000-000000000003"
+      ],
+      "authority_class": "cosmos"
+    },
+    "prior_validation_passed": true,
+    "guard": "must_not_transition",
+    "steps": [
+      {
+        "op": "activate",
+        "authority_ok": true,
+        "approval": true,
+        "blocking_contradiction": true
+      }
+    ],
+    "expected": {
+      "final_state": "validated",
+      "step_results": [
+        {
+          "result": "unresolved",
+          "to_state": "validated"
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "developer.security_decision_superseded",
+    "subject": {
+      "knowledge_ref": "cosmos:01990000-0002-7000-8000-000000000004",
+      "state": "active",
+      "knowledge_class": "decision",
+      "scope_refs": [
+        "cosmos:01990000-0002-7000-8000-000000000003"
+      ],
+      "authority_class": "cosmos"
+    },
+    "steps": [
+      {
+        "op": "supersede",
+        "successor_active": true,
+        "full_scope": true,
+        "relation_recorded": true,
+        "authority_ok": true,
+        "approval": true
+      }
+    ],
+    "expected": {
+      "final_state": "superseded",
+      "step_results": [
+        {
+          "result": "allowed",
+          "to_state": "superseded"
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "developer.validation_unresolved",
+    "subject": {
+      "knowledge_ref": "cosmos:01990000-0102-7000-8000-000000000004",
+      "state": "candidate",
+      "knowledge_class": "claim",
+      "scope_refs": [
+        "cosmos:01990000-0002-7000-8000-000000000003"
+      ],
+      "authority_class": "external"
+    },
+    "guard": "must_not_transition",
+    "steps": [
+      {
+        "op": "validate",
+        "evidence_unresolved": true,
+        "evidence": [
+          {
+            "class": "authoritative_source_observation",
+            "source_ref": "developer:source:unavailable",
+            "unavailable": true
+          }
+        ]
+      }
+    ],
+    "expected": {
+      "final_state": "candidate",
+      "step_results": [
+        {
+          "result": "unresolved",
+          "to_state": "candidate"
+        }
+      ]
+    }
+  }
+]

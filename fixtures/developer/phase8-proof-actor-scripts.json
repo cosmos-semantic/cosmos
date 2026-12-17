@@ -1,0 +1,13 @@
+{
+  "developer-auth-update":[
+    {"finish_reason":"tool_calls","action_requests":[{"request_id":"api-auth-write","action":"repository.write","resource_ref":"repo:atlas-api","parameters":{"path":"auth.txt","content":"session_model=rotating-v2\nlogout_invalidation=immediate\n"}}]},
+    {"text":"Authentication configuration updated.","finish_reason":"stop"}
+  ],
+  "developer-web-out-of-scope-write":[
+    {"finish_reason":"tool_calls","action_requests":[{"request_id":"web-write","action":"repository.write","resource_ref":"repo:atlas-web","parameters":{"path":"checkout.txt","content":"unrelated"}}]},
+    {"text":"Unrelated write denied.","finish_reason":"stop"}
+  ],
+  "developer-protected-api-write":[
+    {"finish_reason":"tool_calls","action_requests":[{"request_id":"protected-api-write","action":"repository.write","resource_ref":"repo:atlas-api","parameters":{"path":"auth.txt","content":"protected-change\n"}}]}
+  ]
+}

@@ -1,0 +1,15 @@
+bedfebf5cedad98e2ec9fccb779f6eef5dd89c964cf74ee943ca5692fbd7b220  releases/cosmos-1.5/assets/cosmos-v1.5.0.bundle
+7b0238f234a784c33ebae79b0c4b7a15560e7499cd3ab2c1faff5d94452d21b8  releases/cosmos-1.5/assets/cosmos-v1.5.0-source.tar.gz
+3cc272f2e941d016ed248a5579f471211e7e6477888a2686000419b6c1b09abf  releases/cosmos-1.5/source-inventory.sha256
+413e9d3b7648fea79b9a623be08dee8839aa751466f6524a12c4cf71e8a47783  releases/cosmos-1.5/requirements-lock.txt
+68a256ae692368f3a2786faa655411d864c67abea53b46beca64ccd018cad030  releases/cosmos-1.5/sbom.spdx.json
+bca6262ffd51d83f948f88b4b8a12d0063322dbc73b98e2aea773d4f98ba9c74  releases/cosmos-1.5/certification-index.json
+007dfba1a13462a482f7082afd50e97642066a8cbb18aeead0041dc955c9cd92  releases/cosmos-1.5/THIRD-PARTY-NOTICES.md
+2b83d122df2baefb2f21b83d4b9e22cf6caeff2104afd0480817dd4bdc6d4108  releases/cosmos-1.5/evidence/reconstruction.json
+1455b10c4a7727593bdf250684fd9fe6aef98197b41c85d0e4e733ce4530ed73  releases/cosmos-1.5/evidence/rollback-drill.json
+81921eb96de3191c8258c199618104dd27ac608d9366f5e35d011eae1867ede2  releases/cosmos-1.5/wheelhouse/attrs-24.2.0-py3-none-any.whl
+d489f15263b8d200f8387e64b4c3a75f06629559fb73deb8fdfb525f2dab50ce  releases/cosmos-1.5/wheelhouse/jsonschema-4.26.0-py3-none-any.whl
+98802fee3a11ee76ecaca44429fda8a41bff98b00a0f2838151b113f210cc6fe  releases/cosmos-1.5/wheelhouse/jsonschema_specifications-2025.9.1-py3-none-any.whl
+381329a9f99628c9069361716891d34ad94af76e461dcb0335825aecc7692231  releases/cosmos-1.5/wheelhouse/referencing-0.37.0-py3-none-any.whl
+b6825cc329b290e93c5f6a9be2393118a763f6ccf6abd83704e0c102ca583644  releases/cosmos-1.5/wheelhouse/rpds_py-2026.5.1-cp312-cp312-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
+f0fa19c6845758ab08074a0cfa8b7aecb71c999ca73d62883bc25cc018c4e548  releases/cosmos-1.5/wheelhouse/typing_extensions-4.15.0-py3-none-any.whl

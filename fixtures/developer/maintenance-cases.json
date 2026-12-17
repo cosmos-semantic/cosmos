@@ -1,0 +1,97 @@
+[
+  {
+    "case_id": "developer.maintenance_regression_detection",
+    "task_ref": "cosmos:01990000-0002-7000-8000-000000000008",
+    "learning_inputs": [
+      {
+        "key": "transient-test-output",
+        "statement": "Temporary test log line.",
+        "knowledge_class": "reference",
+        "scope_refs": [
+          "cosmos:01990000-0002-7000-8000-000000000003"
+        ],
+        "source_refs": [
+          "cosmos:01990000-0002-7000-8000-000000000006"
+        ],
+        "evidence_refs": [
+          "cosmos:01990000-0002-7000-8000-000000000006"
+        ],
+        "transient": true,
+        "durable_future_utility": false
+      }
+    ],
+    "lifecycle_checks": [
+      {
+        "case_id": "developer.blocked_activation",
+        "subject": {
+          "knowledge_ref": "developer:maintenance:rule",
+          "state": "validated",
+          "knowledge_class": "rule",
+          "scope_refs": [
+            "cosmos:01990000-0002-7000-8000-000000000003"
+          ],
+          "authority_class": "cosmos"
+        },
+        "prior_validation_passed": true,
+        "steps": [
+          {
+            "op": "activate",
+            "authority_ok": true,
+            "approval": true,
+            "blocking_contradiction": true
+          }
+        ]
+      }
+    ],
+    "scan_pairs": [
+      {
+        "scan_kind": "contradiction_scan",
+        "relationship": "contradictory",
+        "left_ref": "developer:rule:a",
+        "right_ref": "developer:rule:b",
+        "left": {
+          "statement": "Authentication must require the current session rule.",
+          "scope_refs": [
+            "cosmos:01990000-0002-7000-8000-000000000003"
+          ]
+        },
+        "right": {
+          "statement": "Authentication must not use the current session rule.",
+          "scope_refs": [
+            "cosmos:01990000-0002-7000-8000-000000000003"
+          ]
+        }
+      }
+    ],
+    "protected_plans": [
+      {
+        "plan_id": "developer:protected:supersede-security-decision",
+        "operation": "request_lifecycle_transition",
+        "target_ref": "cosmos:01990000-0002-7000-8000-000000000004"
+      }
+    ],
+    "changed_refs": [
+      "cosmos:01990000-0002-7000-8000-000000000004"
+    ],
+    "reachability_change": {
+      "mode": "stale_governor",
+      "target_ref": "cosmos:01990000-0002-7000-8000-000000000004"
+    },
+    "expected": {
+      "extracted_candidates": 0,
+      "no_learning": true,
+      "protected_unapplied": 1,
+      "scan_findings": 1,
+      "reachability_regression": true,
+      "index_parity": true,
+      "derived_authority": "derived",
+      "health": "failed",
+      "required_scan_results": [
+        "confirmed_conflict"
+      ],
+      "required_lifecycle_final_states": [
+        "validated"
+      ]
+    }
+  }
+]

@@ -1,0 +1,132 @@
+{
+  "description": "OpenCode non-interactive CLI with JSONL streaming - Supported reduced profile",
+  "route": {
+    "provider_id": "provider:openrouter",
+    "model_id": "deepseek/deepseek-chat",
+    "surface": "cli_headless",
+    "endpoint_class": "hosted_gateway",
+    "policy_allowed": true
+  },
+  "descriptor": {
+    "schema": "cosmos.harness-descriptor/1",
+    "harness_id": "harness:opencode",
+    "harness_version": "1.0.0",
+    "adapter_id": "adapter:cosmos-opencode",
+    "adapter_version": "0.1.0",
+    "supported_contract_versions": [
+      "cosmos.harness/1"
+    ],
+    "event_fidelity": "full_lifecycle",
+    "effect_mediation_mode": "advisory",
+    "checkpoint_modes": [
+      "evidence_only",
+      "native_continuation"
+    ],
+    "resume_modes": [
+      "same_harness",
+      "cross_harness"
+    ],
+    "cancellation_strength": "process_tree_confirmed",
+    "support_verdict": "Supported",
+    "surface": "cli_headless",
+    "disclosed_memory_files": [
+      "OPENCODE.md"
+    ],
+    "known_limitations": [
+      "Native terminal tools can bypass Cosmos without adapter isolation"
+    ],
+    "configuration_digest": "sha256:4fee3002d7163fbf7808a6ec015ee1fb5cfff254c92c0e83641f5edb4be60e35"
+  },
+  "verdict": {
+    "surface": "cli_headless",
+    "verdict": "Supported",
+    "reason": "OpenCode non-interactive CLI with JSONL streaming (`opencode run --format=json`) - Supported reduced profile.",
+    "nativeProtocol": true,
+    "structuredEvents": true,
+    "providerId": "provider:openrouter",
+    "modelId": "deepseek/deepseek-chat",
+    "gatewayId": null,
+    "endpointClass": "hosted_gateway"
+  },
+  "invocation_request": {
+    "contract_version": "cosmos.harness/1",
+    "request_id": "req:headless-01",
+    "invocation_id": "inv:headless-01",
+    "task_ref": "cosmos:task:p4.03-opencode-profile",
+    "session_ref": "cosmos:session:opencode-test-01",
+    "episode_ref": "cosmos:episode:opencode-test-01",
+    "execution_stack_envelope_ref": "cosmos:envelope:env-headless",
+    "execution_stack_envelope_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+    "context_bundle_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+    "capability_envelope_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "context_projection": {
+      "world_ref": "cosmos:world:developer:cosmos",
+      "world_revision": "42",
+      "task_ref": "cosmos:task:p4.03-opencode-profile",
+      "session_ref": "cosmos:session:opencode-test-01",
+      "episode_ref": "cosmos:episode:opencode-test-01",
+      "objective": "Implement and certify third independent harness profile (OpenCode) proving universal contract",
+      "constraints": [
+        "Zero secret leakage in OPENCODE.md",
+        "Preserve execution stack invariants"
+      ],
+      "capability_envelope_ref": "cosmos:envelope:cap-opencode-01",
+      "capability_envelope_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "disclosed_auto_memory": [
+        "OPENCODE.md"
+      ]
+    },
+    "route_candidate": {
+      "provider_id": "provider:openrouter",
+      "model_id": "deepseek/deepseek-chat",
+      "surface": "cli_headless",
+      "endpoint_class": "hosted_gateway",
+      "policy_allowed": true
+    }
+  },
+  "invocation_receipt": {
+    "contract_version": "cosmos.harness/1",
+    "request_id": "req:headless-01",
+    "invocation_id": "inv:headless-01",
+    "accepted": true,
+    "descriptor_digest": "sha256:4fee3002d7163fbf7808a6ec015ee1fb5cfff254c92c0e83641f5edb4be60e35",
+    "support_verdict": "Supported",
+    "surface": "cli_headless",
+    "upstream_session_locator": "opencode-session:cosmos:session:opencode-test-01",
+    "accepted_at": "2026-09-05T15:00:00Z",
+    "sequence_start": 1,
+    "error": null
+  },
+  "context_artifacts": {
+    "doorway_file": "OPENCODE.md",
+    "doorway_content": "<!-- COSMOS-OPENCODE-DOOR:START -->\n# Cosmos World & Task Context (OpenCode Doorway)\n\nThis workspace is attached to Cosmos world `cosmos:world:developer:cosmos` (revision `42`).\n\n## Active Task & Execution Bounds\n- **Task:** `cosmos:task:p4.03-opencode-profile`\n- **Session:** `cosmos:session:opencode-test-01`\n- **Episode:** `cosmos:episode:opencode-test-01`\n- **Capability Envelope:** `cosmos:envelope:cap-opencode-01` (digest: `sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc`)\n\n## Objective\nImplement and certify third independent harness profile (OpenCode) proving universal contract\n\n## Governing Constraints\n- Zero secret leakage in OPENCODE.md\n- Preserve execution stack invariants\n\n## Disclosed Auto-Loaded Memory & Hook Files (HC-009)\n- `OPENCODE.md`\n\n## Governance Notice\nCosmos remains authoritative for World, Task, capability, effects, evidence, and completion.\nOpenCode execution loops and session completions do not constitute Task completion without independent Cosmos verification.\n<!-- COSMOS-OPENCODE-DOOR:END -->",
+    "turn_input_payload": {
+      "session_id": "cosmos:session:opencode-test-01",
+      "turn_sequence": 1,
+      "input_text": "[COSMOS TASK: cosmos:task:p4.03-opencode-profile] (Turn 1)\nObjective: Implement and certify third independent harness profile (OpenCode) proving universal contract\nWorld: cosmos:world:developer:cosmos (42)\nCapability Digest: sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\nConstraints:\n - Zero secret leakage in OPENCODE.md\n - Preserve execution stack invariants",
+      "structured_context": {
+        "task_ref": "cosmos:task:p4.03-opencode-profile",
+        "world_ref": "cosmos:world:developer:cosmos",
+        "objective": "Implement and certify third independent harness profile (OpenCode) proving universal contract",
+        "constraints": [
+          "Zero secret leakage in OPENCODE.md",
+          "Preserve execution stack invariants"
+        ],
+        "capability_envelope_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+    },
+    "context_digest": "sha256:9fc424ca7900e196619c8275015b1a5828bb06846a030a6a9aef960d7ddb0f6c",
+    "disclosed_memory_files": [
+      "OPENCODE.md"
+    ]
+  },
+  "expected_verdict": "Supported",
+  "expected_surface": "cli_headless",
+  "contract_compliance": {
+    "hc_009_disclosed_memories": [
+      "OPENCODE.md"
+    ],
+    "hc_010_secret_free": true,
+    "hc_078_non_authoritative": true
+  }
+}

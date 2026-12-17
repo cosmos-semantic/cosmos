@@ -1,0 +1,118 @@
+{
+  "actual_route": {
+    "adapter_id": "adapter:local-runtime",
+    "adapter_version": "1.0.0",
+    "capability_descriptor_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444",
+    "capability_descriptor_ref": "model-capability:alpha-reasoner",
+    "endpoint_class": "local",
+    "gateway_configuration_digest": null,
+    "gateway_id": null,
+    "gateway_version": null,
+    "model_id": "model:local-instruct",
+    "model_revision": null,
+    "protocol_version": "local-chat/1",
+    "provider_id": "provider:local",
+    "provider_request_id": "local-request:0",
+    "provider_response_id": "local-response:0",
+    "region": null,
+    "source_authority": "adapter_derived",
+    "tool_protocol": "json_schema"
+  },
+  "data_handling": {
+    "credential_profile_ref": null,
+    "data_classification": "internal",
+    "data_policy_profile_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+    "data_policy_profile_ref": "data-policy:local-only",
+    "excluded_content": [
+      "credential_values",
+      "unrestricted_prompt_transcripts",
+      "private_reasoning"
+    ],
+    "observed_region": null,
+    "observed_retention_class": "none",
+    "observed_training_use": false
+  },
+  "evidence": {
+    "completed_tool_call_digests": [
+      "sha256:8888888888888888888888888888888888888888888888888888888888888888"
+    ],
+    "evidence_refs": [
+      "artifact:provider-log-direct-0"
+    ],
+    "previous_receipt_digest": null,
+    "request_payload_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+    "response_digest": "sha256:7777777777777777777777777777777777777777777777777777777777777777",
+    "signer_ref": "signer:cosmos-runtime"
+  },
+  "identity": {
+    "attempt_ordinal": 0,
+    "episode_ref": "episode:local",
+    "execution_stack_envelope_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "execution_stack_envelope_ref": "envelope:local",
+    "fallback_reason_code": null,
+    "parent_attempt_ref": null,
+    "route_attempt_id": "route-attempt:local-0",
+    "routing_decision_id": "routing-decision:local",
+    "routing_policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "routing_request_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+    "routing_request_id": "routing-request:local",
+    "session_ref": "session:primary",
+    "task_ref": "task:route-contract",
+    "tenant_ref": null,
+    "world_ref": "world:alpha"
+  },
+  "outcome": {
+    "dispatch_acceptance": "accepted",
+    "error_category": null,
+    "fallback_eligible": false,
+    "finish_reason": "stop",
+    "status": "completed"
+  },
+  "receipt_digest": "sha256:21f4c3c3f0d3fd728df16265a3684379080d074557143dedbd03ef50ddc77265",
+  "receipt_id": "route-receipt:local-0",
+  "requested_route": {
+    "allowed_gateway_ids": [],
+    "allowed_model_ids": [
+      "model:local-instruct"
+    ],
+    "allowed_provider_ids": [
+      "provider:local"
+    ],
+    "allowed_regions": [],
+    "currency": null,
+    "data_classification": "internal",
+    "deadline": "2026-09-04T12:05:00Z",
+    "fallback_allowed": false,
+    "maximum_cost": null,
+    "maximum_retention_class": "none",
+    "required_context_tokens": 32768,
+    "required_modalities": [
+      "text"
+    ],
+    "required_tool_protocols": [
+      "json_schema"
+    ],
+    "selection": "explicit",
+    "structured_output_required": true,
+    "training_use_allowed": false
+  },
+  "schema": "cosmos.model-route-receipt/1",
+  "timing": {
+    "accepted_at": "2026-09-04T12:00:02Z",
+    "cancellation_requested_at": null,
+    "completed_at": "2026-09-04T12:00:05Z",
+    "dispatched_at": "2026-09-04T12:00:01Z",
+    "first_token_at": "2026-09-04T12:00:03Z",
+    "queued_at": "2026-09-04T12:00:00Z"
+  },
+  "usage": {
+    "cached_tokens": null,
+    "cost": null,
+    "currency": null,
+    "input_tokens": null,
+    "measurement_source": "estimate",
+    "output_tokens": null,
+    "reasoning_tokens": null,
+    "tool_tokens": null
+  }
+}

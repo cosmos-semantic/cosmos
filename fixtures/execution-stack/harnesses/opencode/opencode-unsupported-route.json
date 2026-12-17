@@ -1,0 +1,57 @@
+{
+  "description": "Unauthorized / policy-denied model route in OpenCode - strictly Unsupported",
+  "route": {
+    "provider_id": "provider:unknown-vendor",
+    "model_id": "unauthorized-model",
+    "policy_allowed": false
+  },
+  "descriptor": {
+    "schema": "cosmos.harness-descriptor/1",
+    "harness_id": "harness:opencode",
+    "harness_version": "1.0.0",
+    "adapter_id": "adapter:cosmos-opencode",
+    "adapter_version": "0.1.0",
+    "supported_contract_versions": [
+      "cosmos.harness/1"
+    ],
+    "event_fidelity": "terminal_only",
+    "effect_mediation_mode": "advisory",
+    "checkpoint_modes": [
+      "evidence_only",
+      "native_continuation"
+    ],
+    "resume_modes": [
+      "same_harness",
+      "cross_harness"
+    ],
+    "cancellation_strength": "process_tree_confirmed",
+    "support_verdict": "Unsupported",
+    "surface": "acp_server",
+    "disclosed_memory_files": [
+      "OPENCODE.md"
+    ],
+    "known_limitations": [
+      "Native terminal tools can bypass Cosmos without adapter isolation"
+    ],
+    "configuration_digest": "sha256:436423bc92e2a9649ff148f6a2a172440d410d973ae828ad727128677f8e99f2"
+  },
+  "verdict": {
+    "surface": "acp_server",
+    "verdict": "Unsupported",
+    "reason": "Model route is denied by governing policy or capability constraint.",
+    "nativeProtocol": false,
+    "structuredEvents": false,
+    "providerId": "provider:unknown-vendor",
+    "modelId": "unauthorized-model",
+    "gatewayId": null,
+    "endpointClass": "direct"
+  },
+  "expected_verdict": "Unsupported",
+  "contract_compliance": {
+    "hc_009_disclosed_memories": [
+      "OPENCODE.md"
+    ],
+    "hc_010_secret_free": true,
+    "hc_078_non_authoritative": true
+  }
+}

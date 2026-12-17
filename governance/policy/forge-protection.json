@@ -1,0 +1,13 @@
+{
+  "schema": "cosmos.forge-protection-policy/1",
+  "description": "Cosmos observes (never applies) whether the forge's branch protection matches this policy, and alarms on drift each session until an authority reconciles it. The agent is observe-only; applying/removing protection requires an authority the agent does not hold (operator or a separate Cosmos service identity). Design: docs/design/FORGE-PROTECTION-OBSERVE-AND-ALARM.md. Governed file: edits are a security-policy change.",
+  "forge_protection": "required",
+  "protected_branch": "main",
+  "required_check": "cosmos-certification",
+  "modes": {
+    "required": "Drift from the enforced state raises a persistent alarm every session until reconciled.",
+    "advisory": "Drift is reported once, not persistently.",
+    "off": "No observation (explicit opt-out; discouraged)."
+  },
+  "operator_note": "Day-one default is observe-and-alarm: Cosmos surfaces missing/weak protection but does NOT apply it. Making protection authoritative requires an operator action (apply branch protection + scope the agent token without admin) or a future Cosmos service identity that reconciles it. See docs/operations/github-branch-protection.md."
+}

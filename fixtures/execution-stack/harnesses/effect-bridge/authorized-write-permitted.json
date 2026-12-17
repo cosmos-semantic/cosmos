@@ -1,0 +1,48 @@
+{
+  "description": "Authorized write within envelope paths permitted and issued single-use permit",
+  "request": {
+    "harness_id": "opencode",
+    "tool_name": "write_to_file",
+    "raw_arguments": {
+      "TargetFile": "C:/Users/Harvey/Cosmos/src/app.ts",
+      "CodeContent": "export const status = \"ok\";"
+    },
+    "task_ref": "cosmos:task:p4.04-compliant-task",
+    "session_ref": "cosmos:session:comp-s1",
+    "episode_ref": "cosmos:episode:comp-e1",
+    "capability_envelope": {
+      "capability_envelope_ref": "cosmos:envelope:p4.04-sandbox-01",
+      "capability_envelope_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "workspace_root": "C:/Users/Harvey/Cosmos",
+      "allowed_write_paths": [
+        "src/",
+        "docs/",
+        "integrations/"
+      ],
+      "allowed_commands": [
+        "npm",
+        "git",
+        "node",
+        "python"
+      ],
+      "allow_network_egress": false,
+      "allowed_credential_profiles": [
+        "profile:developer-sandbox"
+      ],
+      "allow_subprocesses": true
+    },
+    "request_id": "req:compliant-write-01"
+  },
+  "decision": {
+    "decision": "allow",
+    "violation_code": null,
+    "reason": "Effect 'filesystem.write' successfully authorized by capability envelope.",
+    "attempted_effect_digest": "sha256:0ea67177f9f7a583f96f3f4e491b3c3662e0d295b0de8ba864b03045e2caf6af",
+    "permit_id": "permit:eaee1026e0bab277d0a4",
+    "evidence_refs": [
+      "evidence:authorization-0ea67177f9f7"
+    ],
+    "evaluated_at": "2026-09-06T01:01:02.945Z"
+  },
+  "verification_gate": "compliant_effect_permitted"
+}

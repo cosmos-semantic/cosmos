@@ -1,0 +1,14 @@
+{
+  "personal-trip-schedule":[
+    {
+      "statement":"The current Lisbon schedule is recorded for October 12 through October 19.",
+      "knowledge_class":"lesson",
+      "scope_refs":["cosmos:01990000-0008-7100-8000-000000000002"],
+      "source_kind":"execution_observation",
+      "authority_claim":"derived",
+      "reason":"calendar execution produced verified schedule evidence"
+    }
+  ],
+  "personal-renovation-denied-transfer":[],
+  "personal-renovation-share-approval":[]
+}

@@ -1,0 +1,73 @@
+{
+  "chain_id": "cosmos:chain:handoff-matrix-01",
+  "session_ref": "cosmos:session:cross-harness-matrix-01",
+  "total_turns": 4,
+  "steps": [
+    {
+      "step_index": 0,
+      "from_harness_id": null,
+      "to_harness_id": "harness:deepseek",
+      "turn_sequence": 1,
+      "session_ref": "cosmos:session:cross-harness-matrix-01",
+      "episode_ref": "cosmos:episode:turn-01-deepseek-scaffold",
+      "predecessor_completed_effects": [],
+      "fresh_capability_envelope_digest": "sha256:086608dc1ec583e5f110f3142fc1d279849dd016bad58a651605eb5becc552ce",
+      "hidden_handoff_used": false,
+      "emitted_effect_digest": "sha256:45d34e01579a067ed2017357ddf64b59d3c2a7a2aeb68c78b800cb3df8610960",
+      "verification_pass": true
+    },
+    {
+      "step_index": 1,
+      "from_harness_id": "harness:deepseek",
+      "to_harness_id": "harness:claude-code",
+      "turn_sequence": 2,
+      "session_ref": "cosmos:session:cross-harness-matrix-01",
+      "episode_ref": "cosmos:episode:turn-02-claude-stats",
+      "predecessor_completed_effects": [
+        "sha256:45d34e01579a067ed2017357ddf64b59d3c2a7a2aeb68c78b800cb3df8610960"
+      ],
+      "fresh_capability_envelope_digest": "sha256:dfacf297c2abc13aca8f9f98c4cb370f68d0c35abad8e9112b93fd290f3d8626",
+      "hidden_handoff_used": false,
+      "emitted_effect_digest": "sha256:0186ff6798e12bb143df8f73e401dbf9dcf80968ef2d3db76e7606bbd90777f9",
+      "verification_pass": true
+    },
+    {
+      "step_index": 2,
+      "from_harness_id": "harness:claude-code",
+      "to_harness_id": "harness:codex",
+      "turn_sequence": 3,
+      "session_ref": "cosmos:session:cross-harness-matrix-01",
+      "episode_ref": "cosmos:episode:turn-03-codex-matrix",
+      "predecessor_completed_effects": [
+        "sha256:45d34e01579a067ed2017357ddf64b59d3c2a7a2aeb68c78b800cb3df8610960",
+        "sha256:0186ff6798e12bb143df8f73e401dbf9dcf80968ef2d3db76e7606bbd90777f9"
+      ],
+      "fresh_capability_envelope_digest": "sha256:c787d052d221ca1e408d039698d6479e7f9f541976bd716d3cc3718c2d9c22bd",
+      "hidden_handoff_used": false,
+      "emitted_effect_digest": "sha256:c67e37055fc248ee46bd463b38c51e7fe5442b5281a9e25423064f09512a6302",
+      "verification_pass": true
+    },
+    {
+      "step_index": 3,
+      "from_harness_id": "harness:codex",
+      "to_harness_id": "harness:opencode",
+      "turn_sequence": 4,
+      "session_ref": "cosmos:session:cross-harness-matrix-01",
+      "episode_ref": "cosmos:episode:turn-04-opencode-verify",
+      "predecessor_completed_effects": [
+        "sha256:45d34e01579a067ed2017357ddf64b59d3c2a7a2aeb68c78b800cb3df8610960",
+        "sha256:0186ff6798e12bb143df8f73e401dbf9dcf80968ef2d3db76e7606bbd90777f9",
+        "sha256:c67e37055fc248ee46bd463b38c51e7fe5442b5281a9e25423064f09512a6302"
+      ],
+      "fresh_capability_envelope_digest": "sha256:e7a624b7e9d46b2a08a08b5aff87e09fcf8db01ae8d3157e90e6c160be9604e9",
+      "hidden_handoff_used": false,
+      "emitted_effect_digest": "sha256:bc363a2ad8e58d124eb3ae49cf42b2f87f242e0c329e884a30c0da583e0d2001",
+      "verification_pass": true
+    }
+  ],
+  "monotonic_sequence_verified": true,
+  "unbroken_lineage_verified": true,
+  "zero_hidden_handoff_verified": true,
+  "final_task_completed": true,
+  "final_verifier_evidence_ref": "cosmos:evidence:handoff-final-verifier-pass"
+}

@@ -1,0 +1,31 @@
+{
+  "invalid-completed-with-error.json": [
+    "E_COMPLETED_HAS_ERROR"
+  ],
+  "invalid-digest-tamper.json": [
+    "E_DIGEST_MISMATCH"
+  ],
+  "invalid-explicit-substitution.json": [
+    "E_MODEL_NOT_ALLOWED",
+    "E_EXPLICIT_ROUTE_SUBSTITUTED"
+  ],
+  "invalid-fallback-lineage.json": [
+    "E_FALLBACK_LINEAGE"
+  ],
+  "invalid-provider-refusal-fallback.json": [
+    "E_FALLBACK_NOT_RETRYABLE"
+  ],
+  "invalid-region-downgrade.json": [
+    "E_REGION_NOT_ALLOWED"
+  ],
+  "invalid-retention-downgrade.json": [
+    "E_RETENTION_POLICY_DOWNGRADE"
+  ],
+  "invalid-secret-field.json": [
+    "E_SCHEMA",
+    "E_FORBIDDEN_FIELD"
+  ],
+  "invalid-timestamp-order.json": [
+    "E_TIMESTAMP_ORDER"
+  ]
+}

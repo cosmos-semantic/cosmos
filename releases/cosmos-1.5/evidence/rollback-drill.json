@@ -1,0 +1,15 @@
+{
+  "schema": "cosmos.rollback-drill-evidence/1",
+  "recorded": "2026-09-04",
+  "source_release": "cosmos-v1.5.0",
+  "fixture": "Developer Cosmos phase8 proof World",
+  "backup_verified": true,
+  "restore_verified": true,
+  "restored_to_new_copy": true,
+  "restored_matches_pre_migration": true,
+  "live_mutation_was_not_overwritten": true,
+  "sqlite_integrity": "ok",
+  "foreign_key_violations": 0,
+  "graph_canonical_sha256": "c7a8f05ca6c2436181c38bd1f011e0bf8bf0dcb79abe19717b4e24fdb6266b05",
+  "schema_ddl_sha256": "f7e255b99100b65efc5d5e331c74df4706c912044b1d06df605af1f96888c44c"
+}

@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cosmos.invalid/schemas/model-route-receipt.schema.json",
+  "title": "Cosmos Model Route Receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "receipt_id", "identity", "requested_route", "actual_route", "data_handling", "timing", "outcome", "usage", "evidence", "receipt_digest"],
+  "$defs": {
+    "ref": {"type": "string", "minLength": 1, "maxLength": 512},
+    "nullableRef": {"type": ["string", "null"], "minLength": 1, "maxLength": 512},
+    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "nullableDigest": {"type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$"},
+    "timestamp": {"type": "string", "format": "date-time"},
+    "nullableTimestamp": {"type": ["string", "null"], "format": "date-time"},
+    "refs": {"type": "array", "items": {"$ref": "#/$defs/ref"}, "uniqueItems": true},
+    "sourceAuthority": {"enum": ["cosmos_observed", "adapter_derived", "gateway_claim", "provider_claim", "estimate"]}
+  },
+  "properties": {
+    "schema": {"const": "cosmos.model-route-receipt/1"},
+    "receipt_id": {"$ref": "#/$defs/ref"},
+    "identity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["tenant_ref", "world_ref", "task_ref", "session_ref", "episode_ref", "execution_stack_envelope_ref", "execution_stack_envelope_digest", "routing_request_id", "routing_request_digest", "routing_decision_id", "routing_policy_digest", "route_attempt_id", "attempt_ordinal", "parent_attempt_ref", "fallback_reason_code"],
+      "properties": {
+        "tenant_ref": {"$ref": "#/$defs/nullableRef"}, "world_ref": {"$ref": "#/$defs/ref"}, "task_ref": {"$ref": "#/$defs/ref"}, "session_ref": {"$ref": "#/$defs/ref"}, "episode_ref": {"$ref": "#/$defs/ref"}, "execution_stack_envelope_ref": {"$ref": "#/$defs/ref"}, "execution_stack_envelope_digest": {"$ref": "#/$defs/digest"}, "routing_request_id": {"$ref": "#/$defs/ref"}, "routing_request_digest": {"$ref": "#/$defs/digest"}, "routing_decision_id": {"$ref": "#/$defs/ref"}, "routing_policy_digest": {"$ref": "#/$defs/digest"}, "route_attempt_id": {"$ref": "#/$defs/ref"}, "attempt_ordinal": {"type": "integer", "minimum": 0}, "parent_attempt_ref": {"$ref": "#/$defs/nullableRef"}, "fallback_reason_code": {"type": ["string", "null"], "maxLength": 128}
+      }
+    },
+    "requested_route": {
+      "type": "object", "additionalProperties": false,
+      "required": ["selection", "allowed_gateway_ids", "allowed_provider_ids", "allowed_model_ids", "required_modalities", "required_context_tokens", "required_tool_protocols", "structured_output_required", "allowed_regions", "data_classification", "maximum_retention_class", "training_use_allowed", "maximum_cost", "currency", "deadline", "fallback_allowed"],
+      "properties": {
+        "selection": {"enum": ["explicit", "policy_derived"]}, "allowed_gateway_ids": {"$ref": "#/$defs/refs"}, "allowed_provider_ids": {"$ref": "#/$defs/refs"}, "allowed_model_ids": {"$ref": "#/$defs/refs"}, "required_modalities": {"type": "array", "items": {"enum": ["text", "image", "audio", "video", "embeddings"]}, "uniqueItems": true}, "required_context_tokens": {"type": "integer", "minimum": 1}, "required_tool_protocols": {"type": "array", "items": {"enum": ["json_schema", "mcp", "provider_native"]}, "uniqueItems": true}, "structured_output_required": {"type": "boolean"}, "allowed_regions": {"$ref": "#/$defs/refs"}, "data_classification": {"enum": ["public", "internal", "confidential", "restricted"]}, "maximum_retention_class": {"enum": ["none", "transient", "bounded", "provider_default"]}, "training_use_allowed": {"type": "boolean"}, "maximum_cost": {"type": ["number", "null"], "minimum": 0}, "currency": {"type": ["string", "null"], "pattern": "^[A-Z]{3}$"}, "deadline": {"$ref": "#/$defs/timestamp"}, "fallback_allowed": {"type": "boolean"}
+      }
+    },
+    "actual_route": {
+      "type": "object", "additionalProperties": false,
+      "required": ["adapter_id", "adapter_version", "gateway_id", "gateway_version", "gateway_configuration_digest", "endpoint_class", "provider_id", "model_id", "model_revision", "region", "provider_request_id", "provider_response_id", "protocol_version", "tool_protocol", "capability_descriptor_ref", "capability_descriptor_digest", "source_authority"],
+      "properties": {
+        "adapter_id": {"$ref": "#/$defs/ref"}, "adapter_version": {"$ref": "#/$defs/ref"}, "gateway_id": {"$ref": "#/$defs/nullableRef"}, "gateway_version": {"type": ["string", "null"], "maxLength": 128}, "gateway_configuration_digest": {"$ref": "#/$defs/nullableDigest"}, "endpoint_class": {"enum": ["direct", "hosted_gateway", "enterprise_gateway", "local"]}, "provider_id": {"$ref": "#/$defs/ref"}, "model_id": {"$ref": "#/$defs/ref"}, "model_revision": {"type": ["string", "null"], "maxLength": 256}, "region": {"type": ["string", "null"], "maxLength": 128}, "provider_request_id": {"$ref": "#/$defs/nullableRef"}, "provider_response_id": {"$ref": "#/$defs/nullableRef"}, "protocol_version": {"$ref": "#/$defs/ref"}, "tool_protocol": {"enum": ["none", "json_schema", "mcp", "provider_native"]}, "capability_descriptor_ref": {"$ref": "#/$defs/ref"}, "capability_descriptor_digest": {"$ref": "#/$defs/digest"}, "source_authority": {"$ref": "#/$defs/sourceAuthority"}
+      }
+    },
+    "data_handling": {
+      "type": "object", "additionalProperties": false,
+      "required": ["data_classification", "data_policy_profile_ref", "data_policy_profile_digest", "observed_region", "observed_retention_class", "observed_training_use", "credential_profile_ref", "excluded_content"],
+      "properties": {
+        "data_classification": {"enum": ["public", "internal", "confidential", "restricted"]}, "data_policy_profile_ref": {"$ref": "#/$defs/ref"}, "data_policy_profile_digest": {"$ref": "#/$defs/digest"}, "observed_region": {"type": ["string", "null"], "maxLength": 128}, "observed_retention_class": {"enum": ["none", "transient", "bounded", "provider_default", "unknown"]}, "observed_training_use": {"type": ["boolean", "null"]}, "credential_profile_ref": {"$ref": "#/$defs/nullableRef"}, "excluded_content": {"type": "array", "minItems": 3, "maxItems": 3, "uniqueItems": true, "items": {"enum": ["credential_values", "unrestricted_prompt_transcripts", "private_reasoning"]}, "allOf": [{"contains": {"const": "credential_values"}}, {"contains": {"const": "unrestricted_prompt_transcripts"}}, {"contains": {"const": "private_reasoning"}}]}
+      }
+    },
+    "timing": {
+      "type": "object", "additionalProperties": false,
+      "required": ["queued_at", "dispatched_at", "accepted_at", "first_token_at", "completed_at", "cancellation_requested_at"],
+      "properties": {"queued_at": {"$ref": "#/$defs/timestamp"}, "dispatched_at": {"$ref": "#/$defs/nullableTimestamp"}, "accepted_at": {"$ref": "#/$defs/nullableTimestamp"}, "first_token_at": {"$ref": "#/$defs/nullableTimestamp"}, "completed_at": {"$ref": "#/$defs/nullableTimestamp"}, "cancellation_requested_at": {"$ref": "#/$defs/nullableTimestamp"}}
+    },
+    "outcome": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "finish_reason", "dispatch_acceptance", "error_category", "fallback_eligible"],
+      "properties": {"status": {"enum": ["completed", "failed", "cancelled", "indeterminate"]}, "finish_reason": {"type": ["string", "null"], "maxLength": 256}, "dispatch_acceptance": {"enum": ["not_accepted", "accepted", "unknown"]}, "error_category": {"type": ["string", "null"], "enum": [null, "routing_failure", "capability_mismatch", "policy_denied", "credential_unavailable", "authentication_failed", "rate_limited", "provider_unavailable", "timeout_before_acceptance", "timeout_after_acceptance", "protocol_error", "malformed_response", "provider_refusal", "budget_exhausted", "cancelled", "indeterminate"]}, "fallback_eligible": {"type": "boolean"}}
+    },
+    "usage": {
+      "type": "object", "additionalProperties": false,
+      "required": ["input_tokens", "output_tokens", "cached_tokens", "reasoning_tokens", "tool_tokens", "measurement_source", "cost", "currency"],
+      "properties": {"input_tokens": {"type": ["integer", "null"], "minimum": 0}, "output_tokens": {"type": ["integer", "null"], "minimum": 0}, "cached_tokens": {"type": ["integer", "null"], "minimum": 0}, "reasoning_tokens": {"type": ["integer", "null"], "minimum": 0}, "tool_tokens": {"type": ["integer", "null"], "minimum": 0}, "measurement_source": {"$ref": "#/$defs/sourceAuthority"}, "cost": {"type": ["number", "null"], "minimum": 0}, "currency": {"type": ["string", "null"], "pattern": "^[A-Z]{3}$"}}
+    },
+    "evidence": {
+      "type": "object", "additionalProperties": false,
+      "required": ["request_payload_digest", "response_digest", "completed_tool_call_digests", "evidence_refs", "previous_receipt_digest", "signer_ref"],
+      "properties": {"request_payload_digest": {"$ref": "#/$defs/digest"}, "response_digest": {"$ref": "#/$defs/nullableDigest"}, "completed_tool_call_digests": {"type": "array", "items": {"$ref": "#/$defs/digest"}, "uniqueItems": true}, "evidence_refs": {"$ref": "#/$defs/refs"}, "previous_receipt_digest": {"$ref": "#/$defs/nullableDigest"}, "signer_ref": {"$ref": "#/$defs/nullableRef"}}
+    },
+    "receipt_digest": {"$ref": "#/$defs/digest"}
+  }
+}

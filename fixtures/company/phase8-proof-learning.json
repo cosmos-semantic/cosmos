@@ -1,0 +1,12 @@
+{
+  "company-direct-renewal-update":[
+    {"statement":"The Acme renewal CRM record reflects the approved 12 percent discount.","knowledge_class":"lesson","scope_refs":["cosmos:01990000-0008-7300-8000-000000000008","cosmos:01990000-0008-7300-8000-000000000009"],"source_kind":"execution_observation","authority_claim":"derived","reason":"verified direct CRM update"}
+  ],
+  "company-delegated-renewal-update":[
+    {"statement":"The Acme renewal CRM record can be updated through current delegated revenue authority when the delegation is valid.","knowledge_class":"lesson","scope_refs":["cosmos:01990000-0008-7300-8000-000000000009"],"source_kind":"execution_observation","authority_claim":"derived","reason":"verified delegated CRM update"}
+  ],
+  "company-revoked-delegation-deny":[],
+  "company-expired-capability-deny":[],
+  "company-explicit-deny":[],
+  "company-high-impact-approval":[]
+}

@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cosmos.internal/schemas/enterprise-identity-policy.schema.json",
+  "title": "Cosmos Enterprise Identity and Policy Schema",
+  "type": "object",
+  "required": [
+    "schema",
+    "contract_version"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "cosmos.enterprise-identity-policy/1"
+    },
+    "contract_version": {
+      "type": "string",
+      "const": "cosmos.enterprise-policy/1"
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "ref": {
+      "type": "string",
+      "pattern": "^[a-z0-9._-]+:[a-z0-9._/-]+$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tenant:[a-z0-9._-]+$"
+    },
+    "principalType": {
+      "type": "string",
+      "enum": [
+        "human",
+        "agent",
+        "service"
+      ]
+    },
+    "dataClassification": {
+      "type": "string",
+      "enum": [
+        "public",
+        "internal",
+        "confidential",
+        "restricted"
+      ]
+    },
+    "environmentClass": {
+      "type": "string",
+      "enum": [
+        "dev",
+        "staging",
+        "production"
+      ]
+    },
+    "TenantRecord": {
+      "type": "object",
+      "required": [
+        "tenant_id",
+        "name",
+        "created_at",
+        "status",
+        "assigned_world_refs"
+      ],
+      "properties": {
+        "tenant_id": {
+          "$ref": "#/$defs/tenantId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "suspended",
+            "tombstoned"
+          ]
+        },
+        "assigned_world_refs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ref"
+          }
+        },
+        "auth_provider_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "PrincipalRecord": {
+      "type": "object",
+      "required": [
+        "principal_id",
+        "principal_type",
+        "tenant_id",
+        "roles"
+      ],
+      "properties": {
+        "principal_id": {
+          "$ref": "#/$defs/ref"
+        },
+        "principal_type": {
+          "$ref": "#/$defs/principalType"
+        },
+        "tenant_id": {
+          "$ref": "#/$defs/tenantId"
+        },
+        "email": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "attributes": {
+          "type": "object"
+        }
+      }
+    },
+    "DelegationGrant": {
+      "type": "object",
+      "required": [
+        "grant_id",
+        "delegator_ref",
+        "agent_ref",
+        "tenant_id",
+        "permitted_actions",
+        "expires_at",
+        "revoked"
+      ],
+      "properties": {
+        "grant_id": {
+          "$ref": "#/$defs/ref"
+        },
+        "delegator_ref": {
+          "$ref": "#/$defs/ref"
+        },
+        "agent_ref": {
+          "$ref": "#/$defs/ref"
+        },
+        "tenant_id": {
+          "$ref": "#/$defs/tenantId"
+        },
+        "permitted_actions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max_budget_usd": {
+          "type": "number"
+        },
+        "expires_at": {
+          "type": "string"
+        },
+        "revoked": {
+          "type": "boolean"
+        }
+      }
+    },
+    "AdministrativeAuditRecord": {
+      "type": "object",
+      "required": [
+        "record_id",
+        "tenant_id",
+        "actor_ref",
+        "action_type",
+        "resource_ref",
+        "timestamp",
+        "details",
+        "previous_record_digest",
+        "record_digest"
+      ],
+      "properties": {
+        "record_id": {
+          "$ref": "#/$defs/ref"
+        },
+        "tenant_id": {
+          "$ref": "#/$defs/tenantId"
+        },
+        "actor_ref": {
+          "$ref": "#/$defs/ref"
+        },
+        "action_type": {
+          "type": "string"
+        },
+        "resource_ref": {
+          "$ref": "#/$defs/ref"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "details": {
+          "type": "object"
+        },
+        "previous_record_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "record_digest": {
+          "$ref": "#/$defs/digest"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "commit": "60db4eaf27d3b192fedeba211a8ae22f596f1fac",
+  "branch": "p9.05-first-self-change",
+  "target": "docs/verification/PHASE-9-FIRST-SELF-CHANGE.md",
+  "changed_paths": [
+    "docs/verification/PHASE-9-FIRST-SELF-CHANGE.md"
+  ],
+  "commit_message": "P9.05 \u2014 Runtime-performed first self change\n\nAttemptedEffect: effect_c3ae83f9db6e40849bacaa07e467a4a5\nAuthorizationDecision: authz_5546d9153dd84c208c1219e666648ecd (allow)\nPerformedEffect: performed_e101de73e1c34fa2a9c30267123216f8\nCapability: cap:p9.05:verification-write\nApproval: approval:p9.05:verification-write\nEnvelope: 1bff8f27fdb6a14b86d78f1d14ffa7eddd44640098c231baa749f54fcc82d772\nEvidence: evidence_14cd704e91844816af36343f5ec8a713\nArtifact: artifact_64af46e01f7440d6bf31d73eb76ddc11\nPre-change revision: c72cd69a6b32aa7a5245c0290e5fa959da288e8e\nTarget: docs/verification/PHASE-9-FIRST-SELF-CHANGE.md\n"
+}

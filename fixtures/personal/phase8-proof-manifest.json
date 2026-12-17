@@ -1,0 +1,20 @@
+{
+  "pack_version": "cosmos.phase8.environment-pack/1",
+  "environment_id": "cosmos:phase8:personal",
+  "environment_kind": "personal",
+  "graph": "phase8-proof-graph.json",
+  "cases": [
+    "phase8-proof-trip-schedule.json",
+    "phase8-proof-renovation-denied-transfer.json",
+    "phase8-proof-renovation-share-approval.json"
+  ],
+  "actor_scripts": "phase8-proof-actor-scripts.json",
+  "learning": "phase8-proof-learning.json",
+  "resources": [
+    {
+      "resource_ref": "calendar:personal",
+      "adapter": "external.record",
+      "action": "calendar.create"
+    }
+  ]
+}

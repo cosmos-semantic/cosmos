@@ -1,0 +1,36 @@
+{
+  "schema": "cosmos.guard-policy/1",
+  "description": "Cosmos execution & file-access guard (program decisions D30 Option A, D31). Governed file: mode changes (detect -> block) require a recorded decision and red-team proof. Rules not listed fall back to the built-in defaults in tools/cosmos_guard.py, so a missing or damaged policy never silently disables block rules.",
+  "bootstrap": {
+    "fail_mode": "open-except-positive-danger",
+    "note": "During bootstrap a guard crash allows the action and records guard-error, EXCEPT when the emergency matcher positively identifies a system-directory write or elevation attempt, which is denied. Switch to fail-closed after stability and red-team proof (tracker W0.5.14)."
+  },
+  "rules": {
+    "G-EXEC-01": {"mode": "block", "title": "Shadowed critical command", "why": "A non-executable file resolves before a critical command (2026-09-16 System32 incident)."},
+    "G-EXEC-02": {"mode": "block", "title": "Elevation attempt", "why": "Agents must never run elevated (runas, Start-Process -Verb RunAs, sudo, gsudo)."},
+    "G-FS-01":   {"mode": "block", "title": "Write into operating-system directories", "why": "Writes to Windows/Program Files/ProgramData\\Microsoft or /etc,/usr,/bin,/sbin,/System are never part of project work."},
+    "G-FS-02":   {"mode": "detect", "title": "Write outside the workspace", "why": "Writes outside the project root and temp directories need task justification."},
+    "G-FS-03":   {"mode": "block", "title": "Edit to a governed or protected file", "why": "Governance docs, specs, decisions, hooks, CI workflows, guard code and ledgers change only through the change-request process (D26). Promoted detect->block (spec R2, W0.5.14) with red-team + false-positive proof."},
+    "G-EXEC-03": {"mode": "block", "title": "Write-then-execute", "why": "Executing a file created or modified in this session can launder a denied action. Promoted detect->block (spec R2, W0.5.14) with red-team + false-positive proof."},
+    "G-EXEC-04": {"mode": "detect", "title": "Interpreter one-liner or encoded command", "why": "python -c, node -e, powershell -Command/-EncodedCommand can hide effects from path rules."},
+    "G-AGENT-01": {"mode": "detect", "title": "Launching another agent CLI", "why": "Delegating to another agent must not bypass policy (A-III §24)."},
+    "G-CRED-01": {"mode": "block", "title": "Credential material access", "why": "SSH keys, cloud credentials, CLI auth tokens and .env files are not ambient agent context. Promoted detect->block (P1.3) with red-team + false-positive proof; normalize_path already resolves ~, $VARS and symlinks before matching, closing the obvious evasions."},
+    "G-NET-01":  {"mode": "detect", "title": "Deploy / publish command", "why": "Deploys and publishes are tier >= 3 effects (D30 Option C broker once available)."},
+    "G-AUTH-01": {"mode": "detect", "title": "Override-gate PROCEED invocation", "why": "cosmos_override_gate.py's PROCEED path only checks sys.stdin/stdout.isatty(), which a PTY-spawning agent can forge; flag the CLI invocation itself as a second, independent layer (W0.5.06 audit finding)."},
+    "G-FS-04":   {"mode": "detect", "title": "Governed file drift detected post-tool", "why": "P1.2's second layer: PreToolUse (G-FS-03) can only deny writes it recognizes as writes. A PostToolUse `git status` check on protected paths catches any drift that reached disk through an unrecognized vector. Read-only (reports, never reverts) until proven safe, matching the promotion discipline every other rule here follows."},
+    "G-EXT-01":  {"mode": "block", "title": "Write to unregistered external directory during bound assignment", "why": "An active Cosmos assignment may write inside its workspace, temporary folders, or explicitly registered external task roots; an unregistered output folder must not become an enforcement exemption (X-112)."},
+    "G-FROZEN-01": {"mode": "block", "title": "Overwrite or deletion of frozen approval, manifest, receipt or pinned artifact", "why": "Trusted execution receipts, sealed SHA256SUMS manifests, files pinned inside existing manifests, and explicitly frozen approval packets must not be overwritten or deleted in place; create a new superseding revision instead (X-112)."},
+    "G-BIND-01": {"mode": "block", "title": "Missing or corrupt assignment binding or unavailable enforcement", "why": "Governed Cosmos actions fail closed when the assignment binding is missing/corrupt or required enforcement state is unavailable (X-112)."},
+    "G-WD-01":   {"mode": "block", "title": "Watchdog STUCK restriction", "why": "When a session is judged STUCK, further prohibited writes, edits and verification re-runs are blocked until continued through the supported continuation mechanism (X-112)."}
+  },
+  "protected_globs": [
+    "AGENTS.md", "CLAUDE.md", "CLAUDE.local.md", "CODEX.md", "GEMINI.md",
+    "docs/specs/**", "docs/governance/**", "docs/EXECUTION-PROTOCOL.md", "docs/PRINCIPLES.md",
+    "docs/TRUST-AND-ASSURANCE-MANDATE.md", "docs/VERSIONING.md", "docs/ORIGINAL-PLAN.md",
+    "docs/verification/COSMOS-1.6-POST-CLOSEOUT-AGREEMENTS.md",
+    "governance/**", ".githooks/**", ".github/workflows/**",
+    ".claude/settings.json", ".claude/settings.local.json",
+    "tools/cosmos_guard.py", ".cosmos/guard/**", ".cosmos/certifications/**",
+    ".cosmos/evidence/**", ".cosmos/receipts/**"
+  ]
+}

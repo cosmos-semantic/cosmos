@@ -1,0 +1,1260 @@
+{
+  "schema": "cosmos.preservation-inventory/1",
+  "recorded_at_utc": "2026-11-07T18:18:19Z",
+  "source_root": "C:\\Users\\Harvey\\Documents\\Codex\\2026-10-28\\task\\jobobject-supervisor-candidate",
+  "source_root_untouched": true,
+  "total_files_on_disk": 2943,
+  "total_bytes_on_disk": 188736330,
+  "imported_file_count": 146,
+  "external_caches_and_scratch_summary": {
+    "packages": {
+      "count": 30,
+      "bytes": 82366179,
+      "sha256_of_listing": "F9DE54157C25315A8BBA60A39807A742D12AE2378BE5D40909B422588EB87261",
+      "provenance_lock": "PACKAGE-LOCK.csv / ASSEMBLY-LOCK.csv"
+    },
+    "runtime": {
+      "count": 31,
+      "bytes": 5665294,
+      "sha256_of_listing": "E2F26FC7A31BC00AB0985449928A759BE7F9264FBF5EDEBA03E79AA8334FD9B7",
+      "provenance_lock": "host-r1/PWSH-7.6.5-HOST-LOCK.csv"
+    },
+    "upstream": {
+      "count": 18,
+      "bytes": 1089785,
+      "sha256_of_listing": "7F8985E39EC654E383CB9BEBB31A8E7600141397E08BC454C8899AB198D46719",
+      "provenance_lock": "NuGet source reference"
+    },
+    "scratch": {
+      "count": 2718,
+      "bytes": 97502869,
+      "sha256_of_listing": "30DE0D91A9F38E112BD79E2736F287B6B5D2E6960F2243A8408B54C2FAF66915",
+      "provenance_lock": "disposable test scratch trees"
+    }
+  },
+  "known_differences_from_submitted_hashes": [
+    {
+      "path": "D1-DRIVER-r4-PACKET.md",
+      "previously_submitted_in": "r4 report",
+      "previously_submitted_sha256": "C9EE9D79E780E2CE8F93AF9D92BEED5F6E4A8D397268CF9DFF425E815F866373",
+      "current_disk_sha256": "5B49B4301EA017969F093E905F30B0E1D58F258661396C918F20B99FCE89411C",
+      "explanation": "Edited in place on disk after the r4 report submission (before r5 superseded it with D1-DRIVER-r5-PACKET.md) to note the wrapper/adapter integration discrepancy."
+    },
+    {
+      "path": "SHA256SUMS-f1-r4.txt",
+      "previously_submitted_in": "r4 report",
+      "previously_submitted_sha256": "3FD95116F8C1613FF7A61CD67E2479261E58B24DF4B6002CC7C312E11DCECE1E",
+      "current_disk_sha256": "342241777D3FB1A5D0AF1E54D1A0AEF5693837CCD935EB9473BAB840564E83CB",
+      "explanation": "Regenerated in place on disk after the r4 report submission to update the pin for the edited D1-DRIVER-r4-PACKET.md."
+    },
+    {
+      "path": "Invoke-JobContainedProcess-r2.ps1",
+      "previously_submitted_in": "initial r3 pre-control draft (not final r3 submission)",
+      "previously_submitted_sha256": "287A94D65F1F3E7A002FC1C4091439491CC5501EBFF22C6BD313906DF5BB379A",
+      "current_disk_sha256": "AEAD5B79DA3E031A388AE01B5B35F5EC40AAFFBEBBCE971110D03C21365A1A03",
+      "explanation": "Overwritten during r3 preparation when fixing PowerShell 5.1 UTF-8 BOM / dash encoding before running the final r3 controls."
+    }
+  ],
+  "missing_or_deleted_evidence": [
+    {
+      "path": "tests/f1-r1/receipts/f1-dryrun.json",
+      "last_known_sha256": "B138E92B3775B6D6C5A4A4B50CC5E88EC743DBC818E2E86415D381108FF63469",
+      "status": "deleted_during_r4_preparation",
+      "explanation": "Disposable dry-run receipt created while testing the F-1 harness before running the official f1-test-run-1.json receipt; removed before r4 manifest generation."
+    },
+    {
+      "path": "tests/f1-r1/scratch-dryrun/*",
+      "last_known_sha256": null,
+      "status": "deleted_during_r4_preparation",
+      "explanation": "Temporary scratch directory used by the F-1 dry-run prior to f1-test-run-1."
+    },
+    {
+      "path": "tests/integration-r5/receipts/launcher-test-run-1.json (and .txt)",
+      "last_known_sha256": null,
+      "status": "deleted_during_r5_preparation",
+      "explanation": "Intermediate receipt filename generated during r5 test script development before standardizing on integration-test-run-1.json/.txt; deleted prior to r5 submission."
+    },
+    {
+      "path": "tests/integration-r5/scratch-test-1/* and intermediate scratch-* directories",
+      "last_known_sha256": null,
+      "status": "deleted_during_r5_preparation",
+      "explanation": "Disposable scratch directories from intermediate r5 test harness runs before the final recorded integration-test-run-1."
+    },
+    {
+      "path": "Pre-BOM-fix drafts of D1-ONE-RUN-VALIDATION-PROPOSAL-r3.md (660AE9B4...), Invoke-Approved-D1-Validation-r3.ps1 (096AF43C...), Invoke-Approved-D1-Validation-r3-PS51-Bootstrap.ps1 (9C16C798...)",
+      "last_known_sha256": "660AE9B45276DFAD7330FFCD97F39462E2B2A2EB95AA6A7A8AEF92FD1C8DC77C",
+      "status": "overwritten_during_r3_preparation",
+      "explanation": "Replaced in place during r3 preparation to remove UTF-8 em-dash mojibake under Windows PowerShell 5.1."
+    }
+  ],
+  "files": [
+    {
+      "path": "ASSEMBLY-LOCK.csv",
+      "size_bytes": 6673,
+      "last_write_utc": "2026-11-02T00:13:53Z",
+      "sha256": "94BD3F7F79FA95146C8E9158A9A2D3F937D86D5187BBDCA719D66B43D5BAD89E",
+      "imported_to": "fixtures/d1-jobobject-candidate/ASSEMBLY-LOCK.csv",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "D1-DRIVER-r2-PACKET.md",
+      "size_bytes": 20156,
+      "last_write_utc": "2026-11-03T15:03:04Z",
+      "sha256": "69D77EEC3957C1FE1AB0151E5910FC99874CA4F75831833085A06DEDF83C947E",
+      "imported_to": "fixtures/d1-jobobject-candidate/D1-DRIVER-r2-PACKET.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "D1-DRIVER-r3-NOWINDOW-PACKET.md",
+      "size_bytes": 11518,
+      "last_write_utc": "2026-11-03T22:49:46Z",
+      "sha256": "BA6D1344E9C7A7F8A4862B7F14D4D422D716FB54C9DA67D1F6C9E965B97115E9",
+      "imported_to": "fixtures/d1-jobobject-candidate/D1-DRIVER-r3-NOWINDOW-PACKET.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "D1-DRIVER-r4-PACKET.md",
+      "size_bytes": 17335,
+      "last_write_utc": "2026-11-06T15:23:22Z",
+      "sha256": "5B49B4301EA017969F093E905F30B0E1D58F258661396C918F20B99FCE89411C",
+      "imported_to": "fixtures/d1-jobobject-candidate/D1-DRIVER-r4-PACKET.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "D1-DRIVER-r5-INTEGRATION-PACKET.md",
+      "size_bytes": 17550,
+      "last_write_utc": "2026-11-07T15:56:26Z",
+      "sha256": "317AE6E0079BC140BA2D9F7499BD865FB7D20F0891DB40E9BF90B1A4304B642B",
+      "imported_to": "fixtures/d1-jobobject-candidate/D1-DRIVER-r5-INTEGRATION-PACKET.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "D1-INTEGRATION-CANDIDATE.md",
+      "size_bytes": 7909,
+      "last_write_utc": "2026-11-02T00:55:45Z",
+      "sha256": "F5E97358EF298E925E4C09C26B33D2E868722EEC5BCE865B32AAD0BF7C503DE0",
+      "imported_to": "fixtures/d1-jobobject-candidate/D1-INTEGRATION-CANDIDATE.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "D1-INTEGRATION-REVIEW.md",
+      "size_bytes": 15700,
+      "last_write_utc": "2026-11-02T01:38:00Z",
+      "sha256": "4D47B920A616E4B6A8D16A4D804DF5DFFE9B303E6A31B8681F0C01F2E0C6AA4A",
+      "imported_to": "fixtures/d1-jobobject-candidate/D1-INTEGRATION-REVIEW.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "D1-ONE-RUN-VALIDATION-ERRATUM.md",
+      "size_bytes": 1455,
+      "last_write_utc": "2026-11-02T01:56:23Z",
+      "sha256": "5294254B4519F350B371EC838BCD46726913DB0B87216D542059D13BDF20B6EF",
+      "imported_to": "fixtures/d1-jobobject-candidate/D1-ONE-RUN-VALIDATION-ERRATUM.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "D1-ONE-RUN-VALIDATION-PROPOSAL-CORRECTED.md",
+      "size_bytes": 12350,
+      "last_write_utc": "2026-11-02T01:56:23Z",
+      "sha256": "759BFEC2544CBDE2E0918DEAF78CD713A7D2D5870F90BE630B272DCA3DFA5101",
+      "imported_to": "fixtures/d1-jobobject-candidate/D1-ONE-RUN-VALIDATION-PROPOSAL-CORRECTED.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "D1-ONE-RUN-VALIDATION-PROPOSAL-r2.md",
+      "size_bytes": 9264,
+      "last_write_utc": "2026-11-03T14:44:05Z",
+      "sha256": "1F3BF64176031679CBED5856D2FAE1544E3F1CDF2EACD08D56836B7BAF8F4C61",
+      "imported_to": "fixtures/d1-jobobject-candidate/D1-ONE-RUN-VALIDATION-PROPOSAL-r2.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "D1-ONE-RUN-VALIDATION-PROPOSAL-r3.md",
+      "size_bytes": 10152,
+      "last_write_utc": "2026-11-03T22:37:42Z",
+      "sha256": "8160C7590E9FBF2ACFE413EF960A76D01D0056110758B7C499814C857D7A9EEF",
+      "imported_to": "fixtures/d1-jobobject-candidate/D1-ONE-RUN-VALIDATION-PROPOSAL-r3.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "D1-ONE-RUN-VALIDATION-PROPOSAL-r4.md",
+      "size_bytes": 10277,
+      "last_write_utc": "2026-11-06T15:18:19Z",
+      "sha256": "9248B88D9AFADBEA6D234809B3379F4F6AEA965F289EB35DB8BAEF36039DA429",
+      "imported_to": "fixtures/d1-jobobject-candidate/D1-ONE-RUN-VALIDATION-PROPOSAL-r4.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "D1-ONE-RUN-VALIDATION-PROPOSAL-r5.md",
+      "size_bytes": 10609,
+      "last_write_utc": "2026-11-07T15:42:42Z",
+      "sha256": "6D36BC11A022307A6C2296B55EBCF23C41F2AB726953693A57C5305859AB217D",
+      "imported_to": "fixtures/d1-jobobject-candidate/D1-ONE-RUN-VALIDATION-PROPOSAL-r5.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "D1-ONE-RUN-VALIDATION-PROPOSAL.md",
+      "size_bytes": 12350,
+      "last_write_utc": "2026-11-02T01:37:43Z",
+      "sha256": "B22FA7DCD5BCA74AE4A7C7738E904A9400D3CDF4428546F6864605BA431865F4",
+      "imported_to": "fixtures/d1-jobobject-candidate/D1-ONE-RUN-VALIDATION-PROPOSAL.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "D1-SELECTION-REVISION-DRAFT.md",
+      "size_bytes": 4916,
+      "last_write_utc": "2026-11-02T14:13:43Z",
+      "sha256": "EB22C3888C6444AB0E69F8826F54C594B82943FB468618912E55BEFEEA60C105",
+      "imported_to": "fixtures/d1-jobobject-candidate/D1-SELECTION-REVISION-DRAFT.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "Inspect-D1SelectionMetadata.ps1",
+      "size_bytes": 6608,
+      "last_write_utc": "2026-11-02T13:52:52Z",
+      "sha256": "157EAA7B465E05A5380A980A6B2689D01104DA09F4E8D431D2A95DBD140CF40B",
+      "imported_to": "fixtures/d1-jobobject-candidate/Inspect-D1SelectionMetadata.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "Invoke-Approved-D1-Validation-PS51-Bootstrap.ps1",
+      "size_bytes": 2413,
+      "last_write_utc": "2026-11-02T14:13:19Z",
+      "sha256": "885CE6B5D34D144C78B1D6971525BDF01237808FC54BC137000F53CC647E6024",
+      "imported_to": "fixtures/d1-jobobject-candidate/Invoke-Approved-D1-Validation-PS51-Bootstrap.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "Invoke-Approved-D1-Validation-r2-PS51-Bootstrap.ps1",
+      "size_bytes": 12876,
+      "last_write_utc": "2026-11-03T14:52:56Z",
+      "sha256": "B4C98C9AEF5BF4F9AEA02765317CFADD0D31091DE631FD370DB57628BEB280B2",
+      "imported_to": "fixtures/d1-jobobject-candidate/Invoke-Approved-D1-Validation-r2-PS51-Bootstrap.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "Invoke-Approved-D1-Validation-r2.ps1",
+      "size_bytes": 47463,
+      "last_write_utc": "2026-11-03T14:52:39Z",
+      "sha256": "C1B5DA6C14DB5270F41DE2994C69AA5DF85E7A212AD79BC79BE58D9C8214607A",
+      "imported_to": "fixtures/d1-jobobject-candidate/Invoke-Approved-D1-Validation-r2.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "Invoke-Approved-D1-Validation-r3-PS51-Bootstrap.ps1",
+      "size_bytes": 12876,
+      "last_write_utc": "2026-11-03T22:37:42Z",
+      "sha256": "A781F3ED28B41A609927622EB9A9E42B6764FBA0FF218245730680253B72688C",
+      "imported_to": "fixtures/d1-jobobject-candidate/Invoke-Approved-D1-Validation-r3-PS51-Bootstrap.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "Invoke-Approved-D1-Validation-r3.ps1",
+      "size_bytes": 47666,
+      "last_write_utc": "2026-11-03T22:37:42Z",
+      "sha256": "5AE6705215277E61CE3419D853ADD84DF05EEE95E1CD78043E0FEF34DA65512B",
+      "imported_to": "fixtures/d1-jobobject-candidate/Invoke-Approved-D1-Validation-r3.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "Invoke-Approved-D1-Validation-r4-PS51-Bootstrap.ps1",
+      "size_bytes": 12876,
+      "last_write_utc": "2026-11-06T15:19:00Z",
+      "sha256": "793D6C901165D91F018684392CBDD96B15EEB3B050B966FC5315A4BC3A01172F",
+      "imported_to": "fixtures/d1-jobobject-candidate/Invoke-Approved-D1-Validation-r4-PS51-Bootstrap.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "Invoke-Approved-D1-Validation-r4.ps1",
+      "size_bytes": 47693,
+      "last_write_utc": "2026-11-06T15:18:44Z",
+      "sha256": "0F61C679639FDF4AD28EF41E1077774443239FDB92E4FE226CED6AEAABE78FEE",
+      "imported_to": "fixtures/d1-jobobject-candidate/Invoke-Approved-D1-Validation-r4.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "Invoke-Approved-D1-Validation-r5-PS51-Bootstrap.ps1",
+      "size_bytes": 12876,
+      "last_write_utc": "2026-11-07T05:04:13Z",
+      "sha256": "6DFAF064E2DB1E66251C64061E038CDE131358B670E410D4394071A2C2795812",
+      "imported_to": "fixtures/d1-jobobject-candidate/Invoke-Approved-D1-Validation-r5-PS51-Bootstrap.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "Invoke-Approved-D1-Validation-r5.ps1",
+      "size_bytes": 47666,
+      "last_write_utc": "2026-11-07T05:03:44Z",
+      "sha256": "9524B253EC04EB42590A1D7E68C35534C4CBE09F3D96457AE71EC824EDEA0C3C",
+      "imported_to": "fixtures/d1-jobobject-candidate/Invoke-Approved-D1-Validation-r5.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "Invoke-Approved-D1-Validation.ps1",
+      "size_bytes": 26975,
+      "last_write_utc": "2026-11-02T14:10:35Z",
+      "sha256": "7C76BECF01AE4EF30632C7585062FE0199146A16489CDCD42DC7D7A6347C5C8F",
+      "imported_to": "fixtures/d1-jobobject-candidate/Invoke-Approved-D1-Validation.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "Invoke-JobContainedProcess-r2.ps1",
+      "size_bytes": 6266,
+      "last_write_utc": "2026-11-03T22:37:41Z",
+      "sha256": "287A94D622F99C3476A97E068BC52E93EA942C5640154B7CBA9878152B8862B9",
+      "imported_to": "fixtures/d1-jobobject-candidate/Invoke-JobContainedProcess-r2.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "Invoke-JobContainedProcess-r3.ps1",
+      "size_bytes": 6717,
+      "last_write_utc": "2026-11-06T15:17:57Z",
+      "sha256": "305D593EB6012A6464DDCBEF564FF27CE1BB9D0ACD5E27A885FBE842F26C7FDE",
+      "imported_to": "fixtures/d1-jobobject-candidate/Invoke-JobContainedProcess-r3.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "Invoke-JobContainedProcess.ps1",
+      "size_bytes": 6063,
+      "last_write_utc": "2026-11-02T00:13:15Z",
+      "sha256": "D0B7222433A4377E39BD6AE8978B5B4EB056E6625D7613D196B78BB1D4DE1818",
+      "imported_to": "fixtures/d1-jobobject-candidate/Invoke-JobContainedProcess.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "OWNER-INPUT-CHECK-D1-r6-contained-proposal-r2.ps1",
+      "size_bytes": 55126,
+      "last_write_utc": "2026-11-07T05:01:50Z",
+      "sha256": "93E5928BFB7542F66BD69848322E3E8A6B0F6039660D76909A77336698E68E76",
+      "imported_to": "fixtures/d1-jobobject-candidate/OWNER-INPUT-CHECK-D1-r6-contained-proposal-r2.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "OWNER-INPUT-CHECK-D1-r6-contained-proposal.ps1",
+      "size_bytes": 55123,
+      "last_write_utc": "2026-11-02T01:32:53Z",
+      "sha256": "62DB5471E13184C5BA63D7742310B657493158F6F5B28CAD36287FF081E1A340",
+      "imported_to": "fixtures/d1-jobobject-candidate/OWNER-INPUT-CHECK-D1-r6-contained-proposal.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "PACKAGE-LOCK.csv",
+      "size_bytes": 6688,
+      "last_write_utc": "2026-11-02T00:02:10Z",
+      "sha256": "7AD2602843FA390390BDCFD5472E4A68597135F6789FA55E7212E5292DBB3BEC",
+      "imported_to": "fixtures/d1-jobobject-candidate/PACKAGE-LOCK.csv",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "README.md",
+      "size_bytes": 4030,
+      "last_write_utc": "2026-11-02T00:18:20Z",
+      "sha256": "0F71EFA61E25AEDFD7D1BCEA0201BB29889981FF711133C09B10CBEEE0BF4DC2",
+      "imported_to": "fixtures/d1-jobobject-candidate/README.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "SHA256SUMS-d1-r2.txt",
+      "size_bytes": 3127,
+      "last_write_utc": "2026-11-03T15:03:26Z",
+      "sha256": "6CB8204E02793E3AA3F6786D4E0788EAD929C3ED692737997CA0B6855CC11668",
+      "imported_to": "fixtures/d1-jobobject-candidate/SHA256SUMS-d1-r2.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "SHA256SUMS-f1-r4.txt",
+      "size_bytes": 4736,
+      "last_write_utc": "2026-11-06T15:23:43Z",
+      "sha256": "342241777D3FB1A5D0AF1E54D1A0AEF5693837CCD935EB9473BAB840564E83CB",
+      "imported_to": "fixtures/d1-jobobject-candidate/SHA256SUMS-f1-r4.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "SHA256SUMS-nowindow-r3.txt",
+      "size_bytes": 3123,
+      "last_write_utc": "2026-11-03T22:49:55Z",
+      "sha256": "95B76550B482505CB48177ABFCA19CF3F29F93E3CD373A8251B55953F1FC5AF9",
+      "imported_to": "fixtures/d1-jobobject-candidate/SHA256SUMS-nowindow-r3.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "SHA256SUMS-r5.txt",
+      "size_bytes": 6466,
+      "last_write_utc": "2026-11-07T15:56:46Z",
+      "sha256": "4BFB2C008616A6AE21AC9EBA945FCE43E913D7F16A93C4A58BE381A69F4C5AE0",
+      "imported_to": "fixtures/d1-jobobject-candidate/SHA256SUMS-r5.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "TEST-RESULTS.md",
+      "size_bytes": 3682,
+      "last_write_utc": "2026-11-02T00:19:24Z",
+      "sha256": "A20DC78CE50B6E02B960AD4F2540FA38EF9F063EBF5ABA837907BAB21417CC14",
+      "imported_to": "fixtures/d1-jobobject-candidate/TEST-RESULTS.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "baseline/OWNER-INPUT-CHECK-D1-r6.ps1.txt",
+      "size_bytes": 54439,
+      "last_write_utc": "2026-11-01T22:08:05Z",
+      "sha256": "316539F5D58EFACF3C0B9CDF9211F6B0852DBE74F9CA621461331DE23B617DB4",
+      "imported_to": "fixtures/d1-jobobject-candidate/baseline/OWNER-INPUT-CHECK-D1-r6.ps1.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "baseline/d1-program-r4.py.txt",
+      "size_bytes": 15195,
+      "last_write_utc": "2026-11-01T04:45:44Z",
+      "sha256": "FB11860EE62274F185EA8CE36EC5B2335578563B22B21A21FCFE20FFF72642FF",
+      "imported_to": "fixtures/d1-jobobject-candidate/baseline/d1-program-r4.py.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "d1-adapter-review/Assert-ReviewedD1SourcePair.ps1",
+      "size_bytes": 2942,
+      "last_write_utc": "2026-11-02T00:52:31Z",
+      "sha256": "FC1CB47C7F2A0BF72D682CDACEE14CD7A7E68034D17E451A9A23FC22762A800A",
+      "imported_to": "fixtures/d1-jobobject-candidate/d1-adapter-review/Assert-ReviewedD1SourcePair.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "d1-adapter-review/D1-SOURCE-PINS.json",
+      "size_bytes": 969,
+      "last_write_utc": "2026-11-02T00:52:24Z",
+      "sha256": "65F9E813506D82069BBFF062C26EDD5A447627C01D3C66E9752684DDD9254613",
+      "imported_to": "fixtures/d1-jobobject-candidate/d1-adapter-review/D1-SOURCE-PINS.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "d1-adapter-review/Invoke-BoundedPythonR4-JobContained-r2.ps1",
+      "size_bytes": 17937,
+      "last_write_utc": "2026-11-06T15:04:05Z",
+      "sha256": "5202B9C2C968D709864974D3A325EFD19A14CE7D36DC3A01B20A78AD1210005E",
+      "imported_to": "fixtures/d1-jobobject-candidate/d1-adapter-review/Invoke-BoundedPythonR4-JobContained-r2.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "d1-adapter-review/Invoke-BoundedPythonR4-JobContained.ps1",
+      "size_bytes": 17534,
+      "last_write_utc": "2026-11-02T01:06:31Z",
+      "sha256": "03425DD9BB5A9C68CC9F712D562BC2F213B30441739C426286C8559A8F4683FC",
+      "imported_to": "fixtures/d1-jobobject-candidate/d1-adapter-review/Invoke-BoundedPythonR4-JobContained.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "d1-adapter-review/Test-D1AdapterCompatibility.ps1",
+      "size_bytes": 16820,
+      "last_write_utc": "2026-11-02T01:08:07Z",
+      "sha256": "5420621144D06D85F84FC31437CEE1B4EF45D75F470ED5C9B97C6C1D92E667DD",
+      "imported_to": "fixtures/d1-jobobject-candidate/d1-adapter-review/Test-D1AdapterCompatibility.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "d1-adapter-review/tests/receipts/d1-adapter-0471c5cb2c894e239fef75cd4f332d99.json",
+      "size_bytes": 3878,
+      "last_write_utc": "2026-11-02T00:49:35Z",
+      "sha256": "7ADEAB0145CF2C4ECA39833D68E0F17A402E39EB9DAA155396DF51A7B43E2C57",
+      "imported_to": "fixtures/d1-jobobject-candidate/d1-adapter-review/tests/receipts/d1-adapter-0471c5cb2c894e239fef75cd4f332d99.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "d1-adapter-review/tests/receipts/d1-adapter-18b0da9d60a44babb3f3542ce2ec49b8.json",
+      "size_bytes": 4046,
+      "last_write_utc": "2026-11-02T00:53:43Z",
+      "sha256": "DD2ECE88420A5CD879DCCB6ECFAF7B64BA3ABF112C2BD9B64B2D94A77ECDD22D",
+      "imported_to": "fixtures/d1-jobobject-candidate/d1-adapter-review/tests/receipts/d1-adapter-18b0da9d60a44babb3f3542ce2ec49b8.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "d1-adapter-review/tests/receipts/d1-adapter-36411a51def74a35ab418f3a73480622.json",
+      "size_bytes": 4688,
+      "last_write_utc": "2026-11-02T01:08:17Z",
+      "sha256": "8A5794B4FCDD58875C3766D09CC6C12A037FFCF66DD2A40084C0A6082D5F7EF8",
+      "imported_to": "fixtures/d1-jobobject-candidate/d1-adapter-review/tests/receipts/d1-adapter-36411a51def74a35ab418f3a73480622.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "d1-adapter-review/tests/receipts/d1-adapter-f7741bb5bc0945ebb5c0237ccbba8e3b.json",
+      "size_bytes": 3913,
+      "last_write_utc": "2026-11-02T00:48:31Z",
+      "sha256": "BF63964D99EFA58EE58C0FA5EE3F93055FADB5A81E1EEAAD133E65328D7C7F63",
+      "imported_to": "fixtures/d1-jobobject-candidate/d1-adapter-review/tests/receipts/d1-adapter-f7741bb5bc0945ebb5c0237ccbba8e3b.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "host-r1/HOST-SIGNATURE-EVIDENCE.csv",
+      "size_bytes": 104150,
+      "last_write_utc": "2026-11-03T14:34:51Z",
+      "sha256": "FC31E72ACB8C70D614D637DC9B0877AF24A3945C394EBE832C019B142FE91BFF",
+      "imported_to": "fixtures/d1-jobobject-candidate/host-r1/HOST-SIGNATURE-EVIDENCE.csv",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "host-r1/OWNER-STAGE-PROTECTED-PWSH-r1.ps1",
+      "size_bytes": 13084,
+      "last_write_utc": "2026-11-03T14:44:27Z",
+      "sha256": "88D07C8837171DE589DB314B6F98808828455E9DE5E47E95885F4255BE10D185",
+      "imported_to": "fixtures/d1-jobobject-candidate/host-r1/OWNER-STAGE-PROTECTED-PWSH-r1.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "host-r1/PWSH-7.6.5-HOST-LOCK.csv",
+      "size_bytes": 73004,
+      "last_write_utc": "2026-11-03T14:33:54Z",
+      "sha256": "4472D6DD3AAF8BAE00B20886B6C0E72BBFB3EDC297DA99DA1F5100CCB355BDA9",
+      "imported_to": "fixtures/d1-jobobject-candidate/host-r1/PWSH-7.6.5-HOST-LOCK.csv",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "owner-d1-r2-run-1/EXPORT-r2-PACKET.md",
+      "size_bytes": 7075,
+      "last_write_utc": "2026-11-03T15:55:00Z",
+      "sha256": "83E9267B59B27FEB98B36050028C1556948B73447AD369E0C8DF14B87B7F8D8B",
+      "imported_to": "fixtures/d1-jobobject-candidate/owner-d1-r2-run-1/EXPORT-r2-PACKET.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "owner-d1-r2-run-1/OWNER-EXPORT-FAILED-PROBE-r1.ps1",
+      "size_bytes": 4556,
+      "last_write_utc": "2026-11-03T15:38:15Z",
+      "sha256": "02F4C7194E5E4D4D7BF2EB49A4195D2224ECF0B6A6B06DA790A5B8BCCF8AF2E9",
+      "imported_to": "fixtures/d1-jobobject-candidate/owner-d1-r2-run-1/OWNER-EXPORT-FAILED-PROBE-r1.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "owner-d1-r2-run-1/OWNER-EXPORT-FAILED-PROBE-r2.ps1",
+      "size_bytes": 18620,
+      "last_write_utc": "2026-11-03T15:51:28Z",
+      "sha256": "04825A5371D5962B0690B2BBFD823696DCDF4F74815A7AA72BED85D91E241FB6",
+      "imported_to": "fixtures/d1-jobobject-candidate/owner-d1-r2-run-1/OWNER-EXPORT-FAILED-PROBE-r2.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "owner-d1-r2-run-1/OWNER-SUPPLIED-EXPORT-r2-OUTPUT.txt",
+      "size_bytes": 9004,
+      "last_write_utc": "2026-11-03T22:33:56Z",
+      "sha256": "A893B4C4FDFA849F8B01523E4C348DE3AC4C8D0B2EC8CC5BE9A4DC334C8FA83A",
+      "imported_to": "fixtures/d1-jobobject-candidate/owner-d1-r2-run-1/OWNER-SUPPLIED-EXPORT-r2-OUTPUT.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "owner-d1-r2-run-1/RECEIPT-OWNER-STEPS-A-B-RUN-1.md",
+      "size_bytes": 4831,
+      "last_write_utc": "2026-11-03T15:38:50Z",
+      "sha256": "D397C385235EF39C69F62BA2C218072F800B0B169BE3C7A2D3508384D4BC37DE",
+      "imported_to": "fixtures/d1-jobobject-candidate/owner-d1-r2-run-1/RECEIPT-OWNER-STEPS-A-B-RUN-1.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "owner-d1-r2-run-1/SHA256SUMS-export-r2.txt",
+      "size_bytes": 1323,
+      "last_write_utc": "2026-11-03T15:55:03Z",
+      "sha256": "302CA7E1C305E0A114870B4ACB37C2176F0646F320A318557B5DAE6BDD25C7AA",
+      "imported_to": "fixtures/d1-jobobject-candidate/owner-d1-r2-run-1/SHA256SUMS-export-r2.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "owner-d1-r2-run-1/SHA256SUMS-run-1.txt",
+      "size_bytes": 1042,
+      "last_write_utc": "2026-11-03T15:38:52Z",
+      "sha256": "BA38F828B70EC59F39DC05C1DB4446302665547B3F15D31385F1BFB9DDC1367A",
+      "imported_to": "fixtures/d1-jobobject-candidate/owner-d1-r2-run-1/SHA256SUMS-run-1.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "owner-d1-r2-run-1/console-transcript.txt",
+      "size_bytes": 4869,
+      "last_write_utc": "2026-11-03T15:33:15Z",
+      "sha256": "14BA2317F52958181CBA944769D64C44E3EF598855F4E62F7EDB9AB724E6FC75",
+      "imported_to": "fixtures/d1-jobobject-candidate/owner-d1-r2-run-1/console-transcript.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "selection-diagnostic-r1/Invoke-SelectionProbe.ps1",
+      "size_bytes": 11423,
+      "last_write_utc": "2026-11-03T07:36:27Z",
+      "sha256": "41625C62CC3615255ED12A8255B92BBD705F02215699C4D7995EDC814AD23899",
+      "imported_to": "fixtures/d1-jobobject-candidate/selection-diagnostic-r1/Invoke-SelectionProbe.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "selection-diagnostic-r1/OWNER-SELECTION-ROOT-DIAGNOSTIC-r1.ps1",
+      "size_bytes": 26621,
+      "last_write_utc": "2026-11-03T07:45:34Z",
+      "sha256": "7FC9CBB85B7F3B0530E7F722EE020EE1DB46FE3BE7CDE0C4A757DA6D35A0641B",
+      "imported_to": "fixtures/d1-jobobject-candidate/selection-diagnostic-r1/OWNER-SELECTION-ROOT-DIAGNOSTIC-r1.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "selection-diagnostic-r1/SELECTION-ROOT-DIAGNOSTIC-r1-PACKET.md",
+      "size_bytes": 13695,
+      "last_write_utc": "2026-11-03T07:51:59Z",
+      "sha256": "3FEC3A70B6DEBE4A9A91FC77A1E9B1FBA6F3941464B48E5C9139A7CE5F4E5EE5",
+      "imported_to": "fixtures/d1-jobobject-candidate/selection-diagnostic-r1/SELECTION-ROOT-DIAGNOSTIC-r1-PACKET.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "selection-diagnostic-r1/SHA256SUMS-r1.txt",
+      "size_bytes": 996,
+      "last_write_utc": "2026-11-03T07:52:04Z",
+      "sha256": "4649F823E7BF1C9ECFD4E06046F17CC95A20D4DD78C006AC8C5C6E222AE2A288",
+      "imported_to": "fixtures/d1-jobobject-candidate/selection-diagnostic-r1/SHA256SUMS-r1.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "selection-diagnostic-r1/SHA256SUMS-r2.txt",
+      "size_bytes": 789,
+      "last_write_utc": "2026-11-03T08:00:43Z",
+      "sha256": "B85E2528F604AC2A5E04CCD092FE4C88DFC121E71001C9B7E4BB4DA68C17C2E6",
+      "imported_to": "fixtures/d1-jobobject-candidate/selection-diagnostic-r1/SHA256SUMS-r2.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "selection-diagnostic-r1/owner-run-1/RECEIPT-OWNER-RUN-1.md",
+      "size_bytes": 7462,
+      "last_write_utc": "2026-11-03T08:00:40Z",
+      "sha256": "9718529F9FDD599FB69ECA6096EEA26F317C4D6BADA9D461C2149C769C7FD1B7",
+      "imported_to": "fixtures/d1-jobobject-candidate/selection-diagnostic-r1/owner-run-1/RECEIPT-OWNER-RUN-1.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "selection-diagnostic-r1/owner-run-1/REVIEW-STATUS-ADDENDUM-r1.md",
+      "size_bytes": 1122,
+      "last_write_utc": "2026-11-03T15:01:35Z",
+      "sha256": "4BE84A72ADAF5836033D2959679BF479BEBCFFB00761742564822AE418A8201B",
+      "imported_to": "fixtures/d1-jobobject-candidate/selection-diagnostic-r1/owner-run-1/REVIEW-STATUS-ADDENDUM-r1.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "selection-diagnostic-r1/owner-run-1/holdout-root-pins.txt",
+      "size_bytes": 1241,
+      "last_write_utc": "2026-11-03T07:59:58Z",
+      "sha256": "FDD67DECEFD1CB45797EEF4316CCEA4C226E3DABB17153D9ADC5F66D23BE064E",
+      "imported_to": "fixtures/d1-jobobject-candidate/selection-diagnostic-r1/owner-run-1/holdout-root-pins.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "selection-diagnostic-r1/owner-run-1/public-selection-diagnostic-summary.txt",
+      "size_bytes": 4980,
+      "last_write_utc": "2026-11-03T07:59:30Z",
+      "sha256": "2B8E7C6DEF39C1908A5C14140680D4E22660DF6C78AE411B9491AAF816AEEE3F",
+      "imported_to": "fixtures/d1-jobobject-candidate/selection-diagnostic-r1/owner-run-1/public-selection-diagnostic-summary.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "selection-diagnostic-r1/probe-config.json",
+      "size_bytes": 466,
+      "last_write_utc": "2026-11-03T07:36:45Z",
+      "sha256": "5FD02637C0F1E777D94747BB8963E7E2E7DE56CBB71A4092373C220344BA3B87",
+      "imported_to": "fixtures/d1-jobobject-candidate/selection-diagnostic-r1/probe-config.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "selection-diagnostic-r1/tests/Fake-Adapter.ps1",
+      "size_bytes": 972,
+      "last_write_utc": "2026-11-03T07:42:08Z",
+      "sha256": "34B296ED8E120887E242B64ED66703DD105D6D970B87612903D8DDB7947E5CC5",
+      "imported_to": "fixtures/d1-jobobject-candidate/selection-diagnostic-r1/tests/Fake-Adapter.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "selection-diagnostic-r1/tests/Test-SelectionDiagnostic.ps1",
+      "size_bytes": 26498,
+      "last_write_utc": "2026-11-03T07:48:21Z",
+      "sha256": "E30E4E48C48345B58B2EE404D85CB04DB3E936E1AC59D8A652E4DC99F8ED40D8",
+      "imported_to": "fixtures/d1-jobobject-candidate/selection-diagnostic-r1/tests/Test-SelectionDiagnostic.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "selection-diagnostic-r1/tests/receipts/selection-diagnostic-631a3ee53ad14b638bd2168fc8d9078e.json",
+      "size_bytes": 19370,
+      "last_write_utc": "2026-11-03T07:50:07Z",
+      "sha256": "56948FF653BECAE9B65CCB52E07FC82AA241C9C0DDB6221EECCE9DB62729C627",
+      "imported_to": "fixtures/d1-jobobject-candidate/selection-diagnostic-r1/tests/receipts/selection-diagnostic-631a3ee53ad14b638bd2168fc8d9078e.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "selection-diagnostic-r1/tests/receipts/selection-diagnostic-aeed3b85692548688507670b375e5301.json",
+      "size_bytes": 3607,
+      "last_write_utc": "2026-11-03T07:45:03Z",
+      "sha256": "39C7E908E82F645750BA3E0A863810B21CE2505354569BDF1260E28A88383FFB",
+      "imported_to": "fixtures/d1-jobobject-candidate/selection-diagnostic-r1/tests/receipts/selection-diagnostic-aeed3b85692548688507670b375e5301.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "selection-diagnostic-r1/tests/receipts/selection-diagnostic-bae362627eea47128b2494512c220d09.json",
+      "size_bytes": 20009,
+      "last_write_utc": "2026-11-03T07:47:38Z",
+      "sha256": "FA2D62B8283017AE9770CF8AE26D1D6C1D7B654F39B435B32E7649321E7CA20B",
+      "imported_to": "fixtures/d1-jobobject-candidate/selection-diagnostic-r1/tests/receipts/selection-diagnostic-bae362627eea47128b2494512c220d09.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/Child.ps1",
+      "size_bytes": 1858,
+      "last_write_utc": "2026-11-02T00:16:07Z",
+      "sha256": "BE6E7B5236F32B1E7EBB953783F20CB9CC3D76292B381856BA6EDF3168E3C371",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/Child.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/NoEscape.ps1",
+      "size_bytes": 149,
+      "last_write_utc": "2026-11-02T00:14:37Z",
+      "sha256": "9BAE45A38970F9D79D30BD924755B4D1EE04EF35A0ED54963D5CFC0AEA06BB73",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/NoEscape.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/Test-Candidate.ps1",
+      "size_bytes": 15775,
+      "last_write_utc": "2026-11-02T00:16:11Z",
+      "sha256": "FC1FC99FA1AB9FF5BA04238F34A1723F3B3C6FF0BC79E8D8F387994982FBDC3E",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/Test-Candidate.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/Test-SelectionMetadataDiagnostic.ps1",
+      "size_bytes": 4108,
+      "last_write_utc": "2026-11-02T13:52:13Z",
+      "sha256": "44D1E8CBC47CE2ABDE5BF13E3722B3F7EAF6EFA14C967DBDACBED6B7DE0D6C49",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/Test-SelectionMetadataDiagnostic.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/Test-SelectionOptionalContract.ps1",
+      "size_bytes": 9898,
+      "last_write_utc": "2026-11-02T14:12:21Z",
+      "sha256": "4400FFDDB55DF0D5A04B5A2B8EA9088ADB77917C09C3F8F4F7A1F3A956E16F5F",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/Test-SelectionOptionalContract.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/Wrapper-HoldJob.ps1",
+      "size_bytes": 604,
+      "last_write_utc": "2026-11-02T00:14:52Z",
+      "sha256": "610BE14622120EB654B895BB33AA6C88DF7F810176531867D55E298E306CE57B",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/Wrapper-HoldJob.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/d1-r2-diagnosis/Repro-ConsoleControl.ps1",
+      "size_bytes": 736,
+      "last_write_utc": "2026-11-03T15:37:16Z",
+      "sha256": "100A6447AD1B7DC20B11739DEE816BBA8FFB0EB61F5A0EA83836C4B354D8728E",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/d1-r2-diagnosis/Repro-ConsoleControl.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/d1-r2/Fake-Adapter-r2.ps1",
+      "size_bytes": 1224,
+      "last_write_utc": "2026-11-03T14:47:01Z",
+      "sha256": "F43FABA3BF988E98B26846FE8DC61B239B6F0674EBDCFCF57559185CDC8FF81C",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/d1-r2/Fake-Adapter-r2.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/d1-r2/Fixture-Driver.ps1",
+      "size_bytes": 2784,
+      "last_write_utc": "2026-11-03T14:47:17Z",
+      "sha256": "BE2C2972DC75AF69AAA1857D23BE35E606DEC099C31748F2A11943FC6336D9E3",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/d1-r2/Fixture-Driver.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/d1-r2/Test-D1R2-PS51.ps1",
+      "size_bytes": 15812,
+      "last_write_utc": "2026-11-03T14:56:49Z",
+      "sha256": "E69D2AC40916D6A1092CB2111EB4D9FACA72074E655419228D979F25D3B383F0",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/d1-r2/Test-D1R2-PS51.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/d1-r2/Test-D1R2.ps1",
+      "size_bytes": 40984,
+      "last_write_utc": "2026-11-03T14:56:48Z",
+      "sha256": "DA0FA269526E5CC8B082B44A42EBC3AD7DB03C07CA432810EE1C16D53144CDF8",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/d1-r2/Test-D1R2.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/d1-r2/receipts/d1-r2-9ce586a08999442aaf9bc535f65fa664.json",
+      "size_bytes": 30860,
+      "last_write_utc": "2026-11-03T15:00:14Z",
+      "sha256": "A93477F8B4CA3761E130894014B50255CDD48845F19688DEAD733091D0FE4064",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/d1-r2/receipts/d1-r2-9ce586a08999442aaf9bc535f65fa664.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/d1-r2/receipts/d1-r2-b3e8ea71b6734dedb5b283b43d7c0f1f.json",
+      "size_bytes": 30677,
+      "last_write_utc": "2026-11-03T14:54:18Z",
+      "sha256": "00579D1658DF49CDF345D9B545803DD5B4FCCAFD3242D026732CFE35C6BC7A6C",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/d1-r2/receipts/d1-r2-b3e8ea71b6734dedb5b283b43d7c0f1f.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/d1-r2/receipts/d1-r2-bb74439a876247acb3eb76eda83dbf32.json",
+      "size_bytes": 30212,
+      "last_write_utc": "2026-11-03T14:57:57Z",
+      "sha256": "6C3FA08F40F271D88EC5A738A2C68DA2733E7736E12B53ABA0BAD977E6EA283D",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/d1-r2/receipts/d1-r2-bb74439a876247acb3eb76eda83dbf32.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/d1-r2/receipts/d1-r2-bf7a649ed02f4998bfd74c5f0685dfbe.json",
+      "size_bytes": 30492,
+      "last_write_utc": "2026-11-03T14:55:55Z",
+      "sha256": "AF9164E76C4A7BBCB0898CB1F3F722F7EE47527B80ECC97EDBD740743A7F818D",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/d1-r2/receipts/d1-r2-bf7a649ed02f4998bfd74c5f0685dfbe.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/export-r2/Test-ExportR2.ps1",
+      "size_bytes": 22225,
+      "last_write_utc": "2026-11-03T15:53:59Z",
+      "sha256": "E17D4609E6CDA04140A45FB172E2526A6DE47BB5A510B8D7C2DDA5254F997EFE",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/export-r2/Test-ExportR2.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/export-r2/receipts/export-r2-3d31c45f451a4c5f996912954eacb8b5.json",
+      "size_bytes": 69633,
+      "last_write_utc": "2026-11-03T15:53:15Z",
+      "sha256": "C03911BE78B4EEB44E816FBDFDB71AF3C2032C77BE1C9FB0E4C56C4E127E7123",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/export-r2/receipts/export-r2-3d31c45f451a4c5f996912954eacb8b5.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/export-r2/receipts/export-r2-400253c11b634e9f8f56919c72c16b97.json",
+      "size_bytes": 60928,
+      "last_write_utc": "2026-11-03T15:51:54Z",
+      "sha256": "7260ECE7A5CAF18BEEE96FD98AB46E7A8BF7D28E4E0A7BA36EE271C477C3ADC7",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/export-r2/receipts/export-r2-400253c11b634e9f8f56919c72c16b97.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/export-r2/receipts/export-r2-5b453a7b2ff24fe2acb79417a419e542.json",
+      "size_bytes": 64698,
+      "last_write_utc": "2026-11-03T15:52:36Z",
+      "sha256": "6102B134C442678E034FADBC12F2D0A0795D5E893DF8F588A9042E48A01550FE",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/export-r2/receipts/export-r2-5b453a7b2ff24fe2acb79417a419e542.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/export-r2/receipts/export-r2-b28882b2b65948dcb19f81559bc8855e.json",
+      "size_bytes": 69439,
+      "last_write_utc": "2026-11-03T15:54:13Z",
+      "sha256": "4DDC068123B62545FB61FF33BA46A100B012F976388EF0814311D673E04698A5",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/export-r2/receipts/export-r2-b28882b2b65948dcb19f81559bc8855e.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/f1-r1/Start-F1Controls.ps1",
+      "size_bytes": 5990,
+      "last_write_utc": "2026-11-06T15:11:28Z",
+      "sha256": "A53A9DA4C5AAA0AA2C3C488761EADDF8364B7446ED48459F89FE94757427F6C6",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/f1-r1/Start-F1Controls.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/f1-r1/Test-F1AdapterControls.ps1",
+      "size_bytes": 26406,
+      "last_write_utc": "2026-11-06T15:19:59Z",
+      "sha256": "EAB5D4556431A82C4F42D8CC702D6E5D712735BB9DDB9820A3567D6A348CFA98",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/f1-r1/Test-F1AdapterControls.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/f1-r1/receipts/f1-378c41ab295f4e02bdaeb760c54a8b0e.json",
+      "size_bytes": 4632,
+      "last_write_utc": "2026-11-06T15:13:57Z",
+      "sha256": "2090C92FFE9EB1E56D3897E9852F66DDB219A001CADFF78DE3611F6C34102DD8",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/f1-r1/receipts/f1-378c41ab295f4e02bdaeb760c54a8b0e.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/f1-r1/receipts/f1-4bf3d73c9d7949ab9dd4eaa9921217dd.json",
+      "size_bytes": 4631,
+      "last_write_utc": "2026-11-06T15:21:03Z",
+      "sha256": "A96A29104348B20B3B0605A833BAB8D66BBF48B1308D0B01D5F3D696D37E3574",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/f1-r1/receipts/f1-4bf3d73c9d7949ab9dd4eaa9921217dd.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/f1-r1/receipts/launcher-378c41ab295f4e02bdaeb760c54a8b0e.json",
+      "size_bytes": 713,
+      "last_write_utc": "2026-11-06T15:13:57Z",
+      "sha256": "D96EBD693A44D32C0D96A26B06E364A3CA79C06817AC1A04B3C025E021FFC2F4",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/f1-r1/receipts/launcher-378c41ab295f4e02bdaeb760c54a8b0e.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/f1-r1/receipts/launcher-378c41ab295f4e02bdaeb760c54a8b0e.stderr.txt",
+      "size_bytes": 0,
+      "last_write_utc": "2026-11-06T15:13:41Z",
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/f1-r1/receipts/launcher-378c41ab295f4e02bdaeb760c54a8b0e.stderr.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/f1-r1/receipts/launcher-378c41ab295f4e02bdaeb760c54a8b0e.stdout.txt",
+      "size_bytes": 922,
+      "last_write_utc": "2026-11-06T15:13:57Z",
+      "sha256": "852E560A28A0BD80EAE6FB8C463D56B5C31BB0AA3BB8D461FFA450891EDAF897",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/f1-r1/receipts/launcher-378c41ab295f4e02bdaeb760c54a8b0e.stdout.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/f1-r1/receipts/launcher-44382e9fb2a04ea28a636ccc7ca668ec.json",
+      "size_bytes": 714,
+      "last_write_utc": "2026-11-06T15:11:55Z",
+      "sha256": "B0DFF7F6287181E8D0B8BA07D09E3EBA4908B53769FDF9E640C525AEAB5A7592",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/f1-r1/receipts/launcher-44382e9fb2a04ea28a636ccc7ca668ec.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/f1-r1/receipts/launcher-44382e9fb2a04ea28a636ccc7ca668ec.stderr.txt",
+      "size_bytes": 159,
+      "last_write_utc": "2026-11-06T15:11:55Z",
+      "sha256": "EFEEF79AE9DB80F795A03EFED9194147EC22E0B5DF56C6621327E5DB5B3C9D7C",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/f1-r1/receipts/launcher-44382e9fb2a04ea28a636ccc7ca668ec.stderr.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/f1-r1/receipts/launcher-44382e9fb2a04ea28a636ccc7ca668ec.stdout.txt",
+      "size_bytes": 0,
+      "last_write_utc": "2026-11-06T15:11:48Z",
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/f1-r1/receipts/launcher-44382e9fb2a04ea28a636ccc7ca668ec.stdout.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/f1-r1/receipts/launcher-4bf3d73c9d7949ab9dd4eaa9921217dd.json",
+      "size_bytes": 713,
+      "last_write_utc": "2026-11-06T15:21:03Z",
+      "sha256": "6F998967252804DB8BB619716AC02E0775E24804B9574D557AA1C86DBE66E705",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/f1-r1/receipts/launcher-4bf3d73c9d7949ab9dd4eaa9921217dd.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/f1-r1/receipts/launcher-4bf3d73c9d7949ab9dd4eaa9921217dd.stderr.txt",
+      "size_bytes": 0,
+      "last_write_utc": "2026-11-06T15:20:48Z",
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/f1-r1/receipts/launcher-4bf3d73c9d7949ab9dd4eaa9921217dd.stderr.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/f1-r1/receipts/launcher-4bf3d73c9d7949ab9dd4eaa9921217dd.stdout.txt",
+      "size_bytes": 922,
+      "last_write_utc": "2026-11-06T15:21:03Z",
+      "sha256": "AF7C085AD40525870009017337B5379949BC19B49CE0FF84E80BE3B8BF4BA440",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/f1-r1/receipts/launcher-4bf3d73c9d7949ab9dd4eaa9921217dd.stdout.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/integration-r5/Start-IntegrationControls-r5.ps1",
+      "size_bytes": 6019,
+      "last_write_utc": "2026-11-07T15:45:45Z",
+      "sha256": "D1EB4D063AF5A3D3EA199C61FD4498B45A5F70A2DE44D73E0AE98AD5051D7C38",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/integration-r5/Start-IntegrationControls-r5.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/integration-r5/Test-IntegrationControls-r5.ps1",
+      "size_bytes": 22165,
+      "last_write_utc": "2026-11-07T15:53:18Z",
+      "sha256": "953F41DCD1D5B457288A6BF4BB2FD7C60E104EC50A18F8730AD928386DC5074D",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/integration-r5/Test-IntegrationControls-r5.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/integration-r5/receipts/integration-19a6064dd541413d9da8feb538ec0a88.json",
+      "size_bytes": 5088,
+      "last_write_utc": "2026-11-07T15:53:52Z",
+      "sha256": "439FC9A04CE5440BC8B863B1C0C8E12526C8CD51FA0E2A71DC75B524F32290BB",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/integration-r5/receipts/integration-19a6064dd541413d9da8feb538ec0a88.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/integration-r5/receipts/integration-test-run-1.json",
+      "size_bytes": 5023,
+      "last_write_utc": "2026-11-07T15:52:53Z",
+      "sha256": "73880930BBDE302354A8FD937BD8C959583E79C0A47CFC45E3CB35C2A2DE3E00",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/integration-r5/receipts/integration-test-run-1.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/integration-r5/receipts/launcher-19a6064dd541413d9da8feb538ec0a88.json",
+      "size_bytes": 722,
+      "last_write_utc": "2026-11-07T15:53:52Z",
+      "sha256": "98F18437C21B112991D901C3FCBBF92A4BDD56ECE90242CF02437688DDE63B9C",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/integration-r5/receipts/launcher-19a6064dd541413d9da8feb538ec0a88.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/integration-r5/receipts/launcher-19a6064dd541413d9da8feb538ec0a88.stderr.txt",
+      "size_bytes": 0,
+      "last_write_utc": "2026-11-07T15:53:43Z",
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/integration-r5/receipts/launcher-19a6064dd541413d9da8feb538ec0a88.stderr.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/integration-r5/receipts/launcher-19a6064dd541413d9da8feb538ec0a88.stdout.txt",
+      "size_bytes": 811,
+      "last_write_utc": "2026-11-07T15:53:52Z",
+      "sha256": "A56EBCCEE3BAE3A94C8F12DAEEC24953198A513857DAA93E60EF6C477285E23B",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/integration-r5/receipts/launcher-19a6064dd541413d9da8feb538ec0a88.stdout.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/integration-r5/receipts/launcher-67be992e8ec74e13b339ff285f023ca2.json",
+      "size_bytes": 724,
+      "last_write_utc": "2026-11-07T15:48:08Z",
+      "sha256": "99A521A6AEE52AFA29045A46302DA94EFB8676A239E911E9A9A0BE6840AE8436",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/integration-r5/receipts/launcher-67be992e8ec74e13b339ff285f023ca2.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/integration-r5/receipts/launcher-67be992e8ec74e13b339ff285f023ca2.stderr.txt",
+      "size_bytes": 106,
+      "last_write_utc": "2026-11-07T15:48:08Z",
+      "sha256": "0144A97A2ED8E1B48CC8BDBF124B753C422936D7ECF24CA29234E19C94E210E3",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/integration-r5/receipts/launcher-67be992e8ec74e13b339ff285f023ca2.stderr.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/integration-r5/receipts/launcher-67be992e8ec74e13b339ff285f023ca2.stdout.txt",
+      "size_bytes": 12,
+      "last_write_utc": "2026-11-07T15:48:07Z",
+      "sha256": "BB68342C640680DAA3F3777B65E8918837E16275D3BC585358807E4D0DA41D9C",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/integration-r5/receipts/launcher-67be992e8ec74e13b339ff285f023ca2.stdout.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/integration-r5/receipts/launcher-c39d4af550654ca4804d99cc67a6fc4a.json",
+      "size_bytes": 724,
+      "last_write_utc": "2026-11-07T15:45:58Z",
+      "sha256": "C0F0ECE7E603F7B80F7485FF3999D4F1387FDFC4193ABDCA297645AA35C07C63",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/integration-r5/receipts/launcher-c39d4af550654ca4804d99cc67a6fc4a.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/integration-r5/receipts/launcher-c39d4af550654ca4804d99cc67a6fc4a.stderr.txt",
+      "size_bytes": 426,
+      "last_write_utc": "2026-11-07T15:45:58Z",
+      "sha256": "D037F89D58AA4397D915C849DA66D10D99DDA09DC171FE088E8957058273C62A",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/integration-r5/receipts/launcher-c39d4af550654ca4804d99cc67a6fc4a.stderr.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/integration-r5/receipts/launcher-c39d4af550654ca4804d99cc67a6fc4a.stdout.txt",
+      "size_bytes": 0,
+      "last_write_utc": "2026-11-07T15:45:55Z",
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/integration-r5/receipts/launcher-c39d4af550654ca4804d99cc67a6fc4a.stdout.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/launch-lifetime-r1/LAUNCH-LIFETIME-r1-ADDENDUM-1.md",
+      "size_bytes": 4002,
+      "last_write_utc": "2026-11-03T22:48:35Z",
+      "sha256": "9244E9EB867FA4197D0DAC7801D12E9ECDAB660138268F0CE8BE581BB57C8C4B",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/launch-lifetime-r1/LAUNCH-LIFETIME-r1-ADDENDUM-1.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/launch-lifetime-r1/LAUNCH-LIFETIME-r1-RECEIPT.md",
+      "size_bytes": 7294,
+      "last_write_utc": "2026-11-03T17:07:33Z",
+      "sha256": "FAB3EDBA47CECB182A40981BCBBC819F67C3180ACD235CE9D4DCC370065267F8",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/launch-lifetime-r1/LAUNCH-LIFETIME-r1-RECEIPT.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/launch-lifetime-r1/LaunchLifetimeNative.cs",
+      "size_bytes": 4548,
+      "last_write_utc": "2026-11-03T17:01:43Z",
+      "sha256": "07B488059EF0F08E1053367B242F49EDC53E6DD3683DF2FD976EC65EEFA7CCD6",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/launch-lifetime-r1/LaunchLifetimeNative.cs",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/launch-lifetime-r1/SHA256SUMS-launch-lifetime-r1.txt",
+      "size_bytes": 1520,
+      "last_write_utc": "2026-11-03T17:07:43Z",
+      "sha256": "4E38CA660A32DDE39B8F44DF7E7FAADB37505053095447E61E72D00B0DE6D1DA",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/launch-lifetime-r1/SHA256SUMS-launch-lifetime-r1.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/launch-lifetime-r1/Start-OnHiddenDesktop.ps1",
+      "size_bytes": 5784,
+      "last_write_utc": "2026-11-03T17:03:27Z",
+      "sha256": "BB1336EC213B8D6C2607540BF4A7439219591631591E5434B864903B42422B0B",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/launch-lifetime-r1/Start-OnHiddenDesktop.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/launch-lifetime-r1/Test-LaunchLifetime.ps1",
+      "size_bytes": 19974,
+      "last_write_utc": "2026-11-03T17:02:54Z",
+      "sha256": "F1BE2065236205B248F7E0F74C0DF87AE002DE60B348C6B0007C66CDF2DD2686",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/launch-lifetime-r1/Test-LaunchLifetime.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/launch-lifetime-r1/receipts/launch-lifetime-8c0af414a8db4377bb3b74b84ae6055d.json",
+      "size_bytes": 96091,
+      "last_write_utc": "2026-11-03T17:06:20Z",
+      "sha256": "78DE9F0192AB688D8D559726E4C91DDD97FD0A9F87A159672EF7B2210114A5BF",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/launch-lifetime-r1/receipts/launch-lifetime-8c0af414a8db4377bb3b74b84ae6055d.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/launch-lifetime-r1/receipts/launcher-8c0af414a8db4377bb3b74b84ae6055d.json",
+      "size_bytes": 701,
+      "last_write_utc": "2026-11-03T17:06:20Z",
+      "sha256": "929DB392F015ACC0C5D8AD477927F6506656D3B63108C533AB549D83D4AC5384",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/launch-lifetime-r1/receipts/launcher-8c0af414a8db4377bb3b74b84ae6055d.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/launch-lifetime-r1/receipts/launcher-8c0af414a8db4377bb3b74b84ae6055d.stderr.txt",
+      "size_bytes": 0,
+      "last_write_utc": "2026-11-03T17:03:53Z",
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/launch-lifetime-r1/receipts/launcher-8c0af414a8db4377bb3b74b84ae6055d.stderr.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/launch-lifetime-r1/receipts/launcher-8c0af414a8db4377bb3b74b84ae6055d.stdout.txt",
+      "size_bytes": 1001,
+      "last_write_utc": "2026-11-03T17:06:20Z",
+      "sha256": "DFC5D6ACECB76213A7E3739C602B55E2BB101CF1FC9441494FD06791A5B31750",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/launch-lifetime-r1/receipts/launcher-8c0af414a8db4377bb3b74b84ae6055d.stdout.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/nowindow-r1/Start-NoWindowControls.ps1",
+      "size_bytes": 6008,
+      "last_write_utc": "2026-11-03T22:42:18Z",
+      "sha256": "F6D8A1AA7A527C565880AC08F5F6A7C38475864DCD0B85F9E3650C9F5A71ED65",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/nowindow-r1/Start-NoWindowControls.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/nowindow-r1/Test-NoWindowAdapter.ps1",
+      "size_bytes": 26562,
+      "last_write_utc": "2026-11-03T22:46:06Z",
+      "sha256": "19A9B90510587A0804DFB1985579BD9217060FFB26F7096D332A4EAAEF949FF9",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/nowindow-r1/Test-NoWindowAdapter.ps1",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/nowindow-r1/receipts/launcher-4c7d6eb0f2904d2ea4d60f5d15f185db.json",
+      "size_bytes": 701,
+      "last_write_utc": "2026-11-03T22:43:02Z",
+      "sha256": "9026E9C45CE709DC55B1CB8654CD7B9807A8B53BB74F480F4D1B51D807F3C0C7",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/nowindow-r1/receipts/launcher-4c7d6eb0f2904d2ea4d60f5d15f185db.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/nowindow-r1/receipts/launcher-4c7d6eb0f2904d2ea4d60f5d15f185db.stderr.txt",
+      "size_bytes": 369,
+      "last_write_utc": "2026-11-03T22:43:01Z",
+      "sha256": "22C4CBA436450D127B46B3B907FB6F48B680CA2CA196EF84C128A54BCB1CA4EC",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/nowindow-r1/receipts/launcher-4c7d6eb0f2904d2ea4d60f5d15f185db.stderr.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/nowindow-r1/receipts/launcher-4c7d6eb0f2904d2ea4d60f5d15f185db.stdout.txt",
+      "size_bytes": 0,
+      "last_write_utc": "2026-11-03T22:42:41Z",
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/nowindow-r1/receipts/launcher-4c7d6eb0f2904d2ea4d60f5d15f185db.stdout.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/nowindow-r1/receipts/launcher-6d45ad12c10f467fbf7ddc5fc2e6b509.json",
+      "size_bytes": 699,
+      "last_write_utc": "2026-11-03T22:44:33Z",
+      "sha256": "FE81EC5729F81C2031B99D2F97B1A73BAABC390B63D652578A2A4F6FA8E7610F",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/nowindow-r1/receipts/launcher-6d45ad12c10f467fbf7ddc5fc2e6b509.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/nowindow-r1/receipts/launcher-6d45ad12c10f467fbf7ddc5fc2e6b509.stderr.txt",
+      "size_bytes": 0,
+      "last_write_utc": "2026-11-03T22:43:33Z",
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/nowindow-r1/receipts/launcher-6d45ad12c10f467fbf7ddc5fc2e6b509.stderr.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/nowindow-r1/receipts/launcher-6d45ad12c10f467fbf7ddc5fc2e6b509.stdout.txt",
+      "size_bytes": 765,
+      "last_write_utc": "2026-11-03T22:44:33Z",
+      "sha256": "B82E1F7706790D91922F173F899221EAF40DEFB9BB4957B5A7D9BB0B8ED30608",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/nowindow-r1/receipts/launcher-6d45ad12c10f467fbf7ddc5fc2e6b509.stdout.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/nowindow-r1/receipts/launcher-cbd4349ea04e42678a5b1835f6d8c846.json",
+      "size_bytes": 699,
+      "last_write_utc": "2026-11-03T22:47:42Z",
+      "sha256": "F141D7170497532BB6AEC3BD29F507EB221CB37744D501EADCFB8D57D5C22FF7",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/nowindow-r1/receipts/launcher-cbd4349ea04e42678a5b1835f6d8c846.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/nowindow-r1/receipts/launcher-cbd4349ea04e42678a5b1835f6d8c846.stderr.txt",
+      "size_bytes": 0,
+      "last_write_utc": "2026-11-03T22:46:17Z",
+      "sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/nowindow-r1/receipts/launcher-cbd4349ea04e42678a5b1835f6d8c846.stderr.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/nowindow-r1/receipts/launcher-cbd4349ea04e42678a5b1835f6d8c846.stdout.txt",
+      "size_bytes": 765,
+      "last_write_utc": "2026-11-03T22:47:41Z",
+      "sha256": "189EDA10848062AA5A7B61848FCF05957744B216AAD66C421F366BCF9571AD17",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/nowindow-r1/receipts/launcher-cbd4349ea04e42678a5b1835f6d8c846.stdout.txt",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/nowindow-r1/receipts/nowindow-6d45ad12c10f467fbf7ddc5fc2e6b509.json",
+      "size_bytes": 102781,
+      "last_write_utc": "2026-11-03T22:44:33Z",
+      "sha256": "9469930DEE97A6A6F503DCD027969C521B2CA2A4D4B33A67D5CBBFE3CD1881F2",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/nowindow-r1/receipts/nowindow-6d45ad12c10f467fbf7ddc5fc2e6b509.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/nowindow-r1/receipts/nowindow-cbd4349ea04e42678a5b1835f6d8c846.json",
+      "size_bytes": 102783,
+      "last_write_utc": "2026-11-03T22:47:41Z",
+      "sha256": "4B5B991E55CE9F3B038097F8F9A6398147F151C2A585FE118BE55854E5924D0A",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/nowindow-r1/receipts/nowindow-cbd4349ea04e42678a5b1835f6d8c846.json",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/receipts/TEST-RESULTS-prior-superseded.md",
+      "size_bytes": 1448,
+      "last_write_utc": "2026-11-02T00:06:22Z",
+      "sha256": "6489FF0C2A218C7F5453A8C2670D11FE898B7234F1F0C34DED6AA879102814AA",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/receipts/TEST-RESULTS-prior-superseded.md",
+      "import_status": "unchanged_bytes_verified"
+    },
+    {
+      "path": "tests/receipts/job-supervision-56d5788d29c04b68b3265c1ff947aea2.json",
+      "size_bytes": 6471,
+      "last_write_utc": "2026-11-02T00:17:28Z",
+      "sha256": "B8F4E6480D76D9C23B43C98A3B7F6A7C87A16B5BE1DE9E499D91122EDECF1FA2",
+      "imported_to": "fixtures/d1-jobobject-candidate/tests/receipts/job-supervision-56d5788d29c04b68b3265c1ff947aea2.json",
+      "import_status": "unchanged_bytes_verified"
+    }
+  ]
+}
