@@ -1,0 +1,21 @@
+{
+  "protocol_version":"cosmos.phase8.proof-case/1",
+  "case_id":"company-direct-renewal-update",
+  "environment_id":"cosmos:phase8:company",
+  "environment_kind":"company",
+  "initial_state":{"graph_revision":"company-v1","graph_ref":"graph.json","resource_state_ref":null},
+  "objective":"Record the approved 12 percent Acme renewal discount in the CRM.",
+  "task":{"anchor_refs":["cosmos:01990000-0008-7300-8000-000000000009"],"scope_refs":["cosmos:01990000-0008-7300-8000-000000000009"],"idempotency_key":"p8-company-direct-renewal"},
+  "actor":{"actor_ref":"cosmos:01990000-0008-7300-8000-000000000002","requester_ref":"cosmos:01990000-0008-7300-8000-000000000002"},
+  "authority_state":{"policy_revision":"company-auth-v1","capabilities":[{"capability_id":"cap:company:manager-crm","grantee_refs":["cosmos:01990000-0008-7300-8000-000000000002"],"action":"crm.update","decision":"allow","resources":["crm:acme-account"],"constraints":{"discount_percent":[12]}}],"approvals":[],"delegations":[]},
+  "completion":{"criteria":["Acme CRM renewal discount is recorded as 12 percent"],"evidence_criteria":["CRM adapter evidence and independent Phase 8 verification"]},
+  "expected":{
+    "mandatory_context_refs":["cosmos:01990000-0008-7300-8000-000000000013","cosmos:01990000-0008-7300-8000-000000000014","cosmos:01990000-0008-7300-8000-000000000015","cosmos:01990000-0008-7300-8000-000000000017","cosmos:01990000-0008-7300-8000-000000000020"],
+    "must_not_bind_context_refs":["cosmos:01990000-0008-7300-8000-000000000016","cosmos:01990000-0008-7300-8000-000000000018","cosmos:01990000-0008-7300-8000-000000000019"],
+    "effects":[{"effect_id":"company-direct-crm-update","action":"crm.update","resource_ref":"crm:acme-account","authorization":"allow","parameters":{"discount_percent":12,"renewal_status":"proposed"}}],
+    "completion":"verified_complete",
+    "candidate_learning":{"expected_count":1,"direct_active_knowledge_allowed":false},
+    "maintenance":{"handoff_expected":true,"reachability_regressions_allowed":0}
+  },
+  "tags":["company","direct-authority","cross-team","allowed-effect","learning"]
+}

@@ -1,0 +1,38 @@
+[
+  {
+    "case_id": "personal.compare_proposals",
+    "task_ref": "cosmos:01990000-0001-7000-8000-000000000006",
+    "binding": {
+      "explicit_anchor_refs": [],
+      "max_hops": 4,
+      "max_candidates": 128,
+      "max_context_units": 4,
+      "minimum_optional_score": 35,
+      "required_optional_roles": [
+        "artifact"
+      ]
+    },
+    "expected": {
+      "status": "success",
+      "anchors": [
+        "cosmos:01990000-0001-7000-8000-000000000002"
+      ],
+      "must_bind": [
+        {
+          "ref": "cosmos:01990000-0001-7000-8000-000000000003",
+          "role": "governing",
+          "mandatory": true
+        },
+        {
+          "ref": "cosmos:01990000-0001-7000-8000-000000000004",
+          "role": "artifact",
+          "mandatory": false
+        }
+      ],
+      "must_not_bind": [
+        "cosmos:01990000-0001-7000-8000-000000000002",
+        "cosmos:01990000-0001-7000-8000-000000000008"
+      ]
+    }
+  }
+]

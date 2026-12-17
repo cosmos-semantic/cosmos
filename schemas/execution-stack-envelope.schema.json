@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cosmos.invalid/schemas/execution-stack-envelope.schema.json",
+  "title": "Cosmos Execution Stack Envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "envelope_id", "recorded_at", "authority_class", "identity", "bindings", "client", "harness", "gateway", "model", "effect_boundary", "verifier", "routing", "continuity", "outcome", "evidence_refs", "excluded_content", "envelope_digest"],
+  "$defs": {
+    "ref": {"type": "string", "minLength": 1, "maxLength": 512},
+    "nullableRef": {"type": ["string", "null"], "minLength": 1, "maxLength": 512},
+    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "timestamp": {"type": "string", "format": "date-time"},
+    "sourceAuthority": {"enum": ["cosmos", "adapter", "gateway", "provider", "operator", "external"]},
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "configuration_digest", "source_authority"],
+      "properties": {
+        "id": {"$ref": "#/$defs/ref"},
+        "version": {"type": ["string", "null"], "maxLength": 128},
+        "configuration_digest": {"$ref": "#/$defs/digest"},
+        "source_authority": {"$ref": "#/$defs/sourceAuthority"}
+      }
+    },
+    "route": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sequence", "provider_id", "model_id", "model_revision", "outcome", "route_receipt_ref"],
+      "properties": {
+        "sequence": {"type": "integer", "minimum": 0},
+        "provider_id": {"$ref": "#/$defs/ref"},
+        "model_id": {"$ref": "#/$defs/ref"},
+        "model_revision": {"type": ["string", "null"], "maxLength": 256},
+        "outcome": {"enum": ["failed_transient", "failed_permanent", "rejected_policy", "selected"]},
+        "route_receipt_ref": {"$ref": "#/$defs/ref"}
+      }
+    }
+  },
+  "properties": {
+    "schema": {"const": "cosmos.execution-stack-envelope/1"},
+    "envelope_id": {"$ref": "#/$defs/ref"},
+    "recorded_at": {"$ref": "#/$defs/timestamp"},
+    "authority_class": {"const": "derived"},
+    "identity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["tenant_ref", "world_ref", "world_revision", "task_ref", "session_ref", "episode_ref", "principal_ref", "actor_ref"],
+      "properties": {
+        "tenant_ref": {"$ref": "#/$defs/nullableRef"}, "world_ref": {"$ref": "#/$defs/ref"}, "world_revision": {"$ref": "#/$defs/ref"}, "task_ref": {"$ref": "#/$defs/ref"}, "session_ref": {"$ref": "#/$defs/ref"}, "episode_ref": {"$ref": "#/$defs/ref"}, "principal_ref": {"$ref": "#/$defs/ref"}, "actor_ref": {"$ref": "#/$defs/ref"}
+      }
+    },
+    "bindings": {
+      "type": "object", "additionalProperties": false,
+      "required": ["context_bundle_ref", "context_bundle_digest", "binding_record_ref", "capability_envelope_ref", "capability_envelope_digest", "policy_revision"],
+      "properties": {
+        "context_bundle_ref": {"$ref": "#/$defs/ref"}, "context_bundle_digest": {"$ref": "#/$defs/digest"}, "binding_record_ref": {"$ref": "#/$defs/ref"}, "capability_envelope_ref": {"$ref": "#/$defs/ref"}, "capability_envelope_digest": {"$ref": "#/$defs/digest"}, "policy_revision": {"$ref": "#/$defs/ref"}
+      }
+    },
+    "client": {"$ref": "#/$defs/component"},
+    "harness": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "version", "adapter_id", "adapter_version", "configuration_digest", "source_authority"],
+      "properties": {
+        "id": {"$ref": "#/$defs/ref"}, "version": {"type": ["string", "null"], "maxLength": 128}, "adapter_id": {"$ref": "#/$defs/ref"}, "adapter_version": {"type": "string", "minLength": 1, "maxLength": 128}, "configuration_digest": {"$ref": "#/$defs/digest"}, "source_authority": {"$ref": "#/$defs/sourceAuthority"}
+      }
+    },
+    "gateway": {
+      "anyOf": [
+        {"type": "null"},
+        {
+          "type": "object", "additionalProperties": false,
+          "required": ["id", "version", "endpoint_class", "configuration_digest", "source_authority"],
+          "properties": {
+            "id": {"$ref": "#/$defs/ref"}, "version": {"type": ["string", "null"], "maxLength": 128}, "endpoint_class": {"enum": ["hosted_gateway", "enterprise_gateway"]}, "configuration_digest": {"$ref": "#/$defs/digest"}, "source_authority": {"$ref": "#/$defs/sourceAuthority"}
+          }
+        }
+      ]
+    },
+    "model": {
+      "type": "object", "additionalProperties": false,
+      "required": ["requested_requirements_digest", "resolved_provider_id", "resolved_model_id", "resolved_model_revision", "capabilities", "source_authority"],
+      "properties": {
+        "requested_requirements_digest": {"$ref": "#/$defs/digest"},
+        "resolved_provider_id": {"$ref": "#/$defs/ref"},
+        "resolved_model_id": {"$ref": "#/$defs/ref"},
+        "resolved_model_revision": {"type": ["string", "null"], "maxLength": 256},
+        "capabilities": {
+          "type": "object", "additionalProperties": false,
+          "required": ["modalities", "context_capacity_tokens", "tool_protocols", "structured_output_supported", "reasoning_control", "private_reasoning_retained"],
+          "properties": {
+            "modalities": {"type": "array", "items": {"enum": ["text", "image", "audio", "video", "embeddings"]}, "uniqueItems": true},
+            "context_capacity_tokens": {"type": "integer", "minimum": 1},
+            "tool_protocols": {"type": "array", "items": {"enum": ["json_schema", "mcp", "provider_native"]}, "uniqueItems": true},
+            "structured_output_supported": {"type": "boolean"},
+            "reasoning_control": {"enum": ["none", "provider_managed", "effort", "token_budget"]},
+            "private_reasoning_retained": {"const": false}
+          }
+        },
+        "source_authority": {"$ref": "#/$defs/sourceAuthority"}
+      }
+    },
+    "effect_boundary": {
+      "type": "object", "additionalProperties": false,
+      "required": ["effect_broker", "authorization_gateway", "sandbox"],
+      "properties": {"effect_broker": {"$ref": "#/$defs/component"}, "authorization_gateway": {"$ref": "#/$defs/component"}, "sandbox": {"$ref": "#/$defs/component"}}
+    },
+    "verifier": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "version", "principal_ref", "independence", "configuration_digest", "source_authority", "evidence_refs"],
+      "properties": {
+        "id": {"$ref": "#/$defs/ref"}, "version": {"type": ["string", "null"], "maxLength": 128}, "principal_ref": {"$ref": "#/$defs/nullableRef"}, "independence": {"enum": ["independent_principal", "independent_process", "independent_provider", "same_process_declared", "none"]}, "configuration_digest": {"$ref": "#/$defs/digest"}, "source_authority": {"$ref": "#/$defs/sourceAuthority"}, "evidence_refs": {"type": "array", "items": {"$ref": "#/$defs/ref"}, "uniqueItems": true}
+      }
+    },
+    "routing": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mode", "routing_policy_digest", "requirements", "fallback_used", "route_chain", "resolved_route", "route_receipt_refs"],
+      "properties": {
+        "mode": {"enum": ["direct", "gateway", "local"]},
+        "routing_policy_digest": {"$ref": "#/$defs/digest"},
+        "requirements": {
+          "type": "object", "additionalProperties": false,
+          "required": ["required_modalities", "minimum_context_tokens", "required_tool_protocols", "structured_output_required", "allowed_provider_ids", "allowed_model_ids"],
+          "properties": {
+            "required_modalities": {"type": "array", "items": {"enum": ["text", "image", "audio", "video", "embeddings"]}, "uniqueItems": true},
+            "minimum_context_tokens": {"type": "integer", "minimum": 1},
+            "required_tool_protocols": {"type": "array", "items": {"enum": ["json_schema", "mcp", "provider_native"]}, "uniqueItems": true},
+            "structured_output_required": {"type": "boolean"},
+            "allowed_provider_ids": {"type": "array", "items": {"$ref": "#/$defs/ref"}, "uniqueItems": true},
+            "allowed_model_ids": {"type": "array", "items": {"$ref": "#/$defs/ref"}, "uniqueItems": true}
+          }
+        },
+        "fallback_used": {"type": "boolean"},
+        "route_chain": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/route"}},
+        "resolved_route": {"$ref": "#/$defs/route"},
+        "route_receipt_refs": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/ref"}, "uniqueItems": true}
+      }
+    },
+    "continuity": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mode", "replaces_envelope_ref", "previous_episode_ref", "checkpoint_ref", "replacement_reason", "hidden_handoff_used", "evidence_refs"],
+      "properties": {
+        "mode": {"enum": ["initial", "resume", "replacement"]}, "replaces_envelope_ref": {"$ref": "#/$defs/nullableRef"}, "previous_episode_ref": {"$ref": "#/$defs/nullableRef"}, "checkpoint_ref": {"$ref": "#/$defs/nullableRef"}, "replacement_reason": {"type": ["string", "null"], "maxLength": 512}, "hidden_handoff_used": {"const": false}, "evidence_refs": {"type": "array", "items": {"$ref": "#/$defs/ref"}, "uniqueItems": true}
+      }
+    },
+    "outcome": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "started_at", "completed_at", "completion_verdict", "input_tokens", "output_tokens", "latency_ms"],
+      "properties": {
+        "status": {"enum": ["prepared", "running", "completed", "failed", "cancelled", "indeterminate"]}, "started_at": {"$ref": "#/$defs/timestamp"}, "completed_at": {"type": ["string", "null"], "format": "date-time"}, "completion_verdict": {"enum": ["pending", "verified", "failed", "cancelled", "indeterminate"]}, "input_tokens": {"type": ["integer", "null"], "minimum": 0}, "output_tokens": {"type": ["integer", "null"], "minimum": 0}, "latency_ms": {"type": ["integer", "null"], "minimum": 0}
+      }
+    },
+    "evidence_refs": {"type": "array", "items": {"$ref": "#/$defs/ref"}, "uniqueItems": true},
+    "excluded_content": {
+      "type": "array", "minItems": 4, "maxItems": 4, "uniqueItems": true,
+      "items": {"enum": ["credential_values", "private_reasoning", "unrestricted_prompt_transcripts", "unredacted_provider_payloads"]},
+      "allOf": [
+        {"contains": {"const": "credential_values"}}, {"contains": {"const": "private_reasoning"}}, {"contains": {"const": "unrestricted_prompt_transcripts"}}, {"contains": {"const": "unredacted_provider_payloads"}}
+      ]
+    },
+    "envelope_digest": {"$ref": "#/$defs/digest"}
+  }
+}

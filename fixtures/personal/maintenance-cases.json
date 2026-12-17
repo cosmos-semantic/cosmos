@@ -1,0 +1,98 @@
+[
+  {
+    "case_id": "personal.maintenance_cycle",
+    "task_ref": "cosmos:01990000-0001-7000-8000-000000000006",
+    "learning_inputs": [
+      {
+        "key": "proposal-selection-lesson",
+        "statement": "Comparing contractor proposals should preserve the approved renovation budget constraint.",
+        "knowledge_class": "lesson",
+        "scope_refs": [
+          "cosmos:01990000-0001-7000-8000-000000000002"
+        ],
+        "source_kind": "execution_observation",
+        "source_refs": [
+          "cosmos:01990000-0001-7000-8000-000000000006"
+        ],
+        "evidence_refs": [
+          "cosmos:01990000-0001-7000-8000-000000000004"
+        ],
+        "authority_claim": "derived",
+        "provenance_entries": [
+          {
+            "relation": "derived_from",
+            "source": "cosmos:01990000-0001-7000-8000-000000000006"
+          }
+        ],
+        "durable_future_utility": true
+      }
+    ],
+    "lifecycle_checks": [
+      {
+        "case_id": "personal.currency_roundtrip",
+        "subject": {
+          "knowledge_ref": "cosmos:01990000-0001-7000-8000-000000000003",
+          "state": "active",
+          "knowledge_class": "rule",
+          "scope_refs": [
+            "cosmos:01990000-0001-7000-8000-000000000002"
+          ],
+          "authority_class": "cosmos"
+        },
+        "steps": [
+          {
+            "op": "mark_stale",
+            "trigger": "verification_age"
+          },
+          {
+            "op": "reverify",
+            "verification_result": "pass",
+            "same_meaning": true,
+            "authority_ok": true
+          }
+        ]
+      }
+    ],
+    "scan_pairs": [
+      {
+        "scan_kind": "duplicate_scan",
+        "left_ref": "personal:new:budget-rule",
+        "right_ref": "cosmos:01990000-0001-7000-8000-000000000003",
+        "left": {
+          "statement": "Renovation spending must stay within the approved budget.",
+          "scope_refs": [
+            "cosmos:01990000-0001-7000-8000-000000000002"
+          ]
+        },
+        "right": {
+          "statement": "Renovation spending must stay within the approved budget.",
+          "scope_refs": [
+            "cosmos:01990000-0001-7000-8000-000000000002"
+          ]
+        }
+      }
+    ],
+    "changed_refs": [
+      "cosmos:01990000-0001-7000-8000-000000000003"
+    ],
+    "reachability_change": {
+      "mode": "preserve"
+    },
+    "expected": {
+      "extracted_candidates": 1,
+      "no_learning": false,
+      "protected_unapplied": 0,
+      "scan_findings": 1,
+      "reachability_regression": false,
+      "index_parity": true,
+      "derived_authority": "derived",
+      "health": "healthy",
+      "required_scan_results": [
+        "exact_duplicate"
+      ],
+      "required_lifecycle_final_states": [
+        "active"
+      ]
+    }
+  }
+]

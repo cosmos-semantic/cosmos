@@ -1,0 +1,368 @@
+[
+  {
+    "id": "cosmos:01990000-0002-7000-8000-000000000001",
+    "schema": "cosmos.actor/1",
+    "record_type": "node",
+    "node_type": "actor",
+    "display_name": "Coding Model",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "imported_from",
+        "source": {
+          "system": "fixture",
+          "uri": "urn:fixture:developer"
+        }
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "actor_type": "model",
+    "provider": "example",
+    "implementation": "general-coding-model",
+    "roles": [
+      "software.worker"
+    ]
+  },
+  {
+    "id": "cosmos:01990000-0002-7000-8000-000000000002",
+    "schema": "cosmos.node/1",
+    "record_type": "node",
+    "node_type": "entity",
+    "display_name": "Project A",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0002-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "entity_type": "core.project"
+  },
+  {
+    "id": "cosmos:01990000-0002-7000-8000-000000000003",
+    "schema": "cosmos.node/1",
+    "record_type": "node",
+    "node_type": "entity",
+    "display_name": "Authentication Subsystem",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0002-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "entity_type": "software.subsystem"
+  },
+  {
+    "id": "cosmos:01990000-0002-7000-8000-000000000004",
+    "schema": "cosmos.knowledge/1",
+    "record_type": "node",
+    "node_type": "knowledge",
+    "display_name": "Security Decision",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0002-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "knowledge_class": "decision",
+    "statement": "Authentication must use the approved session model.",
+    "lifecycle_state": "active",
+    "scope_refs": [
+      "cosmos:01990000-0002-7000-8000-000000000002",
+      "cosmos:01990000-0002-7000-8000-000000000003"
+    ]
+  },
+  {
+    "id": "cosmos:01990000-0002-7000-8000-000000000005",
+    "schema": "cosmos.artifact/1",
+    "record_type": "node",
+    "node_type": "artifact",
+    "display_name": "Application Repository",
+    "authority": {
+      "class": "external",
+      "source": {
+        "system": "fixture",
+        "uri": "urn:fixture:developer:repo"
+      }
+    },
+    "provenance": [
+      {
+        "relation": "observed_from",
+        "source": {
+          "system": "fixture",
+          "uri": "urn:fixture:developer:repo"
+        },
+        "observed_at": "2026-08-31T22:50:00Z"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z",
+      "observed_at": "2026-08-31T22:50:00Z"
+    },
+    "artifact_type": "software.source_tree",
+    "locations": [
+      {
+        "system": "fixture",
+        "uri": "urn:fixture:developer:repo"
+      }
+    ],
+    "revision": "abc123"
+  },
+  {
+    "id": "cosmos:01990000-0002-7000-8000-000000000006",
+    "schema": "cosmos.artifact/1",
+    "record_type": "node",
+    "node_type": "artifact",
+    "display_name": "Authentication Test Result",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0002-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "artifact_type": "software.test_result",
+    "locations": [
+      {
+        "system": "fixture",
+        "uri": "urn:fixture:developer:test-result"
+      }
+    ],
+    "media_type": "application/json"
+  },
+  {
+    "id": "cosmos:01990000-0002-7000-8000-000000000007",
+    "schema": "cosmos.event/1",
+    "record_type": "node",
+    "node_type": "event",
+    "display_name": "Tests Passed",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0002-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "event_type": "software.tests_passed",
+    "occurred_at": "2026-08-31T22:50:00Z",
+    "subject_refs": [
+      "cosmos:01990000-0002-7000-8000-000000000008",
+      "cosmos:01990000-0002-7000-8000-000000000003"
+    ],
+    "actor_refs": [
+      "cosmos:01990000-0002-7000-8000-000000000001"
+    ]
+  },
+  {
+    "id": "cosmos:01990000-0002-7000-8000-000000000008",
+    "schema": "cosmos.task/1",
+    "record_type": "node",
+    "node_type": "task",
+    "display_name": "Update Authentication",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0002-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "objective": "Update authentication to comply with the current security decision.",
+    "task_state": "completed",
+    "completion_evidence_refs": [
+      "cosmos:01990000-0002-7000-8000-000000000006",
+      "cosmos:01990000-0002-7000-8000-000000000007"
+    ],
+    "requested_by_ref": "cosmos:01990000-0002-7000-8000-000000000001"
+  },
+  {
+    "id": "cosmos:01990000-0002-7000-8000-000000000009",
+    "schema": "cosmos.capability/1",
+    "record_type": "node",
+    "node_type": "capability",
+    "display_name": "Repository Change Capability",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0002-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "action": "repository.write",
+    "decision": "allow",
+    "grantee_refs": [
+      "cosmos:01990000-0002-7000-8000-000000000001"
+    ],
+    "resources": [
+      "cosmos:01990000-0002-7000-8000-000000000005"
+    ],
+    "evidence_requirements": [
+      "software.tests"
+    ]
+  },
+  {
+    "id": "cosmos:01990000-0002-7000-8000-000000000010",
+    "schema": "cosmos.context_bundle/1",
+    "record_type": "node",
+    "node_type": "context_bundle",
+    "display_name": "Authentication Change Context",
+    "authority": {
+      "class": "derived",
+      "source": "cosmos:01990000-0002-7000-8000-000000000008"
+    },
+    "provenance": [
+      {
+        "relation": "derived_from",
+        "source": "cosmos:01990000-0002-7000-8000-000000000008"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "task_ref": "cosmos:01990000-0002-7000-8000-000000000008",
+    "bound_at": "2026-08-31T22:50:00Z",
+    "items": [
+      {
+        "source_ref": "cosmos:01990000-0002-7000-8000-000000000004",
+        "role": "governing"
+      },
+      {
+        "source_ref": "cosmos:01990000-0002-7000-8000-000000000005",
+        "role": "artifact"
+      }
+    ],
+    "actor_ref": "cosmos:01990000-0002-7000-8000-000000000001",
+    "capability_refs": [
+      "cosmos:01990000-0002-7000-8000-000000000009"
+    ]
+  },
+  {
+    "id": "cosmos:01990000-0002-7000-8000-000000000011",
+    "schema": "cosmos.session/1",
+    "record_type": "node",
+    "node_type": "session",
+    "display_name": "Authentication Change Session",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0002-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "session_type": "software.execution",
+    "session_state": "completed",
+    "started_at": "2026-08-31T22:50:00Z",
+    "ended_at": "2026-08-31T23:05:00Z",
+    "actor_refs": [
+      "cosmos:01990000-0002-7000-8000-000000000001"
+    ],
+    "task_refs": [
+      "cosmos:01990000-0002-7000-8000-000000000008"
+    ]
+  },
+  {
+    "id": "cosmos:01990000-0002-7000-8000-000000000012",
+    "schema": "cosmos.edge/1",
+    "record_type": "edge",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0002-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "relation_type": "core.governed_by",
+    "source": "cosmos:01990000-0002-7000-8000-000000000003",
+    "target": "cosmos:01990000-0002-7000-8000-000000000004"
+  },
+  {
+    "id": "cosmos:01990000-0002-7000-8000-000000000013",
+    "schema": "cosmos.edge/1",
+    "record_type": "edge",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0002-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "relation_type": "core.implemented_in",
+    "source": "cosmos:01990000-0002-7000-8000-000000000003",
+    "target": "cosmos:01990000-0002-7000-8000-000000000005"
+  },
+  {
+    "id": "cosmos:01990000-0002-7000-8000-000000000014",
+    "schema": "cosmos.edge/1",
+    "record_type": "edge",
+    "authority": {
+      "class": "cosmos"
+    },
+    "provenance": [
+      {
+        "relation": "created_by",
+        "source": "cosmos:01990000-0002-7000-8000-000000000001"
+      }
+    ],
+    "temporal": {
+      "created_at": "2026-08-31T22:50:00Z"
+    },
+    "relation_type": "core.verifies",
+    "source": "cosmos:01990000-0002-7000-8000-000000000006",
+    "target": "cosmos:01990000-0002-7000-8000-000000000003"
+  }
+]

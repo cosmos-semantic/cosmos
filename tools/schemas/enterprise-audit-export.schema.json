@@ -1,0 +1,255 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cosmos.internal/schemas/enterprise-audit-export.schema.json",
+  "title": "Cosmos Enterprise Audit and Compliance Export Schema",
+  "type": "object",
+  "required": [
+    "schema",
+    "contract_version"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "cosmos.enterprise-audit-export/1"
+    },
+    "contract_version": {
+      "type": "string",
+      "const": "cosmos.audit-compliance/1"
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "ref": {
+      "type": "string",
+      "pattern": "^[a-z0-9._-]+:[a-z0-9._/-]+$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tenant:[a-z0-9._-]+$"
+    },
+    "ViolationCode": {
+      "type": "string",
+      "enum": [
+        "VIOLATION_AUDIT_TAMPERING_DETECTED",
+        "VIOLATION_AUDIT_OMISSION_DETECTED",
+        "VIOLATION_AUDIT_REORDERING_DETECTED",
+        "VIOLATION_AUDIT_DUPLICATE_DETECTED",
+        "VIOLATION_AUDIT_RECONCILIATION_FAILED",
+        "VIOLATION_AUDIT_EXPORT_FAILED",
+        "VIOLATION_SECRET_EXPOSURE_DETECTED",
+        "VIOLATION_CROSS_TENANT_ACCESS"
+      ]
+    },
+    "ReconciliationStatus": {
+      "type": "string",
+      "enum": [
+        "RECONCILED",
+        "DISCREPANCY_DETECTED"
+      ]
+    },
+    "AuditEventRecord": {
+      "type": "object",
+      "required": [
+        "sequence_number",
+        "event_id",
+        "tenant_id",
+        "actor_ref",
+        "event_type",
+        "resource_ref",
+        "timestamp",
+        "payload",
+        "previous_event_digest",
+        "event_digest"
+      ],
+      "properties": {
+        "sequence_number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "event_id": {
+          "$ref": "#/$defs/ref"
+        },
+        "tenant_id": {
+          "$ref": "#/$defs/tenantId"
+        },
+        "actor_ref": {
+          "$ref": "#/$defs/ref"
+        },
+        "event_type": {
+          "type": "string"
+        },
+        "resource_ref": {
+          "$ref": "#/$defs/ref"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "payload": {
+          "type": "object"
+        },
+        "previous_event_digest": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "pattern": "^sha256:[a-f0-9]{64}$"
+        },
+        "event_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "signature": {
+          "type": "string"
+        }
+      }
+    },
+    "AuditExportBatch": {
+      "type": "object",
+      "required": [
+        "batch_id",
+        "destination_id",
+        "tenant_id",
+        "start_sequence",
+        "end_sequence",
+        "event_count",
+        "batch_digest",
+        "root_chain_digest",
+        "events",
+        "exported_at"
+      ],
+      "properties": {
+        "batch_id": {
+          "type": "string"
+        },
+        "destination_id": {
+          "type": "string"
+        },
+        "tenant_id": {
+          "$ref": "#/$defs/tenantId"
+        },
+        "start_sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "end_sequence": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "event_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "batch_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "root_chain_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AuditEventRecord"
+          }
+        },
+        "exported_at": {
+          "type": "string"
+        }
+      }
+    },
+    "AuditReconciliationReceipt": {
+      "type": "object",
+      "required": [
+        "export_id",
+        "destination_id",
+        "status",
+        "local_record_count",
+        "exported_record_count",
+        "local_root_digest",
+        "remote_root_digest",
+        "reconciled_at"
+      ],
+      "properties": {
+        "export_id": {
+          "type": "string"
+        },
+        "destination_id": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/ReconciliationStatus"
+        },
+        "local_record_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "exported_record_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "local_root_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "remote_root_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "reconciled_at": {
+          "type": "string"
+        },
+        "details": {
+          "type": "string"
+        }
+      }
+    },
+    "AuditIntegrityReport": {
+      "type": "object",
+      "required": [
+        "valid",
+        "total_events",
+        "verified_at",
+        "violations"
+      ],
+      "properties": {
+        "valid": {
+          "type": "boolean"
+        },
+        "total_events": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "verified_at": {
+          "type": "string"
+        },
+        "root_digest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "violations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "violation_code",
+              "sequence_number",
+              "details"
+            ],
+            "properties": {
+              "violation_code": {
+                "$ref": "#/$defs/ViolationCode"
+              },
+              "sequence_number": {
+                "type": "integer"
+              },
+              "details": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

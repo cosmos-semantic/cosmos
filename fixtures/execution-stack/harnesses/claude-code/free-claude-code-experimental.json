@@ -1,0 +1,133 @@
+{
+  "description": "Free Claude Code proxy to non-Claude model (DeepSeek) - strictly Experimental",
+  "route": {
+    "provider_id": "provider:deepseek",
+    "model_id": "deepseek-chat",
+    "gateway_id": "gateway:free-claude-code",
+    "endpoint_class": "hosted_gateway",
+    "policy_allowed": true
+  },
+  "descriptor": {
+    "schema": "cosmos.harness-descriptor/1",
+    "harness_id": "harness:claude-code",
+    "harness_version": "1.0.0",
+    "adapter_id": "adapter:cosmos-claude-code",
+    "adapter_version": "0.1.0",
+    "supported_contract_versions": [
+      "cosmos.harness/1"
+    ],
+    "event_fidelity": "full_lifecycle",
+    "effect_mediation_mode": "advisory",
+    "checkpoint_modes": [
+      "evidence_only",
+      "native_continuation"
+    ],
+    "resume_modes": [
+      "same_harness"
+    ],
+    "cancellation_strength": "process_tree_confirmed",
+    "support_verdict": "Experimental",
+    "route_category": "experimental_gateway_to_non_claude",
+    "disclosed_memory_files": [
+      "CLAUDE.local.md"
+    ],
+    "known_limitations": [
+      "File rewind excludes Bash subprocess mutations (spec/execution-stack/HARNESS-CONTRACT.md line 192)",
+      "Subagent nested edits require host terminal oversight",
+      "Free Claude Code proxy translates Anthropic Messages protocol heuristics for non-Claude model",
+      "Tool calling relies on heuristic regex/json parsing; parameter drift risk is elevated"
+    ],
+    "configuration_digest": "sha256:f45e5f0f78b4a846dd95dfe5a3252677036e4317d382a2a248830d4f667d7407"
+  },
+  "verdict": {
+    "category": "experimental_gateway_to_non_claude",
+    "verdict": "Experimental",
+    "reason": "Experimental protocol translation proxy (Free Claude Code). Heuristic tool parsing, prompt-translated thinking, and non-Claude model behaviors are experimental and must not be treated as enterprise-safe.",
+    "nativeProtocol": false,
+    "heuristicTranslation": true,
+    "providerId": "provider:deepseek",
+    "modelId": "deepseek-chat",
+    "gatewayId": "gateway:free-claude-code",
+    "endpointClass": "hosted_gateway"
+  },
+  "invocation_request": {
+    "contract_version": "cosmos.harness/1",
+    "request_id": "req:free-claude-01",
+    "invocation_id": "inv:free-claude-01",
+    "task_ref": "cosmos:task:p4.01-claude-profile",
+    "session_ref": "cosmos:session:claude-test-01",
+    "episode_ref": "cosmos:episode:claude-test-01",
+    "execution_stack_envelope_ref": "cosmos:envelope:env-free-claude",
+    "execution_stack_envelope_digest": "sha256:8888888888888888888888888888888888888888888888888888888888888888",
+    "context_bundle_digest": "sha256:9999999999999999999999999999999999999999999999999999999999999999",
+    "capability_envelope_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_projection": {
+      "world_ref": "cosmos:world:developer:cosmos",
+      "world_revision": "42",
+      "task_ref": "cosmos:task:p4.01-claude-profile",
+      "session_ref": "cosmos:session:claude-test-01",
+      "episode_ref": "cosmos:episode:claude-test-01",
+      "brief_markdown": "# Cosmos session brief\n\n- world: developer:cosmos\n- nodes: 47\n- live: 47",
+      "active_rules": [
+        "Rule zero: Do not rely on prior chat history as the source of truth.",
+        "Before implementation, identify current approved workstream."
+      ],
+      "allowed_tools": [
+        "view_file",
+        "run_command",
+        "replace_file_content"
+      ],
+      "objective": "Implement Claude Code harness profile conformance verification",
+      "constraints": [
+        "No secret leakage in CLAUDE.local.md",
+        "Honest support labeling"
+      ],
+      "capability_envelope_ref": "cosmos:envelope:cap-01",
+      "capability_envelope_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+      "disclosed_auto_memory": [
+        "CLAUDE.local.md"
+      ]
+    },
+    "route_verdict": {
+      "category": "experimental_gateway_to_non_claude",
+      "verdict": "Experimental",
+      "reason": "Experimental protocol translation proxy (Free Claude Code). Heuristic tool parsing, prompt-translated thinking, and non-Claude model behaviors are experimental and must not be treated as enterprise-safe.",
+      "nativeProtocol": false,
+      "heuristicTranslation": true,
+      "providerId": "provider:deepseek",
+      "modelId": "deepseek-chat",
+      "gatewayId": "gateway:free-claude-code",
+      "endpointClass": "hosted_gateway"
+    }
+  },
+  "invocation_receipt": {
+    "contract_version": "cosmos.harness/1",
+    "request_id": "req:free-claude-01",
+    "invocation_id": "inv:free-claude-01",
+    "accepted": true,
+    "descriptor_digest": "sha256:f45e5f0f78b4a846dd95dfe5a3252677036e4317d382a2a248830d4f667d7407",
+    "support_verdict": "Experimental",
+    "upstream_session_locator": "claude-session:cosmos:session:claude-test-01",
+    "accepted_at": "2026-09-05T14:00:00Z",
+    "error": null
+  },
+  "context_artifacts": {
+    "target_file": "CLAUDE.local.md",
+    "memory_file_content": "<!-- COSMOS-CLAUDE-DOOR:START -->\n# Cosmos World & Task Context (Claude Code Doorway)\n\nThis workspace is attached to Cosmos world `cosmos:world:developer:cosmos` (revision `42`).\n\n## Active Task & Execution Bounds\n- **Task:** `cosmos:task:p4.01-claude-profile`\n- **Session:** `cosmos:session:claude-test-01`\n- **Episode:** `cosmos:episode:claude-test-01`\n- **Capability Envelope:** `cosmos:envelope:cap-01` (digest: `sha256:3333333333333333333333333333333333333333333333333333333333333333`)\n\n## Objective\nImplement Claude Code harness profile conformance verification\n\n## Governing Constraints\n- No secret leakage in CLAUDE.local.md\n- Honest support labeling\n\n## Disclosed Auto-Loaded Memory & Hook Files (HC-009)\n- `CLAUDE.local.md`\n\n## Governance Notice\nCosmos remains authoritative for World, Task, capability, effects, evidence, and completion.\nHarness reasoning loops and memory claims do not constitute Task completion.\n<!-- COSMOS-CLAUDE-DOOR:END -->",
+    "headless_prompt_text": "[COSMOS TASK: cosmos:task:p4.01-claude-profile]\nWORLD: cosmos:world:developer:cosmos (rev: 42)\nOBJECTIVE: Implement Claude Code harness profile conformance verification\nCONSTRAINTS: No secret leakage in CLAUDE.local.md; Honest support labeling\nCAPABILITY ENVELOPE: sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "context_digest": "sha256:9a2e646a2a8f085171a313765da3de1ce19b2deb4c8aecb6baff2ee2cf5fcdca",
+    "disclosed_memory_files": [
+      "CLAUDE.local.md"
+    ]
+  },
+  "expected_verdict": "Experimental",
+  "expected_category": "experimental_gateway_to_non_claude",
+  "contract_compliance": {
+    "hc_009_disclosed_memories": [
+      "CLAUDE.local.md"
+    ],
+    "hc_010_secret_free": true,
+    "hc_078_non_authoritative": true,
+    "honest_labeling_enforced": true
+  }
+}

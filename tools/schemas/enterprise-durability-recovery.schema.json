@@ -1,0 +1,282 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cosmos.internal/schemas/enterprise-durability-recovery.schema.json",
+  "title": "Cosmos Enterprise Durability, Backup, and Disaster Recovery Schema",
+  "type": "object",
+  "required": [
+    "schema",
+    "contract_version"
+  ],
+  "properties": {
+    "schema": {
+      "type": "string",
+      "const": "cosmos.enterprise-durability-recovery/1"
+    },
+    "contract_version": {
+      "type": "string",
+      "const": "cosmos.durability-recovery/1"
+    }
+  },
+  "$defs": {
+    "digest": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "tenantId": {
+      "type": "string",
+      "pattern": "^tenant:[a-z0-9._-]+$"
+    },
+    "TopologyType": {
+      "type": "string",
+      "enum": [
+        "single-node-standalone",
+        "multi-node-ha",
+        "multi-region-active-standby"
+      ]
+    },
+    "DrillType": {
+      "type": "string",
+      "enum": [
+        "primary_node_crash",
+        "storage_volume_corruption",
+        "regional_network_partition",
+        "point_in_time_rollback"
+      ]
+    },
+    "DrillStatus": {
+      "type": "string",
+      "enum": [
+        "PASSED",
+        "FAILED"
+      ]
+    },
+    "RestoreStatus": {
+      "type": "string",
+      "enum": [
+        "SUCCESS",
+        "FAILED"
+      ]
+    },
+    "ViolationCode": {
+      "type": "string",
+      "enum": [
+        "VIOLATION_DURABILITY_RPO_EXCEEDED",
+        "VIOLATION_DURABILITY_RTO_EXCEEDED",
+        "VIOLATION_DURABILITY_CORRUPTED_SNAPSHOT",
+        "VIOLATION_DURABILITY_SPLIT_BRAIN_DETECTED",
+        "VIOLATION_DURABILITY_DUPLICATE_EFFECT",
+        "VIOLATION_CROSS_TENANT_ACCESS"
+      ]
+    },
+    "DurabilityTopology": {
+      "type": "object",
+      "required": [
+        "topology_type",
+        "primary_region",
+        "standby_regions",
+        "target_rpo_seconds",
+        "target_rto_seconds",
+        "fencing_token"
+      ],
+      "properties": {
+        "topology_type": {
+          "$ref": "#/$defs/TopologyType"
+        },
+        "primary_region": {
+          "type": "string"
+        },
+        "standby_regions": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "target_rpo_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "target_rto_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "fencing_token": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "BackupSnapshotManifest": {
+      "type": "object",
+      "required": [
+        "snapshot_id",
+        "timestamp",
+        "topology_type",
+        "tenant_id",
+        "manifest_digest",
+        "components",
+        "encrypted"
+      ],
+      "properties": {
+        "snapshot_id": {
+          "type": "string"
+        },
+        "timestamp": {
+          "type": "string"
+        },
+        "topology_type": {
+          "$ref": "#/$defs/TopologyType"
+        },
+        "tenant_id": {
+          "$ref": "#/$defs/tenantId"
+        },
+        "manifest_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "encrypted": {
+          "type": "boolean"
+        },
+        "cmek_key_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "components": {
+          "type": "object",
+          "required": [
+            "state_db_digest",
+            "graph_store_digest",
+            "audit_chain_digest",
+            "config_digest"
+          ],
+          "properties": {
+            "state_db_digest": {
+              "$ref": "#/$defs/digest"
+            },
+            "graph_store_digest": {
+              "$ref": "#/$defs/digest"
+            },
+            "audit_chain_digest": {
+              "$ref": "#/$defs/digest"
+            },
+            "config_digest": {
+              "$ref": "#/$defs/digest"
+            }
+          }
+        }
+      }
+    },
+    "RestoreReceipt": {
+      "type": "object",
+      "required": [
+        "restore_id",
+        "snapshot_id",
+        "target_timestamp",
+        "restored_components",
+        "status",
+        "verified_digest",
+        "elapsed_ms",
+        "duplicate_effects_prevented"
+      ],
+      "properties": {
+        "restore_id": {
+          "type": "string"
+        },
+        "snapshot_id": {
+          "type": "string"
+        },
+        "target_timestamp": {
+          "type": "string"
+        },
+        "restored_components": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "status": {
+          "$ref": "#/$defs/RestoreStatus"
+        },
+        "verified_digest": {
+          "$ref": "#/$defs/digest"
+        },
+        "elapsed_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "duplicate_effects_prevented": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "error": {
+          "type": "string"
+        }
+      }
+    },
+    "DisasterRecoveryDrillReceipt": {
+      "type": "object",
+      "required": [
+        "drill_id",
+        "drill_type",
+        "topology_type",
+        "started_at",
+        "completed_at",
+        "rpo_observed_seconds",
+        "rto_observed_seconds",
+        "rpo_target_met",
+        "rto_target_met",
+        "false_completions_detected",
+        "duplicate_effects_detected",
+        "status"
+      ],
+      "properties": {
+        "drill_id": {
+          "type": "string"
+        },
+        "drill_type": {
+          "$ref": "#/$defs/DrillType"
+        },
+        "topology_type": {
+          "$ref": "#/$defs/TopologyType"
+        },
+        "started_at": {
+          "type": "string"
+        },
+        "completed_at": {
+          "type": "string"
+        },
+        "rpo_observed_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rto_observed_seconds": {
+          "type": "number",
+          "minimum": 0
+        },
+        "rpo_target_met": {
+          "type": "boolean"
+        },
+        "rto_target_met": {
+          "type": "boolean"
+        },
+        "false_completions_detected": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "duplicate_effects_detected": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "status": {
+          "$ref": "#/$defs/DrillStatus"
+        },
+        "fencing_token": {
+          "type": "integer"
+        },
+        "details": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}

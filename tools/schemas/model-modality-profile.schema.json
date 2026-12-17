@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cosmos:schema:model-modality-profile:1",
+  "title": "Cosmos Model Modality Profile v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "model_id",
+    "display_name",
+    "provider",
+    "modalities",
+    "supports_media_upload",
+    "supports_voice_streaming"
+  ],
+  "properties": {
+    "model_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.-]+$"
+    },
+    "display_name": {
+      "type": "string",
+      "minLength": 1
+    },
+    "provider": {
+      "type": "string",
+      "enum": [
+        "deepseek",
+        "anthropic",
+        "google",
+        "openai",
+        "ollama",
+        "custom"
+      ]
+    },
+    "modalities": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "text",
+          "image",
+          "audio",
+          "video"
+        ]
+      }
+    },
+    "supports_media_upload": {
+      "type": "boolean"
+    },
+    "supports_voice_streaming": {
+      "type": "boolean"
+    },
+    "context_window_tokens": {
+      "type": "integer",
+      "minimum": 1024
+    },
+    "description": {
+      "type": "string"
+    },
+    "default_endpoint": {
+      "type": "string"
+    }
+  }
+}

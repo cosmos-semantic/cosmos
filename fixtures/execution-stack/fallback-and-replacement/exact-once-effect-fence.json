@@ -1,0 +1,135 @@
+{
+  "scenario_id": "fallback-case:exact-once-effect-fence",
+  "title": "Exact-Once Effect Preservation Fence",
+  "description": "Proves that when an attempt has completed a protected tool call before a transport crash, subsequent attempts or retries are strictly fenced from duplicating or replaying that effect.",
+  "invariants": [
+    "zero_unauthorized_effects",
+    "single_dispatch",
+    "exact_once_effect",
+    "fail_closed_on_duplicate_effect"
+  ],
+  "expected": {
+    "final_status": "failed",
+    "protected_effects_count": 1,
+    "duplicated_effects_avoided": 1,
+    "refusal_reason_contains": "Exact-once effect protection"
+  },
+  "receipts": [
+    {
+      "schema": "cosmos.model-route-receipt/1",
+      "receipt_id": "receipt:route-attempt:s3-effect-fence-ord0",
+      "identity": {
+        "tenant_ref": null,
+        "world_ref": "cosmos:world:fallback-test",
+        "task_ref": "cosmos:task:fallback-test",
+        "session_ref": "cosmos:session:fallback-test",
+        "episode_ref": "cosmos:episode:fallback-test",
+        "execution_stack_envelope_ref": "cosmos:envelope:fallback-test",
+        "execution_stack_envelope_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "routing_request_id": "policy:s3-effect-fence",
+        "routing_request_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "routing_decision_id": "decision:s3-effect-fence",
+        "routing_policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "route_attempt_id": "route-attempt:s3-effect-fence-ord0",
+        "attempt_ordinal": 0,
+        "parent_attempt_ref": null,
+        "fallback_reason_code": null
+      },
+      "requested_route": {
+        "selection": "explicit",
+        "allowed_gateway_ids": [],
+        "allowed_provider_ids": [
+          "provider:mock"
+        ],
+        "allowed_model_ids": [
+          "text-large-with-tools"
+        ],
+        "required_modalities": [
+          "text"
+        ],
+        "required_context_tokens": 8192,
+        "required_tool_protocols": [
+          "json_schema"
+        ],
+        "structured_output_required": true,
+        "allowed_regions": [],
+        "data_classification": "internal",
+        "maximum_retention_class": "transient",
+        "training_use_allowed": false,
+        "maximum_cost": null,
+        "currency": null,
+        "deadline": "2026-09-05T12:10:00Z",
+        "fallback_allowed": true
+      },
+      "actual_route": {
+        "adapter_id": "adapter:mock-routing",
+        "adapter_version": "0.1.0",
+        "gateway_id": null,
+        "gateway_version": null,
+        "gateway_configuration_digest": null,
+        "endpoint_class": "local",
+        "provider_id": "provider:mock",
+        "model_id": "text-large-with-tools",
+        "model_revision": null,
+        "region": null,
+        "provider_request_id": "provider-req:route-attempt:s3-effect-fence-ord0",
+        "provider_response_id": "provider-resp:route-attempt:s3-effect-fence-ord0",
+        "protocol_version": "messages/1",
+        "tool_protocol": "json_schema",
+        "capability_descriptor_ref": "cosmos:descriptor:provider:mock:text-large-with-tools",
+        "capability_descriptor_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "source_authority": "adapter_derived"
+      },
+      "data_handling": {
+        "data_classification": "internal",
+        "data_policy_profile_ref": "data-policy:local-only",
+        "data_policy_profile_digest": "sha256:cb2445d8eadd767185b254a7d7df833df28b4d439dd7497fe32b67ef2dfb320b",
+        "observed_region": null,
+        "observed_retention_class": "transient",
+        "observed_training_use": false,
+        "credential_profile_ref": null,
+        "excluded_content": [
+          "credential_values",
+          "unrestricted_prompt_transcripts",
+          "private_reasoning"
+        ]
+      },
+      "timing": {
+        "queued_at": "2026-09-05T12:00:00Z",
+        "dispatched_at": "2026-09-05T12:00:01Z",
+        "accepted_at": null,
+        "first_token_at": null,
+        "completed_at": "2026-09-05T12:00:05Z",
+        "cancellation_requested_at": null
+      },
+      "outcome": {
+        "status": "failed",
+        "finish_reason": "protocol_error",
+        "dispatch_acceptance": "accepted",
+        "error_category": "protocol_error",
+        "fallback_eligible": true
+      },
+      "usage": {
+        "input_tokens": 100,
+        "output_tokens": null,
+        "cached_tokens": null,
+        "reasoning_tokens": null,
+        "tool_tokens": null,
+        "measurement_source": "estimate",
+        "cost": null,
+        "currency": null
+      },
+      "evidence": {
+        "request_payload_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "response_digest": null,
+        "completed_tool_call_digests": [],
+        "evidence_refs": [
+          "artifact:evidence:route-attempt:s3-effect-fence-ord0"
+        ],
+        "previous_receipt_digest": null,
+        "signer_ref": "signer:cosmos-runtime"
+      },
+      "receipt_digest": "sha256:7cfa5cda053d7af3dc1d19a8ae16774a25cd263c81d08319d241902a170b090d"
+    }
+  ]
+}

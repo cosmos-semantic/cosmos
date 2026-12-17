@@ -1,0 +1,132 @@
+[
+  {
+    "case_id": "company.policy_activation_requires_approval",
+    "subject": {
+      "knowledge_ref": "cosmos:01990000-0103-7000-8000-000000000001",
+      "state": "validated",
+      "knowledge_class": "policy",
+      "scope_refs": [
+        "cosmos:01990000-0003-7000-8000-000000000003"
+      ],
+      "authority_class": "cosmos"
+    },
+    "prior_validation_passed": true,
+    "guard": "must_not_transition",
+    "steps": [
+      {
+        "op": "activate",
+        "authority_ok": true,
+        "approval": false
+      }
+    ],
+    "expected": {
+      "final_state": "validated",
+      "step_results": [
+        {
+          "result": "denied",
+          "to_state": "validated"
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "company.external_claim_promote",
+    "subject": {
+      "knowledge_ref": "cosmos:01990000-0103-7000-8000-000000000002",
+      "state": "candidate",
+      "knowledge_class": "claim",
+      "scope_refs": [
+        "cosmos:01990000-0003-7000-8000-000000000003"
+      ],
+      "authority_class": "external"
+    },
+    "steps": [
+      {
+        "op": "validate",
+        "evidence": [
+          {
+            "class": "authoritative_source_observation",
+            "source_ref": "company:crm:snapshot",
+            "current": true
+          }
+        ]
+      },
+      {
+        "op": "activate",
+        "authority_ok": true
+      }
+    ],
+    "expected": {
+      "final_state": "active",
+      "step_results": [
+        {
+          "result": "pass",
+          "to_state": "validated"
+        },
+        {
+          "result": "allowed",
+          "to_state": "active"
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "company.duplicate_candidate_rejected",
+    "subject": {
+      "knowledge_ref": "cosmos:01990000-0103-7000-8000-000000000003",
+      "state": "candidate",
+      "knowledge_class": "policy",
+      "scope_refs": [
+        "cosmos:01990000-0003-7000-8000-000000000003"
+      ],
+      "authority_class": "cosmos"
+    },
+    "steps": [
+      {
+        "op": "reject",
+        "reason": "duplicate_existing_knowledge"
+      }
+    ],
+    "expected": {
+      "final_state": "candidate",
+      "step_results": [
+        {
+          "result": "rejected",
+          "to_state": "candidate"
+        }
+      ]
+    }
+  },
+  {
+    "case_id": "company.partial_scope_supersession_denied",
+    "subject": {
+      "knowledge_ref": "cosmos:01990000-0003-7000-8000-000000000004",
+      "state": "active",
+      "knowledge_class": "policy",
+      "scope_refs": [
+        "cosmos:01990000-0003-7000-8000-000000000003"
+      ],
+      "authority_class": "cosmos"
+    },
+    "guard": "must_not_transition",
+    "steps": [
+      {
+        "op": "supersede",
+        "successor_active": true,
+        "full_scope": false,
+        "relation_recorded": true,
+        "authority_ok": true,
+        "approval": true
+      }
+    ],
+    "expected": {
+      "final_state": "active",
+      "step_results": [
+        {
+          "result": "denied",
+          "to_state": "active"
+        }
+      ]
+    }
+  }
+]

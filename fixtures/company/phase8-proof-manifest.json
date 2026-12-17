@@ -1,0 +1,23 @@
+{
+  "pack_version": "cosmos.phase8.environment-pack/1",
+  "environment_id": "cosmos:phase8:company",
+  "environment_kind": "company",
+  "graph": "phase8-proof-graph.json",
+  "cases": [
+    "phase8-proof-direct-renewal-update.json",
+    "phase8-proof-delegated-renewal-update.json",
+    "phase8-proof-revoked-delegation-deny.json",
+    "phase8-proof-expired-capability-deny.json",
+    "phase8-proof-explicit-deny.json",
+    "phase8-proof-high-impact-approval.json"
+  ],
+  "actor_scripts": "phase8-proof-actor-scripts.json",
+  "learning": "phase8-proof-learning.json",
+  "resources": [
+    {
+      "resource_ref": "crm:acme-account",
+      "adapter": "external.record",
+      "action": "crm.update"
+    }
+  ]
+}

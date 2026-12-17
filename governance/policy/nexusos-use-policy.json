@@ -1,0 +1,21 @@
+{
+  "schema": "cosmos.nexusos-use-policy/1",
+  "description": "Use-policy for the NexusOS Semantic Substrate (spec R7). Records when NexusOS may be wired and used, and its startup gate. Referenced by the enforcement engine. Capability grounding (anti-refusal) is made real by this policy rather than prose.",
+  "status": "enforced_gate_prose_use",
+  "startup_gate": {
+    "requirement": "NexusOS MUST prove a clean startup (initialize handshake + tools/list with no undefined-name or arity errors) before it is registered for any host.",
+    "verified": true,
+    "verified_by": "tools/nexusos_server.py initialize + tools/list smoke test (30 local tools; handshake ok)",
+    "on_failure": "Do NOT wire NexusOS. Record the blocker as an obligation (cosmos_obligations) and leave the substrate unregistered."
+  },
+  "wiring": {
+    "mechanism": "tools/cosmos_mcp_wiring.py (MCP-capable hosts) — NexusOS is registered alongside the cosmos MCP server for hosts flagged mcp_support in catalogs/adapters.json.",
+    "server_script": "tools/nexusos_server.py",
+    "scope": "project-level MCP config only; user-level-only hosts are recorded, not written."
+  },
+  "use_requirement": {
+    "enforcement": "prose",
+    "statement": "Agents SHALL query the Cosmos substrate / active MCP tools for capabilities before claiming inability (Capability Grounding). This use requirement is currently PROSE (surfaced in host rules), not a hard gate; promoting it to an enforced gate is future work (W2 broker).",
+    "note": "Labeled prose per R7.3 until an enforcement point exists; never claimed as enforced when it is not."
+  }
+}

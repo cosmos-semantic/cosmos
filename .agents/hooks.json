@@ -1,0 +1,16 @@
+{
+  "nexus-zero-dom": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_file|edit_file|invoke_subagent|call_mcp_tool|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python ../tools/cosmos_safety.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

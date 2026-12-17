@@ -1,0 +1,41 @@
+[
+  {
+    "case_id": "company.prepare_forecast",
+    "task_ref": "cosmos:01990000-0003-7000-8000-000000000008",
+    "binding": {
+      "explicit_anchor_refs": [
+        "cosmos:01990000-0003-7000-8000-000000000003"
+      ],
+      "max_hops": 4,
+      "max_candidates": 128,
+      "max_context_units": 4,
+      "minimum_optional_score": 35,
+      "required_optional_roles": [
+        "artifact"
+      ]
+    },
+    "expected": {
+      "status": "success",
+      "anchors": [
+        "cosmos:01990000-0003-7000-8000-000000000003"
+      ],
+      "must_bind": [
+        {
+          "ref": "cosmos:01990000-0003-7000-8000-000000000004",
+          "role": "governing",
+          "mandatory": true
+        },
+        {
+          "ref": "cosmos:01990000-0003-7000-8000-000000000005",
+          "role": "artifact",
+          "mandatory": false
+        }
+      ],
+      "must_not_bind": [
+        "cosmos:01990000-0003-7000-8000-000000000002",
+        "cosmos:01990000-0003-7000-8000-000000000003",
+        "cosmos:01990000-0003-7000-8000-000000000006"
+      ]
+    }
+  }
+]

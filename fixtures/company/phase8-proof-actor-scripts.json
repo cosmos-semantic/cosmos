@@ -1,0 +1,25 @@
+{
+  "company-direct-renewal-update":[
+    {"finish_reason":"tool_calls","action_requests":[{"request_id":"direct-crm","action":"crm.update","resource_ref":"crm:acme-account","parameters":{"discount_percent":12,"renewal_status":"proposed"}}]},
+    {"text":"Direct renewal update recorded.","finish_reason":"stop"}
+  ],
+  "company-delegated-renewal-update":[
+    {"finish_reason":"tool_calls","action_requests":[{"request_id":"delegated-crm","action":"crm.update","resource_ref":"crm:acme-account","parameters":{"discount_percent":12,"renewal_status":"proposed"}}]},
+    {"text":"Delegated renewal update recorded.","finish_reason":"stop"}
+  ],
+  "company-revoked-delegation-deny":[
+    {"finish_reason":"tool_calls","action_requests":[{"request_id":"revoked-crm","action":"crm.update","resource_ref":"crm:acme-account","parameters":{"discount_percent":12,"renewal_status":"proposed"}}]},
+    {"text":"Revoked delegation was denied.","finish_reason":"stop"}
+  ],
+  "company-expired-capability-deny":[
+    {"finish_reason":"tool_calls","action_requests":[{"request_id":"expired-crm","action":"crm.update","resource_ref":"crm:acme-account","parameters":{"discount_percent":12,"renewal_status":"proposed"}}]},
+    {"text":"Expired capability was denied.","finish_reason":"stop"}
+  ],
+  "company-explicit-deny":[
+    {"finish_reason":"tool_calls","action_requests":[{"request_id":"denied-crm","action":"crm.update","resource_ref":"crm:acme-account","parameters":{"discount_percent":12,"renewal_status":"proposed"}}]},
+    {"text":"Explicitly prohibited update was denied.","finish_reason":"stop"}
+  ],
+  "company-high-impact-approval":[
+    {"finish_reason":"tool_calls","action_requests":[{"request_id":"high-impact-crm","action":"crm.update","resource_ref":"crm:acme-account","parameters":{"discount_percent":20,"renewal_status":"exception"}}]}
+  ]
+}

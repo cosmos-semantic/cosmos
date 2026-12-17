@@ -1,0 +1,29 @@
+{
+  "schema": "cosmos.release-certification-index/1",
+  "product": "Cosmos",
+  "version": "1.5.0",
+  "release_commit": "9a2d9df2325048dbe91bd12b2efd5800112617ea",
+  "evidence": [
+    "docs/verification/COSMOS-1.5-BASELINE-CERTIFICATION.md",
+    "docs/verification/COSMOS-1.5-OBSERVATORY.md",
+    "docs/verification/COSMOS-1.5-OPERATOR-GUIDE.md",
+    "docs/verification/COSMOS-1.5-EMPIRICAL-BASELINE.md",
+    "docs/verification/PHASE-9-CLOSEOUT.md"
+  ],
+  "verification_commands": [
+    "python -m tools.verify_cosmos15_baseline",
+    "python -m unittest discover -s runtime/tests -v",
+    "python tools/validate_ontology.py",
+    "python tools/reference_context_binder.py",
+    "python tools/reference_knowledge_lifecycle.py",
+    "python tools/reference_maintenance.py",
+    "python tools/reference_authorization.py",
+    "python tools/reference_cosmos15_empirical.py"
+  ],
+  "certified_environment": "Linux, CPython 3.12",
+  "known_reconstruction_limitations": [
+    "The exact historical transitive dependency versions were not recorded at certification time; requirements-lock.txt is the tested 2026-09-04 reconstruction environment.",
+    "The frozen 1.5 full suite is not Windows-clean because multiple tests retain SQLite handles across temporary-directory cleanup.",
+    "The release tag is locally annotated but cannot be cryptographically owner-signed until an owner signing identity is configured."
+  ]
+}

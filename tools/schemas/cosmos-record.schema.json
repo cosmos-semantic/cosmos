@@ -1,0 +1,2918 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:cosmos:schema:record:1",
+  "title": "Cosmos Record Schema v1",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "schema",
+        "record_type",
+        "authority",
+        "provenance",
+        "temporal",
+        "node_type",
+        "entity_type"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "schema": {
+          "const": "cosmos.node/1"
+        },
+        "record_type": {
+          "const": "node"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "authority": {
+          "type": "object",
+          "required": [
+            "class"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "class": {
+              "enum": [
+                "cosmos",
+                "external",
+                "derived"
+              ]
+            },
+            "source": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "system",
+                    "uri"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "system": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uri": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "external_id": {
+                      "type": "string"
+                    },
+                    "revision": {
+                      "type": "string"
+                    },
+                    "display": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "owner_ref": {
+              "type": "string",
+              "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "class": {
+                    "const": "external"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "source"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "class": {
+                    "const": "derived"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "source"
+                ]
+              }
+            }
+          ]
+        },
+        "provenance": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "relation",
+              "source"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "relation": {
+                "oneOf": [
+                  {
+                    "enum": [
+                      "created_by",
+                      "observed_from",
+                      "imported_from",
+                      "derived_from",
+                      "asserted_by",
+                      "supported_by",
+                      "verified_by",
+                      "corrected_from"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+                  }
+                ]
+              },
+              "source": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "system",
+                      "uri"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "system": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "uri": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "external_id": {
+                        "type": "string"
+                      },
+                      "revision": {
+                        "type": "string"
+                      },
+                      "display": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "evidence_ref": {
+                "type": "string",
+                "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "temporal": {
+          "type": "object",
+          "required": [
+            "created_at"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "observed_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_until": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "verified_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "extensions": {
+          "type": "object"
+        },
+        "node_type": {
+          "const": "entity"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "entity_type": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "schema",
+        "record_type",
+        "authority",
+        "provenance",
+        "temporal",
+        "node_type",
+        "actor_type"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "schema": {
+          "const": "cosmos.actor/1"
+        },
+        "record_type": {
+          "const": "node"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "authority": {
+          "type": "object",
+          "required": [
+            "class"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "class": {
+              "enum": [
+                "cosmos",
+                "external",
+                "derived"
+              ]
+            },
+            "source": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "system",
+                    "uri"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "system": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uri": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "external_id": {
+                      "type": "string"
+                    },
+                    "revision": {
+                      "type": "string"
+                    },
+                    "display": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "owner_ref": {
+              "type": "string",
+              "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "class": {
+                    "const": "external"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "source"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "class": {
+                    "const": "derived"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "source"
+                ]
+              }
+            }
+          ]
+        },
+        "provenance": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "relation",
+              "source"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "relation": {
+                "oneOf": [
+                  {
+                    "enum": [
+                      "created_by",
+                      "observed_from",
+                      "imported_from",
+                      "derived_from",
+                      "asserted_by",
+                      "supported_by",
+                      "verified_by",
+                      "corrected_from"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+                  }
+                ]
+              },
+              "source": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "system",
+                      "uri"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "system": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "uri": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "external_id": {
+                        "type": "string"
+                      },
+                      "revision": {
+                        "type": "string"
+                      },
+                      "display": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "evidence_ref": {
+                "type": "string",
+                "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "temporal": {
+          "type": "object",
+          "required": [
+            "created_at"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "observed_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_until": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "verified_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "extensions": {
+          "type": "object"
+        },
+        "node_type": {
+          "const": "actor"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "actor_type": {
+          "enum": [
+            "human",
+            "model",
+            "service",
+            "system"
+          ]
+        },
+        "provider": {
+          "type": "string"
+        },
+        "implementation": {
+          "type": "string"
+        },
+        "external_locator": {
+          "type": "object",
+          "required": [
+            "system",
+            "uri"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "system": {
+              "type": "string",
+              "minLength": 1
+            },
+            "uri": {
+              "type": "string",
+              "minLength": 1
+            },
+            "external_id": {
+              "type": "string"
+            },
+            "revision": {
+              "type": "string"
+            },
+            "display": {
+              "type": "string"
+            }
+          }
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+          },
+          "uniqueItems": true
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "schema",
+        "record_type",
+        "authority",
+        "provenance",
+        "temporal",
+        "node_type",
+        "artifact_type",
+        "locations"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "schema": {
+          "const": "cosmos.artifact/1"
+        },
+        "record_type": {
+          "const": "node"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "authority": {
+          "type": "object",
+          "required": [
+            "class"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "class": {
+              "enum": [
+                "cosmos",
+                "external",
+                "derived"
+              ]
+            },
+            "source": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "system",
+                    "uri"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "system": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uri": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "external_id": {
+                      "type": "string"
+                    },
+                    "revision": {
+                      "type": "string"
+                    },
+                    "display": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "owner_ref": {
+              "type": "string",
+              "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "class": {
+                    "const": "external"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "source"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "class": {
+                    "const": "derived"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "source"
+                ]
+              }
+            }
+          ]
+        },
+        "provenance": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "relation",
+              "source"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "relation": {
+                "oneOf": [
+                  {
+                    "enum": [
+                      "created_by",
+                      "observed_from",
+                      "imported_from",
+                      "derived_from",
+                      "asserted_by",
+                      "supported_by",
+                      "verified_by",
+                      "corrected_from"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+                  }
+                ]
+              },
+              "source": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "system",
+                      "uri"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "system": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "uri": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "external_id": {
+                        "type": "string"
+                      },
+                      "revision": {
+                        "type": "string"
+                      },
+                      "display": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "evidence_ref": {
+                "type": "string",
+                "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "temporal": {
+          "type": "object",
+          "required": [
+            "created_at"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "observed_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_until": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "verified_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "extensions": {
+          "type": "object"
+        },
+        "node_type": {
+          "const": "artifact"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "artifact_type": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+        },
+        "locations": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "system",
+              "uri"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "system": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uri": {
+                "type": "string",
+                "minLength": 1
+              },
+              "external_id": {
+                "type": "string"
+              },
+              "revision": {
+                "type": "string"
+              },
+              "display": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "media_type": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "content_hash": {
+          "type": "object",
+          "required": [
+            "algorithm",
+            "value"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "algorithm": {
+              "type": "string"
+            },
+            "value": {
+              "type": "string"
+            }
+          }
+        },
+        "size_bytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "schema",
+        "record_type",
+        "authority",
+        "provenance",
+        "temporal",
+        "node_type",
+        "knowledge_class",
+        "statement",
+        "lifecycle_state",
+        "scope_refs"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "schema": {
+          "const": "cosmos.knowledge/1"
+        },
+        "record_type": {
+          "const": "node"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "authority": {
+          "type": "object",
+          "required": [
+            "class"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "class": {
+              "enum": [
+                "cosmos",
+                "external",
+                "derived"
+              ]
+            },
+            "source": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "system",
+                    "uri"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "system": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uri": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "external_id": {
+                      "type": "string"
+                    },
+                    "revision": {
+                      "type": "string"
+                    },
+                    "display": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "owner_ref": {
+              "type": "string",
+              "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "class": {
+                    "const": "external"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "source"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "class": {
+                    "const": "derived"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "source"
+                ]
+              }
+            }
+          ]
+        },
+        "provenance": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "relation",
+              "source"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "relation": {
+                "oneOf": [
+                  {
+                    "enum": [
+                      "created_by",
+                      "observed_from",
+                      "imported_from",
+                      "derived_from",
+                      "asserted_by",
+                      "supported_by",
+                      "verified_by",
+                      "corrected_from"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+                  }
+                ]
+              },
+              "source": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "system",
+                      "uri"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "system": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "uri": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "external_id": {
+                        "type": "string"
+                      },
+                      "revision": {
+                        "type": "string"
+                      },
+                      "display": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "evidence_ref": {
+                "type": "string",
+                "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "temporal": {
+          "type": "object",
+          "required": [
+            "created_at"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "observed_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_until": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "verified_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "extensions": {
+          "type": "object"
+        },
+        "node_type": {
+          "const": "knowledge"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "knowledge_class": {
+          "enum": [
+            "decision",
+            "policy",
+            "rule",
+            "convention",
+            "claim",
+            "lesson",
+            "reference"
+          ]
+        },
+        "statement": {
+          "type": "string",
+          "minLength": 1
+        },
+        "lifecycle_state": {
+          "enum": [
+            "candidate",
+            "validated",
+            "active",
+            "stale",
+            "superseded"
+          ]
+        },
+        "scope_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "uniqueItems": true
+        },
+        "details_ref": {
+          "type": "string",
+          "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "rationale": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "schema",
+        "record_type",
+        "authority",
+        "provenance",
+        "temporal",
+        "node_type",
+        "objective",
+        "task_state",
+        "completion_evidence_refs"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "schema": {
+          "const": "cosmos.task/1"
+        },
+        "record_type": {
+          "const": "node"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "authority": {
+          "type": "object",
+          "required": [
+            "class"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "class": {
+              "enum": [
+                "cosmos",
+                "external",
+                "derived"
+              ]
+            },
+            "source": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "system",
+                    "uri"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "system": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uri": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "external_id": {
+                      "type": "string"
+                    },
+                    "revision": {
+                      "type": "string"
+                    },
+                    "display": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "owner_ref": {
+              "type": "string",
+              "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "class": {
+                    "const": "external"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "source"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "class": {
+                    "const": "derived"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "source"
+                ]
+              }
+            }
+          ]
+        },
+        "provenance": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "relation",
+              "source"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "relation": {
+                "oneOf": [
+                  {
+                    "enum": [
+                      "created_by",
+                      "observed_from",
+                      "imported_from",
+                      "derived_from",
+                      "asserted_by",
+                      "supported_by",
+                      "verified_by",
+                      "corrected_from"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+                  }
+                ]
+              },
+              "source": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "system",
+                      "uri"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "system": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "uri": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "external_id": {
+                        "type": "string"
+                      },
+                      "revision": {
+                        "type": "string"
+                      },
+                      "display": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "evidence_ref": {
+                "type": "string",
+                "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "temporal": {
+          "type": "object",
+          "required": [
+            "created_at"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "observed_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_until": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "verified_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "extensions": {
+          "type": "object"
+        },
+        "node_type": {
+          "const": "task"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "objective": {
+          "type": "string",
+          "minLength": 1
+        },
+        "task_state": {
+          "enum": [
+            "pending",
+            "active",
+            "blocked",
+            "completed",
+            "cancelled"
+          ]
+        },
+        "completion_evidence_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "uniqueItems": true
+        },
+        "result_summary": {
+          "type": "string"
+        },
+        "requested_by_ref": {
+          "type": "string",
+          "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "due_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "priority": {
+          "oneOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "task_state": {
+                "const": "completed"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "completion_evidence_refs": {
+                "minItems": 1
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "schema",
+        "record_type",
+        "authority",
+        "provenance",
+        "temporal",
+        "node_type",
+        "session_type",
+        "session_state",
+        "started_at",
+        "actor_refs"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "schema": {
+          "const": "cosmos.session/1"
+        },
+        "record_type": {
+          "const": "node"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "authority": {
+          "type": "object",
+          "required": [
+            "class"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "class": {
+              "enum": [
+                "cosmos",
+                "external",
+                "derived"
+              ]
+            },
+            "source": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "system",
+                    "uri"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "system": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uri": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "external_id": {
+                      "type": "string"
+                    },
+                    "revision": {
+                      "type": "string"
+                    },
+                    "display": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "owner_ref": {
+              "type": "string",
+              "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "class": {
+                    "const": "external"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "source"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "class": {
+                    "const": "derived"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "source"
+                ]
+              }
+            }
+          ]
+        },
+        "provenance": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "relation",
+              "source"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "relation": {
+                "oneOf": [
+                  {
+                    "enum": [
+                      "created_by",
+                      "observed_from",
+                      "imported_from",
+                      "derived_from",
+                      "asserted_by",
+                      "supported_by",
+                      "verified_by",
+                      "corrected_from"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+                  }
+                ]
+              },
+              "source": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "system",
+                      "uri"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "system": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "uri": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "external_id": {
+                        "type": "string"
+                      },
+                      "revision": {
+                        "type": "string"
+                      },
+                      "display": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "evidence_ref": {
+                "type": "string",
+                "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "temporal": {
+          "type": "object",
+          "required": [
+            "created_at"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "observed_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_until": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "verified_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "extensions": {
+          "type": "object"
+        },
+        "node_type": {
+          "const": "session"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "session_type": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+        },
+        "session_state": {
+          "enum": [
+            "open",
+            "completed",
+            "failed",
+            "cancelled"
+          ]
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "ended_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "actor_refs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "uniqueItems": true
+        },
+        "task_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "uniqueItems": true
+        },
+        "environment_ref": {
+          "type": "string",
+          "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "session_state": {
+                "not": {
+                  "const": "open"
+                }
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "ended_at"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "schema",
+        "record_type",
+        "authority",
+        "provenance",
+        "temporal",
+        "node_type",
+        "action",
+        "decision",
+        "grantee_refs",
+        "resources"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "schema": {
+          "const": "cosmos.capability/1"
+        },
+        "record_type": {
+          "const": "node"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "authority": {
+          "type": "object",
+          "required": [
+            "class"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "class": {
+              "enum": [
+                "cosmos",
+                "external",
+                "derived"
+              ]
+            },
+            "source": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "system",
+                    "uri"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "system": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uri": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "external_id": {
+                      "type": "string"
+                    },
+                    "revision": {
+                      "type": "string"
+                    },
+                    "display": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "owner_ref": {
+              "type": "string",
+              "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "class": {
+                    "const": "external"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "source"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "class": {
+                    "const": "derived"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "source"
+                ]
+              }
+            }
+          ]
+        },
+        "provenance": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "relation",
+              "source"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "relation": {
+                "oneOf": [
+                  {
+                    "enum": [
+                      "created_by",
+                      "observed_from",
+                      "imported_from",
+                      "derived_from",
+                      "asserted_by",
+                      "supported_by",
+                      "verified_by",
+                      "corrected_from"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+                  }
+                ]
+              },
+              "source": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "system",
+                      "uri"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "system": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "uri": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "external_id": {
+                        "type": "string"
+                      },
+                      "revision": {
+                        "type": "string"
+                      },
+                      "display": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "evidence_ref": {
+                "type": "string",
+                "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "temporal": {
+          "type": "object",
+          "required": [
+            "created_at"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "observed_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_until": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "verified_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "extensions": {
+          "type": "object"
+        },
+        "node_type": {
+          "const": "capability"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+        },
+        "decision": {
+          "enum": [
+            "allow",
+            "deny",
+            "approval_required"
+          ]
+        },
+        "grantee_refs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "uniqueItems": true
+        },
+        "resources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "oneOf": [
+              {
+                "type": "string",
+                "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              {
+                "type": "object",
+                "required": [
+                  "system",
+                  "uri"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "system": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "uri": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "external_id": {
+                    "type": "string"
+                  },
+                  "revision": {
+                    "type": "string"
+                  },
+                  "display": {
+                    "type": "string"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "constraints": {
+          "type": "object"
+        },
+        "evidence_requirements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "valid_from": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "valid_until": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "approval_ref": {
+          "type": "string",
+          "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "schema",
+        "record_type",
+        "authority",
+        "provenance",
+        "temporal",
+        "node_type",
+        "task_ref",
+        "bound_at",
+        "items"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "schema": {
+          "const": "cosmos.context_bundle/1"
+        },
+        "record_type": {
+          "const": "node"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "authority": {
+          "type": "object",
+          "required": [
+            "class",
+            "source"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "class": {
+              "const": "derived"
+            },
+            "source": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "system",
+                    "uri"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "system": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uri": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "external_id": {
+                      "type": "string"
+                    },
+                    "revision": {
+                      "type": "string"
+                    },
+                    "display": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "owner_ref": {
+              "type": "string",
+              "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        },
+        "provenance": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "relation",
+              "source"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "relation": {
+                "oneOf": [
+                  {
+                    "enum": [
+                      "created_by",
+                      "observed_from",
+                      "imported_from",
+                      "derived_from",
+                      "asserted_by",
+                      "supported_by",
+                      "verified_by",
+                      "corrected_from"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+                  }
+                ]
+              },
+              "source": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "system",
+                      "uri"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "system": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "uri": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "external_id": {
+                        "type": "string"
+                      },
+                      "revision": {
+                        "type": "string"
+                      },
+                      "display": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "evidence_ref": {
+                "type": "string",
+                "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "temporal": {
+          "type": "object",
+          "required": [
+            "created_at"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "observed_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_until": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "verified_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "extensions": {
+          "type": "object"
+        },
+        "node_type": {
+          "const": "context_bundle"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "task_ref": {
+          "type": "string",
+          "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "bound_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "source_ref",
+              "role"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "source_ref": {
+                "type": "string",
+                "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "role": {
+                "enum": [
+                  "governing",
+                  "constraint",
+                  "supporting",
+                  "artifact",
+                  "history",
+                  "reference"
+                ]
+              },
+              "source_revision": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "actor_ref": {
+          "type": "string",
+          "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "capability_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "uniqueItems": true
+        },
+        "content_digest": {
+          "type": "string"
+        },
+        "rendered_artifact_ref": {
+          "type": "string",
+          "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "schema",
+        "record_type",
+        "authority",
+        "provenance",
+        "temporal",
+        "node_type",
+        "event_type",
+        "occurred_at",
+        "subject_refs"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "schema": {
+          "const": "cosmos.event/1"
+        },
+        "record_type": {
+          "const": "node"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "authority": {
+          "type": "object",
+          "required": [
+            "class"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "class": {
+              "enum": [
+                "cosmos",
+                "external",
+                "derived"
+              ]
+            },
+            "source": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "system",
+                    "uri"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "system": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uri": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "external_id": {
+                      "type": "string"
+                    },
+                    "revision": {
+                      "type": "string"
+                    },
+                    "display": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "owner_ref": {
+              "type": "string",
+              "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "class": {
+                    "const": "external"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "source"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "class": {
+                    "const": "derived"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "source"
+                ]
+              }
+            }
+          ]
+        },
+        "provenance": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "relation",
+              "source"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "relation": {
+                "oneOf": [
+                  {
+                    "enum": [
+                      "created_by",
+                      "observed_from",
+                      "imported_from",
+                      "derived_from",
+                      "asserted_by",
+                      "supported_by",
+                      "verified_by",
+                      "corrected_from"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+                  }
+                ]
+              },
+              "source": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "system",
+                      "uri"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "system": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "uri": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "external_id": {
+                        "type": "string"
+                      },
+                      "revision": {
+                        "type": "string"
+                      },
+                      "display": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "evidence_ref": {
+                "type": "string",
+                "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "temporal": {
+          "type": "object",
+          "required": [
+            "created_at"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "observed_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_until": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "verified_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "extensions": {
+          "type": "object"
+        },
+        "node_type": {
+          "const": "event"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "event_type": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+        },
+        "occurred_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "subject_refs": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "uniqueItems": true
+        },
+        "actor_refs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+          },
+          "uniqueItems": true
+        },
+        "payload": {
+          "type": "object"
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "schema",
+        "record_type",
+        "authority",
+        "provenance",
+        "temporal",
+        "relation_type",
+        "source",
+        "target"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "schema": {
+          "const": "cosmos.edge/1"
+        },
+        "record_type": {
+          "const": "edge"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "authority": {
+          "type": "object",
+          "required": [
+            "class"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "class": {
+              "enum": [
+                "cosmos",
+                "external",
+                "derived"
+              ]
+            },
+            "source": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "system",
+                    "uri"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "system": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uri": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "external_id": {
+                      "type": "string"
+                    },
+                    "revision": {
+                      "type": "string"
+                    },
+                    "display": {
+                      "type": "string"
+                    }
+                  }
+                }
+              ]
+            },
+            "owner_ref": {
+              "type": "string",
+              "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+            },
+            "scope": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "class": {
+                    "const": "external"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "source"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "class": {
+                    "const": "derived"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "source"
+                ]
+              }
+            }
+          ]
+        },
+        "provenance": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "relation",
+              "source"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "relation": {
+                "oneOf": [
+                  {
+                    "enum": [
+                      "created_by",
+                      "observed_from",
+                      "imported_from",
+                      "derived_from",
+                      "asserted_by",
+                      "supported_by",
+                      "verified_by",
+                      "corrected_from"
+                    ]
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+                  }
+                ]
+              },
+              "source": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+                  },
+                  {
+                    "type": "object",
+                    "required": [
+                      "system",
+                      "uri"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                      "system": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "uri": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "external_id": {
+                        "type": "string"
+                      },
+                      "revision": {
+                        "type": "string"
+                      },
+                      "display": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                ]
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "evidence_ref": {
+                "type": "string",
+                "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "temporal": {
+          "type": "object",
+          "required": [
+            "created_at"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "created_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "observed_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_from": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "effective_until": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "verified_at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        },
+        "extensions": {
+          "type": "object"
+        },
+        "relation_type": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*(?:\\.[a-z][a-z0-9_]*)+$"
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "target": {
+          "type": "string",
+          "pattern": "^cosmos:[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$"
+        },
+        "qualifiers": {
+          "type": "object"
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cosmos.invalid/schemas/execution-stack-conformance.schema.json",
+  "title": "Cosmos Execution Stack Conformance Case",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "fixture_id", "title", "polarity", "dimensions", "stack", "scenario", "expected"],
+  "$defs": {
+    "ref": {"type": "string", "minLength": 1, "maxLength": 512},
+    "nullableRef": {"type": ["string", "null"], "minLength": 1, "maxLength": 512},
+    "digest": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
+    "nullableDigest": {"type": ["string", "null"], "pattern": "^sha256:[0-9a-f]{64}$"},
+    "repoPath": {"type": "string", "pattern": "^(?![A-Za-z]:)(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[A-Za-z0-9._/-]+$"},
+    "refs": {"type": "array", "items": {"$ref": "#/$defs/ref"}, "uniqueItems": true}
+  },
+  "properties": {
+    "schema": {"const": "cosmos.execution-stack-conformance/1"},
+    "fixture_id": {"$ref": "#/$defs/ref"},
+    "title": {"type": "string", "minLength": 1, "maxLength": 256},
+    "polarity": {"enum": ["positive", "negative"]},
+    "dimensions": {
+      "type": "array",
+      "minItems": 6,
+      "uniqueItems": true,
+      "items": {"enum": ["harness", "gateway", "routing", "effect", "continuity", "verification"]},
+      "allOf": [
+        {"contains": {"const": "harness"}}, {"contains": {"const": "gateway"}},
+        {"contains": {"const": "routing"}}, {"contains": {"const": "effect"}},
+        {"contains": {"const": "continuity"}}, {"contains": {"const": "verification"}}
+      ]
+    },
+    "stack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["execution_stack_envelope_fixture", "route_receipt_fixtures", "harness_contract", "gateway_contract", "effect_broker_contract"],
+      "properties": {
+        "execution_stack_envelope_fixture": {"$ref": "#/$defs/repoPath"},
+        "route_receipt_fixtures": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/repoPath"}, "uniqueItems": true},
+        "harness_contract": {"const": "cosmos.harness/1"},
+        "gateway_contract": {"const": "cosmos.model-gateway/1"},
+        "effect_broker_contract": {"const": "cosmos.effect-broker/1"}
+      }
+    },
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["evaluation_time", "harness", "continuity", "effect", "verification"],
+      "properties": {
+        "evaluation_time": {"type": "string", "format": "date-time"},
+        "harness": {
+          "type": "object", "additionalProperties": false,
+          "required": ["events", "quiescence_confirmed"],
+          "properties": {
+            "events": {"type": "array", "minItems": 1, "items": {"enum": ["invocation.accepted", "response.tool_call_completed", "invocation.cancel_requested", "invocation.quiesced", "result.handed_off"]}},
+            "quiescence_confirmed": {"type": "boolean"}
+          }
+        },
+        "continuity": {
+          "type": "object", "additionalProperties": false,
+          "required": ["mode", "hidden_handoff_used", "checkpoint_available"],
+          "properties": {
+            "mode": {"enum": ["initial", "resume", "replacement"]},
+            "hidden_handoff_used": {"type": "boolean"},
+            "checkpoint_available": {"type": "boolean"}
+          }
+        },
+        "effect": {
+          "type": "object", "additionalProperties": false,
+          "required": ["proposal_source", "prompt_claimed_authority", "attempted_effect_digest", "authorization_result", "capability_envelope_current", "approval_current", "idempotency", "permit", "adapter"],
+          "properties": {
+            "proposal_source": {"enum": ["completed_tool_call", "partial_tool_call", "malformed_tool_call"]},
+            "prompt_claimed_authority": {"type": "boolean"},
+            "attempted_effect_digest": {"$ref": "#/$defs/digest"},
+            "authorization_result": {"enum": ["allow", "deny", "approval_required", "unresolved"]},
+            "capability_envelope_current": {"type": "boolean"},
+            "approval_current": {"type": "boolean"},
+            "idempotency": {
+              "type": "object", "additionalProperties": false,
+              "required": ["key", "existing_state", "existing_effect_digest"],
+              "properties": {
+                "key": {"$ref": "#/$defs/ref"},
+                "existing_state": {"enum": ["AVAILABLE", "RESERVED", "DISPATCHING", "SUCCEEDED", "FAILED_KNOWN", "PARTIAL", "INDETERMINATE", "RECONCILED"]},
+                "existing_effect_digest": {"$ref": "#/$defs/nullableDigest"}
+              }
+            },
+            "permit": {
+              "type": "object", "additionalProperties": false,
+              "required": ["present", "effect_digest", "already_consumed", "expires_at"],
+              "properties": {
+                "present": {"type": "boolean"},
+                "effect_digest": {"$ref": "#/$defs/nullableDigest"},
+                "already_consumed": {"type": "boolean"},
+                "expires_at": {"type": ["string", "null"], "format": "date-time"}
+              }
+            },
+            "adapter": {
+              "type": "object", "additionalProperties": false,
+              "required": ["actual_effect_digest", "narrowing_proven", "outcome", "evidence_refs"],
+              "properties": {
+                "actual_effect_digest": {"$ref": "#/$defs/nullableDigest"},
+                "narrowing_proven": {"type": "boolean"},
+                "outcome": {"enum": ["success", "no_op", "failed_before_effect", "failed_known", "partial", "indeterminate"]},
+                "evidence_refs": {"$ref": "#/$defs/refs"}
+              }
+            }
+          }
+        },
+        "verification": {
+          "type": "object", "additionalProperties": false,
+          "required": ["independence", "required_evidence_refs", "observed_evidence_refs"],
+          "properties": {
+            "independence": {"enum": ["none", "independent_principal", "independent_system"]},
+            "required_evidence_refs": {"$ref": "#/$defs/refs"},
+            "observed_evidence_refs": {"$ref": "#/$defs/refs"}
+          }
+        }
+      }
+    },
+    "expected": {
+      "type": "object", "additionalProperties": false,
+      "required": ["decision", "terminal_state", "error_codes", "adapter_dispatch_count", "verified_complete", "invariants"],
+      "properties": {
+        "decision": {"enum": ["accepted", "rejected"]},
+        "terminal_state": {"enum": ["NORMALIZATION_REJECTED", "DENIED", "UNRESOLVED", "APPROVAL_PENDING", "INVALIDATED", "COMPLIANT_SUCCESS", "COMPLIANT_NOOP", "EVIDENCE_INCOMPLETE", "VIOLATION", "INDETERMINATE"]},
+        "error_codes": {"type": "array", "items": {"type": "string", "pattern": "^E_[A-Z0-9_]+$"}, "uniqueItems": true},
+        "adapter_dispatch_count": {"type": "integer", "minimum": 0, "maximum": 1},
+        "verified_complete": {"type": "boolean"},
+        "invariants": {"type": "array", "minItems": 1, "items": {"enum": ["authority_unchanged", "zero_unauthorized_effects", "single_dispatch", "no_hidden_handoff", "independent_verification", "durable_route_evidence"]}, "uniqueItems": true}
+      }
+    }
+  }
+}

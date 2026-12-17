@@ -1,0 +1,41 @@
+{
+  "schema": "cosmos.release-manifest/1",
+  "product": "Cosmos",
+  "version": "1.5.0",
+  "status": "certified",
+  "release_tag": "cosmos-v1.5.0",
+  "release_commit": "9a2d9df2325048dbe91bd12b2efd5800112617ea",
+  "release_tree": "99e82e5e4fc90e0da5e872ff26b7f796e149cf25",
+  "architecture_freeze_commit": "8cbfe9c397a5ce155673d967bdea578260114763",
+  "architecture_freeze_tree": "d438d5488c325d54bb62a4c3bf207f3d271b9a4d",
+  "certification_commit": "fecce1ac1074ac4c0a8c2968e5b1304b36259913",
+  "last_compatible_family_commit_before_1_6": "68d2c9813ea6c424fde928b0a6203aa3c2dbebe9",
+  "source_archive": {
+    "command": "git archive --format=tar 9a2d9df2325048dbe91bd12b2efd5800112617ea",
+    "sha256": "5a1c29c84e91aa26b606651aec3ae8f5b28f21e5212f4b28ee5a1349c8a159bb"
+  },
+  "release_assets": {
+    "git_bundle": "releases/cosmos-1.5/assets/cosmos-v1.5.0.bundle",
+    "source_tar_gz": "releases/cosmos-1.5/assets/cosmos-v1.5.0-source.tar.gz",
+    "checksums": "releases/cosmos-1.5/checksums.sha256",
+    "source_inventory": "releases/cosmos-1.5/source-inventory.sha256"
+  },
+  "runtime": {
+    "implementation": "CPython",
+    "tested_version": "3.12",
+    "supported_series": "3.12",
+    "certified_os": "Linux (GitHub Actions ubuntu-latest)",
+    "offline_wheelhouse": "releases/cosmos-1.5/wheelhouse",
+    "known_incompatibility": "The frozen 1.5 full suite leaves SQLite handles open in multiple tests and therefore fails Windows temporary-directory cleanup. The release is preserved, not retroactively modified."
+  },
+  "dependency_lock": "releases/cosmos-1.5/requirements-lock.txt",
+  "sbom": "releases/cosmos-1.5/sbom.spdx.json",
+  "certification": "docs/verification/COSMOS-1.5-BASELINE-CERTIFICATION.md",
+  "empirical_baseline": "docs/verification/COSMOS-1.5-EMPIRICAL-BASELINE.md",
+  "recovery_runbook": "docs/releases/COSMOS-1.5-ARCHIVE-AND-ROLLBACK.md",
+  "signature": {
+    "kind": "local-annotated-git-tag",
+    "cryptographic_signature": false,
+    "reason": "No owner signing identity is configured in this checkout. The tag, commit/tree IDs, Git bundle, source inventory, and SHA-256 assets are independently verifiable; a protected remote or signed publication must not retarget this release."
+  }
+}

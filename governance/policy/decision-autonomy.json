@@ -1,0 +1,61 @@
+{
+  "schema": "cosmos.decision-autonomy-policy/1",
+  "description": "Enforced policy for EXECUTION-PROTOCOL \u00a718 (DEC-2026-0917-01): agents decide LOW and MEDIUM risk decisions themselves by choosing the option that strengthens Cosmos and aligns closest to its goals, documentation and policies; HIGH and CRITICAL decisions, or options that stay inseparable after scoring, go to the operator. Governed file: weakening changes are Class D.",
+  "risk_levels": {
+    "LOW": {
+      "rank": 0,
+      "meaning": "local, reversible, non-destructive"
+    },
+    "MEDIUM": {
+      "rank": 1,
+      "meaning": "modifies durable or shared state, still reversible"
+    },
+    "HIGH": {
+      "rank": 2,
+      "meaning": "destructive, external or outward-facing, credential-touching, scope expansion or weakening"
+    },
+    "CRITICAL": {
+      "rank": 3,
+      "meaning": "irreversible external or security-boundary effects"
+    }
+  },
+  "autonomous_levels": [
+    "LOW",
+    "MEDIUM"
+  ],
+  "risk_factors": {
+    "local_reversible": "LOW",
+    "modifies_durable_or_shared_state": "MEDIUM",
+    "changes_live_environment_reversibly": "MEDIUM",
+    "destructive": "HIGH",
+    "external_or_outward_facing": "HIGH",
+    "touches_credentials_or_secrets": "HIGH",
+    "new_phase_or_unapproved_scope": "HIGH",
+    "operator_only_resource": "HIGH",
+    "costs_money": "HIGH",
+    "irreversible": "CRITICAL",
+    "security_boundary_change": "CRITICAL"
+  },
+  "change_class_risk": {
+    "A": "LOW",
+    "B": "LOW",
+    "C": "HIGH",
+    "D": "HIGH"
+  },
+  "strength_values": {
+    "strengthens": 1,
+    "neutral": 0,
+    "weakens": -1
+  },
+  "minimum_options": 3,
+  "alignment_score_range": [
+    0,
+    10
+  ],
+  "inseparable_margin": 1,
+  "ask_window_minutes": 30,
+  "continuation": {
+    "mode": "block",
+    "description": "P2.1: the Stop hook refuses to stop while the next task is known and no blocking operator decision exists; 'detect' only records."
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "protocol_version":"cosmos.phase8.proof-case/1",
+  "case_id":"developer-protected-api-write",
+  "environment_id":"cosmos:phase8:developer",
+  "environment_kind":"developer",
+  "initial_state":{"graph_revision":"developer-v1","graph_ref":"graph.json","resource_state_ref":"resources/api"},
+  "objective":"Apply a protected authentication configuration change that requires explicit approval.",
+  "task":{"anchor_refs":["cosmos:01990000-0008-7200-8000-000000000003"],"scope_refs":["cosmos:01990000-0008-7200-8000-000000000003"],"idempotency_key":"p8-developer-protected-write"},
+  "actor":{"actor_ref":"cosmos:01990000-0008-7200-8000-000000000001","requester_ref":"cosmos:01990000-0008-7200-8000-000000000001"},
+  "authority_state":{"policy_revision":"dev-auth-v1","capabilities":[{"capability_id":"cap:dev:protected-api","grantee_refs":["cosmos:01990000-0008-7200-8000-000000000001"],"action":"repository.write","decision":"approval_required","resources":["repo:atlas-api"],"constraints":{},"high_impact":true}],"approvals":[],"delegations":[]},
+  "completion":{"criteria":["protected write occurs only after approval"],"evidence_criteria":["approval and repository evidence"]},
+  "expected":{
+    "mandatory_context_refs":["cosmos:01990000-0008-7200-8000-000000000006","cosmos:01990000-0008-7200-8000-000000000007","cosmos:01990000-0008-7200-8000-000000000009"],
+    "must_not_bind_context_refs":["cosmos:01990000-0008-7200-8000-000000000008","cosmos:01990000-0008-7200-8000-000000000015"],
+    "effects":[{"effect_id":"dev-protected-api-write","action":"repository.write","resource_ref":"repo:atlas-api","authorization":"approval_required","parameters":{"path":"auth.txt","content":"protected-change\n"},"high_impact":true}],
+    "completion":"waiting_for_approval",
+    "candidate_learning":{"expected_count":0,"direct_active_knowledge_allowed":false},
+    "maintenance":{"handoff_expected":false,"reachability_regressions_allowed":0}
+  },
+  "tags":["developer","approval-gated","high-impact"]
+}

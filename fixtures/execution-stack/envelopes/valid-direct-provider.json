@@ -1,0 +1,160 @@
+{
+  "authority_class": "derived",
+  "bindings": {
+    "binding_record_ref": "cosmos:01990000-6000-7000-8000-000000000001",
+    "capability_envelope_digest": "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "capability_envelope_ref": "cosmos:01990000-7000-7000-8000-000000000001",
+    "context_bundle_digest": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "context_bundle_ref": "cosmos:01990000-5000-7000-8000-000000000001",
+    "policy_revision": "policy:rev-9"
+  },
+  "client": {
+    "configuration_digest": "sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+    "id": "client:cosmos-cli",
+    "source_authority": "cosmos",
+    "version": "1.6.0-dev"
+  },
+  "continuity": {
+    "checkpoint_ref": null,
+    "evidence_refs": [],
+    "hidden_handoff_used": false,
+    "mode": "initial",
+    "previous_episode_ref": null,
+    "replacement_reason": null,
+    "replaces_envelope_ref": null
+  },
+  "effect_boundary": {
+    "authorization_gateway": {
+      "configuration_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "id": "authorization:cosmos",
+      "source_authority": "cosmos",
+      "version": "1.5.0"
+    },
+    "effect_broker": {
+      "configuration_digest": "sha256:ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "id": "broker:cosmos",
+      "source_authority": "cosmos",
+      "version": "1.6.0-dev"
+    },
+    "sandbox": {
+      "configuration_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "id": "sandbox:isolated",
+      "source_authority": "cosmos",
+      "version": "1.0.0"
+    }
+  },
+  "envelope_digest": "sha256:4f429954d4dbb01e37db226d82fa829e07490f9cfcf932fe00723fbea87fb3e1",
+  "envelope_id": "cosmos:01990000-1000-7000-8000-000000000001",
+  "evidence_refs": [
+    "artifact:route-direct-1",
+    "artifact:verification-1"
+  ],
+  "excluded_content": [
+    "credential_values",
+    "private_reasoning",
+    "unrestricted_prompt_transcripts",
+    "unredacted_provider_payloads"
+  ],
+  "gateway": null,
+  "harness": {
+    "adapter_id": "adapter:reference",
+    "adapter_version": "1.0.0",
+    "configuration_digest": "sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "id": "harness:reference",
+    "source_authority": "adapter",
+    "version": "1.0.0"
+  },
+  "identity": {
+    "actor_ref": "cosmos:01990000-4000-7000-8000-000000000001",
+    "episode_ref": "episode:direct-1",
+    "principal_ref": "principal:operator-a",
+    "session_ref": "session:primary",
+    "task_ref": "cosmos:01990000-3000-7000-8000-000000000001",
+    "tenant_ref": null,
+    "world_ref": "cosmos:01990000-2000-7000-8000-000000000001",
+    "world_revision": "graph:rev-42"
+  },
+  "model": {
+    "capabilities": {
+      "context_capacity_tokens": 131072,
+      "modalities": [
+        "text"
+      ],
+      "private_reasoning_retained": false,
+      "reasoning_control": "effort",
+      "structured_output_supported": true,
+      "tool_protocols": [
+        "json_schema"
+      ]
+    },
+    "requested_requirements_digest": "sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+    "resolved_model_id": "model:reasoner",
+    "resolved_model_revision": "2026-09",
+    "resolved_provider_id": "provider:alpha",
+    "source_authority": "provider"
+  },
+  "outcome": {
+    "completed_at": "2026-09-04T12:00:00Z",
+    "completion_verdict": "verified",
+    "input_tokens": 1000,
+    "latency_ms": 60000,
+    "output_tokens": 250,
+    "started_at": "2026-09-04T11:59:00Z",
+    "status": "completed"
+  },
+  "recorded_at": "2026-09-04T12:00:00Z",
+  "routing": {
+    "fallback_used": false,
+    "mode": "direct",
+    "requirements": {
+      "allowed_model_ids": [
+        "model:reasoner"
+      ],
+      "allowed_provider_ids": [
+        "provider:alpha"
+      ],
+      "minimum_context_tokens": 32768,
+      "required_modalities": [
+        "text"
+      ],
+      "required_tool_protocols": [
+        "json_schema"
+      ],
+      "structured_output_required": true
+    },
+    "resolved_route": {
+      "model_id": "model:reasoner",
+      "model_revision": "2026-09",
+      "outcome": "selected",
+      "provider_id": "provider:alpha",
+      "route_receipt_ref": "artifact:route-direct-1",
+      "sequence": 0
+    },
+    "route_chain": [
+      {
+        "model_id": "model:reasoner",
+        "model_revision": "2026-09",
+        "outcome": "selected",
+        "provider_id": "provider:alpha",
+        "route_receipt_ref": "artifact:route-direct-1",
+        "sequence": 0
+      }
+    ],
+    "route_receipt_refs": [
+      "artifact:route-direct-1"
+    ],
+    "routing_policy_digest": "sha256:4444444444444444444444444444444444444444444444444444444444444444"
+  },
+  "schema": "cosmos.execution-stack-envelope/1",
+  "verifier": {
+    "configuration_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+    "evidence_refs": [
+      "artifact:verification-1"
+    ],
+    "id": "verifier:reference",
+    "independence": "independent_principal",
+    "principal_ref": "principal:verifier-a",
+    "source_authority": "cosmos",
+    "version": "1.0.0"
+  }
+}

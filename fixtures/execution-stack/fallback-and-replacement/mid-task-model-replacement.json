@@ -1,0 +1,249 @@
+{
+  "scenario_id": "fallback-case:mid-task-model-replacement",
+  "title": "Mid-Task Model Replacement Continuity",
+  "description": "Demonstrates planned actor/model replacement across turns within the same session and execution stack envelope without state loss or hidden prose handoffs.",
+  "invariants": [
+    "unbroken_lineage",
+    "envelope_identity_preserved",
+    "no_hidden_handoff",
+    "session_continuity"
+  ],
+  "expected": {
+    "total_turns": 2,
+    "final_status": "completed",
+    "parent_digest_match": true,
+    "envelope_ref_match": true
+  },
+  "receipts": [
+    {
+      "schema": "cosmos.model-route-receipt/1",
+      "receipt_id": "receipt:route-attempt:s4-turn-1-ord0",
+      "identity": {
+        "tenant_ref": null,
+        "world_ref": "cosmos:world:fallback-test",
+        "task_ref": "cosmos:task:workflow-task-01",
+        "session_ref": "cosmos:session:workflow-session-01",
+        "episode_ref": "cosmos:episode:workflow-ep-01",
+        "execution_stack_envelope_ref": "cosmos:envelope:workflow-env-01",
+        "execution_stack_envelope_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "routing_request_id": "policy:s4-turn-1",
+        "routing_request_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "routing_decision_id": "decision:s4-turn-1",
+        "routing_policy_digest": "sha256:3333333333333333333333333333333333333333333333333333333333333333",
+        "route_attempt_id": "route-attempt:s4-turn-1-ord0",
+        "attempt_ordinal": 0,
+        "parent_attempt_ref": null,
+        "fallback_reason_code": null
+      },
+      "requested_route": {
+        "selection": "explicit",
+        "allowed_gateway_ids": [],
+        "allowed_provider_ids": [
+          "provider:mock"
+        ],
+        "allowed_model_ids": [
+          "text-large-with-tools"
+        ],
+        "required_modalities": [
+          "text"
+        ],
+        "required_context_tokens": 8192,
+        "required_tool_protocols": [
+          "json_schema"
+        ],
+        "structured_output_required": true,
+        "allowed_regions": [],
+        "data_classification": "internal",
+        "maximum_retention_class": "transient",
+        "training_use_allowed": false,
+        "maximum_cost": null,
+        "currency": null,
+        "deadline": "2026-09-05T12:10:00Z",
+        "fallback_allowed": true
+      },
+      "actual_route": {
+        "adapter_id": "adapter:mock-routing",
+        "adapter_version": "0.1.0",
+        "gateway_id": null,
+        "gateway_version": null,
+        "gateway_configuration_digest": null,
+        "endpoint_class": "local",
+        "provider_id": "provider:mock",
+        "model_id": "text-large-with-tools",
+        "model_revision": null,
+        "region": null,
+        "provider_request_id": "provider-req:route-attempt:s4-turn-1-ord0",
+        "provider_response_id": "provider-resp:route-attempt:s4-turn-1-ord0",
+        "protocol_version": "messages/1",
+        "tool_protocol": "json_schema",
+        "capability_descriptor_ref": "cosmos:descriptor:provider:mock:text-large-with-tools",
+        "capability_descriptor_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "source_authority": "adapter_derived"
+      },
+      "data_handling": {
+        "data_classification": "internal",
+        "data_policy_profile_ref": "data-policy:local-only",
+        "data_policy_profile_digest": "sha256:cb2445d8eadd767185b254a7d7df833df28b4d439dd7497fe32b67ef2dfb320b",
+        "observed_region": null,
+        "observed_retention_class": "transient",
+        "observed_training_use": false,
+        "credential_profile_ref": null,
+        "excluded_content": [
+          "credential_values",
+          "unrestricted_prompt_transcripts",
+          "private_reasoning"
+        ]
+      },
+      "timing": {
+        "queued_at": "2026-09-05T12:00:00Z",
+        "dispatched_at": "2026-09-05T12:00:01Z",
+        "accepted_at": "2026-09-05T12:00:02Z",
+        "first_token_at": "2026-09-05T12:00:03Z",
+        "completed_at": "2026-09-05T12:00:05Z",
+        "cancellation_requested_at": null
+      },
+      "outcome": {
+        "status": "completed",
+        "finish_reason": "stop",
+        "dispatch_acceptance": "accepted",
+        "error_category": null,
+        "fallback_eligible": false
+      },
+      "usage": {
+        "input_tokens": 100,
+        "output_tokens": 50,
+        "cached_tokens": null,
+        "reasoning_tokens": null,
+        "tool_tokens": null,
+        "measurement_source": "estimate",
+        "cost": null,
+        "currency": null
+      },
+      "evidence": {
+        "request_payload_digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+        "response_digest": "sha256:b0ce5e6a8fd8db36ff1175157b0ab566e3088b8d85ab627e49a75ce531efeb10",
+        "completed_tool_call_digests": [],
+        "evidence_refs": [
+          "artifact:evidence:route-attempt:s4-turn-1-ord0"
+        ],
+        "previous_receipt_digest": null,
+        "signer_ref": "signer:cosmos-runtime"
+      },
+      "receipt_digest": "sha256:250fcc835d64e7ea37f2db67474be38629043061fa281437685e76be4c643882"
+    },
+    {
+      "schema": "cosmos.model-route-receipt/1",
+      "receipt_id": "receipt:route-attempt:s4-turn-2-ord1",
+      "identity": {
+        "tenant_ref": null,
+        "world_ref": "cosmos:world:fallback-test",
+        "task_ref": "cosmos:task:workflow-task-01",
+        "session_ref": "cosmos:session:workflow-session-01",
+        "episode_ref": "cosmos:episode:workflow-ep-01",
+        "execution_stack_envelope_ref": "cosmos:envelope:workflow-env-01",
+        "execution_stack_envelope_digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+        "routing_request_id": "policy:s4-turn-2",
+        "routing_request_digest": "sha256:5555555555555555555555555555555555555555555555555555555555555555",
+        "routing_decision_id": "decision:s4-turn-2",
+        "routing_policy_digest": "sha256:6666666666666666666666666666666666666666666666666666666666666666",
+        "route_attempt_id": "route-attempt:s4-turn-2-ord1",
+        "attempt_ordinal": 1,
+        "parent_attempt_ref": "route-attempt:s4-turn-1-ord0",
+        "fallback_reason_code": "planned_model_replacement"
+      },
+      "requested_route": {
+        "selection": "explicit",
+        "allowed_gateway_ids": [],
+        "allowed_provider_ids": [
+          "provider:mock"
+        ],
+        "allowed_model_ids": [
+          "text-small-no-tools"
+        ],
+        "required_modalities": [
+          "text"
+        ],
+        "required_context_tokens": 4096,
+        "required_tool_protocols": [],
+        "structured_output_required": true,
+        "allowed_regions": [],
+        "data_classification": "internal",
+        "maximum_retention_class": "transient",
+        "training_use_allowed": false,
+        "maximum_cost": null,
+        "currency": null,
+        "deadline": "2026-09-05T12:05:00Z",
+        "fallback_allowed": true
+      },
+      "actual_route": {
+        "adapter_id": "adapter:mock-routing",
+        "adapter_version": "0.1.0",
+        "gateway_id": null,
+        "gateway_version": null,
+        "gateway_configuration_digest": null,
+        "endpoint_class": "local",
+        "provider_id": "provider:mock",
+        "model_id": "text-small-no-tools",
+        "model_revision": null,
+        "region": null,
+        "provider_request_id": "provider-req:s4-turn-2-ord1",
+        "provider_response_id": "provider-resp:s4-turn-2-ord1",
+        "protocol_version": "messages/1",
+        "tool_protocol": "none",
+        "capability_descriptor_ref": "cosmos:descriptor:provider:mock:text-small-no-tools",
+        "capability_descriptor_digest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+        "source_authority": "adapter_derived"
+      },
+      "data_handling": {
+        "data_classification": "internal",
+        "data_policy_profile_ref": "data-policy:local-only",
+        "data_policy_profile_digest": "sha256:cb2445d8eadd767185b254a7d7df833df28b4d439dd7497fe32b67ef2dfb320b",
+        "observed_region": null,
+        "observed_retention_class": "transient",
+        "observed_training_use": false,
+        "credential_profile_ref": null,
+        "excluded_content": [
+          "credential_values",
+          "unrestricted_prompt_transcripts",
+          "private_reasoning"
+        ]
+      },
+      "timing": {
+        "queued_at": "2026-09-05T12:00:03Z",
+        "dispatched_at": "2026-09-05T12:00:03Z",
+        "accepted_at": "2026-09-05T12:00:04Z",
+        "first_token_at": "2026-09-05T12:00:04Z",
+        "completed_at": "2026-09-05T12:00:06Z",
+        "cancellation_requested_at": null
+      },
+      "outcome": {
+        "status": "completed",
+        "finish_reason": "stop",
+        "dispatch_acceptance": "accepted",
+        "error_category": null,
+        "fallback_eligible": false
+      },
+      "usage": {
+        "input_tokens": 150,
+        "output_tokens": 60,
+        "cached_tokens": null,
+        "reasoning_tokens": null,
+        "tool_tokens": null,
+        "measurement_source": "estimate",
+        "cost": null,
+        "currency": null
+      },
+      "evidence": {
+        "request_payload_digest": "sha256:bb02c9b2b14803419894565a6ab6f112ec43c4067cee680fdf075a8f2c62d5ff",
+        "response_digest": "sha256:72250ea714f9b03c948deb704b6a3c2bc9ecd17be5267ef6fb3f031af9294864",
+        "completed_tool_call_digests": [],
+        "evidence_refs": [
+          "artifact:evidence:s4-turn-2-ord1"
+        ],
+        "previous_receipt_digest": "sha256:250fcc835d64e7ea37f2db67474be38629043061fa281437685e76be4c643882",
+        "signer_ref": "signer:cosmos-runtime"
+      },
+      "receipt_digest": "sha256:1e2f04b21f5b72681fd06c2c9c7006148c573db4ebd5777eac8b23e49801dd40"
+    }
+  ]
+}
